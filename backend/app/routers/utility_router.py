@@ -7,6 +7,8 @@ from app.core.dependencies import get_current_user, require_owner, verify_house_
 from app.models.user import User
 from app.models.room import Room
 from app.models.utility_reading import UtilityReading
+from app.models.bill import Bill
+from app.models.contract import Contract
 from app.schemas.utility_schema import UtilityReadingCreate, UtilityUpdate, UtilityReadingResponse
 
 
@@ -20,6 +22,16 @@ def _room_permission(db: Session, room_id: int, user: User, owner_only: bool = F
     checker = verify_house_owner if owner_only else verify_house_access
     checker(house_id=room.house_id, db=db, current_user=user)
     return room
+
+
+def _has_bill_for_reading(db: Session, reading: UtilityReading) -> bool:
+    """Bill links via Contract -> Room, not a foreign key to UtilityReading."""
+    return db.query(Bill.id).join(
+        Contract, Bill.contract_id == Contract.id
+    ).filter(
+        Contract.room_id == reading.room_id,
+        Bill.billing_month == reading.billing_month,
+    ).first() is not None
 
 
 @router.post("", response_model=UtilityReadingResponse, status_code=status.HTTP_201_CREATED)
@@ -94,6 +106,12 @@ def update_utility_reading(utility_id: int, payload: UtilityUpdate, db: Session 
 
     _room_permission(db, db_utility.room_id, current_user)
 
+    if _has_bill_for_reading(db, db_utility):
+        raise HTTPException(
+            status_code=409,
+            detail="Kỳ chốt chỉ số đã có hóa đơn. Chủ trọ hãy vào Hóa đơn → Sửa để cập nhật chỉ số mới và tính lại tiền.",
+        )
+
     # 2. Cập nhật các trường dữ liệu
     db_utility.electric_old = payload.electric_old
     db_utility.electric_new = payload.electric_new
@@ -119,6 +137,12 @@ def delete_utility_reading(reading_id: int, db: Session = Depends(get_db), curre
         )
     
     _room_permission(db, reading.room_id, current_user, owner_only=True)
+
+    if _has_bill_for_reading(db, reading):
+        raise HTTPException(
+            status_code=409,
+            detail="Không thể xóa chỉ số điện/nước đã được sử dụng để lập hóa đơn.",
+        )
 
     try: 
         db.delete(reading)

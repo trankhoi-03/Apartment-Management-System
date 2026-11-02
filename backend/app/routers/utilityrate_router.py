@@ -1,11 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from datetime import date
+import calendar
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_owner, verify_house_access, verify_house_owner
 from app.models.user import User
 from app.models.room import Room
 from app.models.utility_rate import UtilityRate
+from app.models.bill import Bill
+from app.models.contract import Contract
 from app.schemas.utilityrate_schema import UtilityRateCreate, UtilityRateResponse
 
 router = APIRouter(prefix="/utility-rates", tags=["utility-rates"])
@@ -19,6 +24,30 @@ def _room_permission(db: Session, room_id: int, user: User, owner_only: bool = F
     checker(house_id=room.house_id, db=db, current_user=user)
     return room
 
+
+
+def _month_end(value: str) -> date:
+    year, month = map(int, value.split("-"))
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
+def _billed_months_for_room(db: Session, room_id: int) -> list[str]:
+    rows = db.query(Bill.billing_month).join(
+        Contract, Bill.contract_id == Contract.id
+    ).filter(Contract.room_id == room_id).distinct().all()
+    return [row[0] for row in rows]
+
+
+def _rate_used_by_bill(db: Session, rate: UtilityRate) -> bool:
+    rates = db.query(UtilityRate).filter(
+        UtilityRate.room_id == rate.room_id
+    ).order_by(UtilityRate.effective_from.desc(), UtilityRate.id.desc()).all()
+    for month in _billed_months_for_room(db, rate.room_id):
+        last_day = _month_end(month)
+        selected = next((r for r in rates if r.effective_from <= last_day), None)
+        if selected is not None and selected.id == rate.id:
+            return True
+    return False
 
 
 @router.post("", response_model=UtilityRateResponse, status_code=status.HTTP_201_CREATED)
@@ -41,9 +70,27 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
             ),
         )
 
+    duplicate = db.query(UtilityRate.id).filter(
+        UtilityRate.room_id == payload.room_id,
+        UtilityRate.effective_from == payload.effective_from,
+    ).first()
+    if duplicate:
+        raise HTTPException(status_code=409, detail="Đã có đơn giá cho phòng vào ngày hiệu lực này.")
+
+    # Prevent retroactive rates from changing the effective rate of an existing bill.
+    if any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, payload.room_id)):
+        raise HTTPException(
+            status_code=409,
+            detail="Ngày hiệu lực trùng hoặc trước kỳ đã phát hành hóa đơn. Không thể thêm đơn giá hồi tố.",
+        )
+
     new_rate = UtilityRate(**payload.model_dump())
     db.add(new_rate)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Đơn giá trùng hoặc vi phạm ràng buộc dữ liệu.")
     db.refresh(new_rate)
     return new_rate
 
@@ -82,6 +129,11 @@ def delete_utility_rate(rate_id: int, db: Session = Depends(get_db), current_use
         )
 
     _room_permission(db, rate.room_id, current_user, owner_only=True)
+    if _rate_used_by_bill(db, rate):
+        raise HTTPException(
+            status_code=409,
+            detail="Đơn giá đã được dùng cho hóa đơn. Không thể xóa lịch sử đơn giá này.",
+        )
     db.delete(rate)
     db.commit()
     return None

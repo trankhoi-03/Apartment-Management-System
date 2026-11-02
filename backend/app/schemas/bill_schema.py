@@ -7,6 +7,9 @@ class BillGenerateRequest(BaseModel):
     billing_month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$") 
     due_date: date | None = None
     rent_amount: float | None = Field(default=None, ge=0)
+    # Giá nước cố định riêng cho kỳ hóa đơn (phòng không có đồng hồ).
+    # None = sử dụng UtilityRate có hiệu lực.
+    fixed_water_amount: float | None = Field(default=None, ge=0)
     service_fee: float = Field(ge=0, default=0)
     # service_fee (phí dịch vụ/vệ sinh...) cho phép chủ trọ nhập tay ở đây,
     # vì đây không phải số tính từ công thức cố định như tiền điện/nước

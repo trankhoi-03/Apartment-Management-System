@@ -213,8 +213,11 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
     const syncDataToForm = async () => { 
       if (bill) {
         setReadingLoaded(false);
+        setError("");
         initialFormRef.current = null;
+        // eslint-disable-next-line no-useless-assignment
         let initialElectric = "";
+        // eslint-disable-next-line no-useless-assignment
         let initialWater = "";
         
         try {
@@ -223,6 +226,13 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
             initialWater = res.data.water_new;
         } catch (error) {
             console.error("Không lấy được số điện nước cũ", error);
+            const detail = error.response?.data?.detail;
+            setError(typeof detail === "string"
+              ? detail
+              : "Không thể tải chỉ số điện/nước. Vui lòng đóng và mở lại hóa đơn.");
+            setReadingLoaded(false);
+            initialFormRef.current = null;
+            return;
         }
 
         const currentBillingMonth = bill.billing_month || "";

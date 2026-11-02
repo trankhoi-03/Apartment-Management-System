@@ -58,6 +58,9 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
 
   const [isMinimized, setIsMinimized] = useState(false);
   const hasOpenModal = showContractForm || showEditContract || showEndContract || showGenerateBill || showIncidentForm;
+  useEffect(() => {
+    console.log("[RoomDrawer] showContractForm:", showContractForm);
+  }, [showContractForm]);
   const [isExporting, setIsExporting] = useState(false);
   const [showCoTenants, setShowCoTenants]  = useState(false);
   const [showFurnitures, setShowFurnitures] = useState(false);
@@ -602,8 +605,14 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
               <div className="text-center py-6 text-gray-400">
                 <p className="mb-3 text-sm">Phòng chưa có hợp đồng</p>
                 {isOwner && (
-                  <button onClick={() => setShowContractForm(true)}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      console.log("[RoomDrawer] Click Thêm hợp đồng");
+                      setShowContractForm(true);
+                    }}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition"
+                  >
                     + Thêm hợp đồng
                   </button>
                 )}

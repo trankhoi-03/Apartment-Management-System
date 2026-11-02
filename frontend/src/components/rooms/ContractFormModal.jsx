@@ -91,6 +91,15 @@ function VNDateInput({ name, value, onChange, required, className }) {
   );
 }
 
+// Decimal từ PostgreSQL có thể được serialize thành chuỗi "4000.00".
+// FormattedNumberInput hiện chỉ hỗ trợ số VND nguyên, nên chuẩn hóa trước.
+// eslint-disable-next-line react-refresh/only-export-components
+export function normalizeHousePrice(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? String(Math.round(numeric)) : "";
+}
+
 function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
   const formatNumber = (val) => {
     if (val === null || val === undefined || val === "") return "";
@@ -158,9 +167,15 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
   const [form, setForm]         = useState(() => INIT(room));
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const phoneInputRef = useRef(null);
   const [submitStep, setSubmitStep] = useState("");
 
   const [loadingUtility, setLoadingUtility] = useState(false);
+  const [houseDefaults, setHouseDefaults] = useState(null);
+  const [priceLoading, setPriceLoading] = useState(true);
+  const [priceLoadError, setPriceLoadError] = useState("");
+  const manuallyEditedPrices = useRef(new Set());
 
   useEffect(() => {
     // Nếu số người thuê > 1 thì tính số người ở cùng (VD: 3 người thuê => 2 người ở cùng)
@@ -219,14 +234,64 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
     return () => { isMounted = false; };
   }, [room?.id]); 
 
+  // Tải cả lịch sử giá phòng lẫn giá mặc định nhà, không sửa dữ liệu server.
+  useEffect(() => {
+    if (!room?.id || !room?.house_id) return;
+    let active = true;
+    Promise.all([
+      api.get(`/utility-rates?room_id=${room.id}`),
+      api.get("/houses"),
+    // eslint-disable-next-line no-unused-vars
+    ]).then(([ratesRes, housesRes]) => {
+      if (!active) return;
+      const house = housesRes.data.find((item) => Number(item.id) === Number(room.house_id));
+      setHouseDefaults(house || {});
+      setPriceLoadError("");
+    }).catch(() => {
+      if (active) setPriceLoadError("Không tải được lịch sử giá phòng hoặc giá mặc định nhà. Vui lòng mở lại form.");
+    }).finally(() => { if (active) setPriceLoading(false); });
+    return () => { active = false; };
+  }, [room?.id, room?.house_id]);
+
+  // House chỉ cung cấp giá gợi ý khi tạo hợp đồng mới.
+  // Không lấy giá UtilityRate cũ làm giá mặc định; lịch sử UtilityRate
+  // vẫn được dùng riêng trong bước kiểm tra trùng trước khi lưu.
+  // Không ghi đè các giá Owner đã trực tiếp nhập trong form.
+  useEffect(() => {
+    if (houseDefaults === null) return;
+    const defaults = {
+      electric_price: houseDefaults.electric_unit_price,
+      water_price: houseDefaults.water_unit_price,
+      default_water_amount: houseDefaults.water_fixed_fee,
+    };
+    setForm((prev) => {
+      const next = { ...prev };
+      for (const [key, value] of Object.entries(defaults)) {
+        if (!manuallyEditedPrices.current.has(key)) next[key] = normalizeHousePrice(value);
+      }
+      return next;
+    });
+  }, [houseDefaults]);
+
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
+    if (["electric_price", "water_price", "default_water_amount"].includes(name)) {
+      manuallyEditedPrices.current.add(name);
+    }
+    if (name === "phone") { setPhoneError(""); setError(""); }
     setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setPhoneError("");
+    const phone = form.phone.trim();
+    if (!/^(0|\+84)[35789]\d{8}$/.test(phone)) {
+      setPhoneError("Số điện thoại không hợp lệ. Dùng 10 chữ số bắt đầu 03/05/07/08/09 hoặc dạng +84 tương ứng.");
+      phoneInputRef.current?.focus();
+      return;
+    }
     setLoading(true);
 
     try {
@@ -251,10 +316,64 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         return;
       }
 
+      // Preflight trước khi tạo Tenant/Contract: tránh tạo dở dang vì giá/chỉ số trùng.
+      if (priceLoading || priceLoadError) {
+        setError(priceLoadError || "Đang tải lịch sử đơn giá. Vui lòng thử lại sau.");
+        return;
+      }
+      setSubmitStep("Đang kiểm tra đơn giá và chỉ số hiện có...");
+      const [ratesRes, readingsRes] = await Promise.all([
+        api.get(`/utility-rates?room_id=${room.id}`),
+        api.get(`/utility?room_id=${room.id}`),
+      ]);
+      const rates = ratesRes.data;
+      const readings = readingsRes.data;
+      const selectedElectricPrice = form.electric_calc_method === "fixed_price"
+        ? (Number(form.electric_price) || 0) : 0;
+      const intendedRate = {
+        room_id: room.id,
+        electric_price: selectedElectricPrice,
+        water_price: room.is_water_meter ? (Number(form.water_price) || 0) : 0,
+        default_water_amount: room.is_water_meter ? null : (Number(form.default_water_amount) || 0),
+        effective_from: contractStartDate,
+      };
+      const sameMoney = (a, b) => Number(a ?? 0) === Number(b ?? 0);
+      const sameRate = (a) =>
+        sameMoney(a.electric_price, intendedRate.electric_price) &&
+        sameMoney(a.water_price, intendedRate.water_price) &&
+        sameMoney(a.default_water_amount, intendedRate.default_water_amount);
+      const sameDayRate = rates.find((r) => r.effective_from === contractStartDate);
+      if (sameDayRate && !sameRate(sameDayRate)) {
+        setError("Phòng đã có đơn giá khác vào đúng ngày bắt đầu hợp đồng. Không thể ghi đè; hãy chọn ngày khác hoặc xử lý lịch sử đơn giá trước khi tạo hợp đồng.");
+        return;
+      }
+      const currentRate = [...rates]
+        .filter((r) => r.effective_from <= contractStartDate)
+        .sort((a, b) => b.effective_from.localeCompare(a.effective_from) || b.id - a.id)[0];
+      const shouldCreateRate = !sameDayRate && (!currentRate || !sameRate(currentRate));
+      const startMonth = contractStartDate.slice(0, 7);
+      const sameMonthReading = readings.find((r) => r.billing_month === startMonth);
+      if (sameMonthReading && (
+        !sameMoney(sameMonthReading.electric_new, form.electric_reading) ||
+        (room.is_water_meter && !sameMoney(sameMonthReading.water_new, form.water_reading))
+      )) {
+        setError(`Tháng ${startMonth} đã có chỉ số điện/nước của phòng và khác số ban đầu bạn nhập. Hãy kiểm tra lại lịch sử chỉ số trước khi tạo hợp đồng.`);
+        return;
+      }
+      // Nếu tháng đã có reading phù hợp, giữ nguyên; không POST trùng.
+      // Nếu giá đang áp dụng giống giá xác nhận, không POST thêm UtilityRate.
+
       setSubmitStep("Đang kiểm tra thông tin người thuê...");
+      // Dữ liệu lịch sử sai có thể làm GET /contracts thất bại.
+      // Kiểm tra room trước khi POST để tránh tạo thêm hợp đồng active.
+      const existingContractsRes = await api.get("/contracts");
+      if (existingContractsRes.data.some(c => Number(c.room_id) === Number(room.id) && c.status === "active")) {
+        setError("Phòng đã có hợp đồng đang hiệu lực. Vui lòng mở hợp đồng hiện tại để chỉnh sửa, không tạo lại.");
+        return;
+      }
       const existingTenantsRes = await api.get("/tenants");
       const existingTenant = existingTenantsRes.data.find(
-        (t) => t.phone === form.phone || (form.id_card_number && t.id_card_number === form.id_card_number)
+        (t) => t.phone === phone || (form.id_card_number && t.id_card_number === form.id_card_number)
       );
 
       let tenantId;
@@ -270,7 +389,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         setSubmitStep("Đang tạo người thuê mới...");
         const newTenantRes = await api.post("/tenants", {
           full_name: form.full_name,
-          phone: form.phone,
+          phone,
           ...(form.email && { email: form.email }),
           ...(form.id_card_number && { id_card_number: form.id_card_number }),
         });
@@ -311,37 +430,22 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
 
       const newContractId = contractRes.data.id;
 
-      setSubmitStep("Đang lưu đơn giá điện/nước...");
-      const electricPriceVal = form.electric_calc_method === "fixed_price" 
-        ? (Number(form.electric_price) || 0) 
-        : 0;
-
-      const ratePayload = {
-        room_id:        room.id,
-        electric_price: electricPriceVal,
-        effective_from: contractStartDate,
-      };
-
-      if (room.is_water_meter) {
-        ratePayload.water_price = Number(form.water_price) || 0;
-        ratePayload.default_water_amount = null;
-      } else {
-        ratePayload.water_price = 0;
-        ratePayload.default_water_amount = Number(form.default_water_amount) || 0;
+      if (shouldCreateRate) {
+        setSubmitStep("Đang lưu đơn giá điện/nước...");
+        await api.post("/utility-rates", intendedRate);
       }
 
-      await api.post("/utility-rates", ratePayload);
-
-      setSubmitStep("Đang lưu số điện/nước ban đầu...");
-      const startMonth = contractStartDate.slice(0, 7);
-      await api.post("/utility", {
-        room_id:       room.id,
-        billing_month: startMonth,
-        electric_old:  Number(form.electric_reading),
-        electric_new:  Number(form.electric_reading),
-        water_old:     room.is_water_meter ? Number(form.water_reading) : 0,
-        water_new:     room.is_water_meter ? Number(form.water_reading) : 0,
-      });
+      if (!sameMonthReading) {
+        setSubmitStep("Đang lưu số điện/nước ban đầu...");
+        await api.post("/utility", {
+          room_id: room.id,
+          billing_month: startMonth,
+          electric_old: Number(form.electric_reading),
+          electric_new: Number(form.electric_reading),
+          water_old: room.is_water_meter ? Number(form.water_reading) : 0,
+          water_new: room.is_water_meter ? Number(form.water_reading) : 0,
+        });
+      }
 
       if (confirm("Tạo hợp đồng thành công! Bạn có muốn tải bản Word về máy để in không?")) {
         setSubmitStep("Đang tải file hợp đồng Word...");
@@ -366,6 +470,10 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       const detail = err.response?.data?.detail;
+      if (Array.isArray(detail) && detail.some(item => item.loc?.includes("phone"))) {
+        setPhoneError("Số điện thoại không đúng định dạng Việt Nam.");
+        phoneInputRef.current?.focus();
+      }
       const validationMessage = Array.isArray(detail)
         ? detail.map(item => `${item.loc?.slice(1).join(".") || "Dữ liệu"}: ${item.msg}`).join("; ")
         : null;
@@ -394,7 +502,8 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Số điện thoại" required>
-                <input name="phone" value={form.phone} onChange={handleChange} required placeholder="0912345678" className={INPUT} />
+                <input ref={phoneInputRef} name="phone" type="tel" inputMode="tel" value={form.phone} onChange={handleChange} required placeholder="0912345678" aria-invalid={Boolean(phoneError)} className={`${INPUT} ${phoneError ? "border-red-500 focus:ring-red-500" : ""}`} />
+                {phoneError && <p role="alert" className="mt-1 text-xs text-red-600">{phoneError}</p>}
               </Field>
               <Field label="Email" hint="Dùng để nhận bill hàng tháng">
                 <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="example@gmail.com" className={INPUT} />
@@ -556,6 +665,8 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
 
           {/* 3. Đơn giá điện/nước */}
           <Section title="Đơn giá điện / nước">
+            {priceLoading && <p className="text-xs text-blue-600">Đang tải đơn giá mặc định của nhà và lịch sử giá phòng...</p>}
+            {priceLoadError && <p className="text-xs text-red-600" role="alert">{priceLoadError}</p>}
             {/* Lựa chọn cách tính tiền điện */}
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 space-y-2">
               <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide">
@@ -666,7 +777,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
 
         <div className="p-5 border-t border-gray-100 flex-shrink-0 flex gap-3">
           <button type="button" onClick={onClose} disabled={loading} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition">Huỷ</button>
-          <button disabled={loading} onClick={(e) => { e.currentTarget.closest(".fixed").querySelector("form").requestSubmit(); }} className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-sm font-medium transition">{loading ? (submitStep || "Đang xử lý...") : "Tạo hợp đồng"}</button>
+          <button disabled={loading || priceLoading || Boolean(priceLoadError)} onClick={(e) => { e.currentTarget.closest(".fixed").querySelector("form").requestSubmit(); }} className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-sm font-medium transition">{loading ? (submitStep || "Đang xử lý...") : "Tạo hợp đồng"}</button>
         </div>
       </div>
     </div>

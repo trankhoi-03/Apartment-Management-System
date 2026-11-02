@@ -62,6 +62,7 @@ export default function RoomsPage() {
   const [editingRoom, setEditingRoom] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showHouseForm, setShowHouseForm] = useState(false);
+  const [editingHouse, setEditingHouse] = useState(null);
   const [showTemplateSettings, setShowTemplateSettings] = useState(false);
 
   async function loadData() {
@@ -191,6 +192,8 @@ export default function RoomsPage() {
     return { ...room, computed_house: house, computed_active_contract: activeContract };
   });
 
+  const activeHouse = selectedHouse === "all" ? null : houses.find((h) => String(h.id) === selectedHouse);
+
   const houseFilteredRooms = selectedHouse === "all"
     ? enrichedRooms
     : enrichedRooms.filter((r) => r.house_id === Number(selectedHouse));
@@ -310,7 +313,7 @@ export default function RoomsPage() {
           {isOwner && (
             <div className="flex flex-1 sm:flex-none items-center gap-1.5 bg-gray-100/70 p-1 rounded-xl border border-gray-100">
               <button 
-                onClick={() => setShowHouseForm(true)}
+                onClick={() => { setEditingHouse(null); setShowHouseForm(true); }}
                 className="flex-1 sm:flex-none text-center px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-semibold transition whitespace-nowrap shadow-sm border border-gray-200"
               >
                 + Thêm nhà
@@ -350,6 +353,35 @@ export default function RoomsPage() {
           )}
         </div>
       </div>
+
+      {activeHouse && (
+        <section aria-label="Đơn giá mặc định của nhà" className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-sm font-semibold text-blue-900">Đơn giá mặc định · {activeHouse.name}</span>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => { setEditingHouse(activeHouse); setShowHouseForm(true); }}
+                className="ml-auto shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition"
+              >
+                ✏️ Sửa nhà
+              </button>
+            )}
+            <div className="flex flex-wrap gap-2 text-xs text-gray-700">
+              {[
+                ["Điện", activeHouse.electric_unit_price, "đ/kWh"],
+                ["Nước đồng hồ", activeHouse.water_unit_price, "đ/m³"],
+                ["Nước cố định", activeHouse.water_fixed_fee, "đ/tháng/phòng"],
+              ].map(([label, value, unit]) => (
+                <span key={label} className="rounded-lg border border-blue-100 bg-white px-2.5 py-1.5">
+                  {label}: <strong>{value == null || value === "" ? "Chưa thiết lập" : `${Number(value).toLocaleString("vi-VN")} ${unit}`}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-gray-500">Giá tham khảo ở cấp nhà; hợp đồng/phòng có thể áp dụng mức giá riêng.</p>
+        </section>
+      )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col relative z-30">
         
@@ -547,11 +579,13 @@ export default function RoomsPage() {
       )}
 
       {showHouseForm && (
-        <HouseFormModal 
-          onClose={() => setShowHouseForm(false)}
-          onSaved={() => {
+        <HouseFormModal
+          house={editingHouse}
+          onClose={() => { setShowHouseForm(false); setEditingHouse(null); }}
+          onSaved={async () => {
             setShowHouseForm(false);
-            loadData(); 
+            setEditingHouse(null);
+            await loadData();
           }}
         />
       )}

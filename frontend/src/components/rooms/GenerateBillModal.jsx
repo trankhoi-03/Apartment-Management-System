@@ -423,6 +423,14 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
       return; 
     }
 
+    // Nếu người dùng nhập tiền nước cố định, giá trị phải hợp lệ.
+    // Để trống = sử dụng UtilityRate hiện hành của kỳ hóa đơn.
+    if (!room?.is_water_meter && fixedWaterAmount !== "" &&
+        (!Number.isFinite(Number(fixedWaterAmount)) || Number(fixedWaterAmount) < 0)) {
+      setError("Tiền nước cố định phải là số không âm.");
+      return;
+    }
+
     // Validate bổ sung khi tính theo bill tổng
     if (electricCalcMethod === "split_ratio") {
       if (!electricTotalConsumed || Number(electricTotalConsumed) <= 0) {
@@ -471,7 +479,7 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
         contract_id:        contract.id,
         billing_month:      billingMonth,
         rent_amount:        rentAmount ? Number(rentAmount) : 0,
-        fixed_water_amount: !room?.is_water_meter ? (fixedWaterAmount ? Number(fixedWaterAmount) : 0) : undefined,
+        fixed_water_amount: !room?.is_water_meter && fixedWaterAmount !== "" ? Number(fixedWaterAmount) : null,
         service_fee:        serviceFee ? Number(serviceFee) : 0,
         cleaning_fee:       cleaningFee ? Number(cleaningFee) : 0,
         internet_fee:       internetFee ? Number(internetFee) : 0,

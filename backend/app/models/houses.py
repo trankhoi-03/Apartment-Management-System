@@ -22,6 +22,9 @@ class House(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     employee_fee: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    electric_unit_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    water_unit_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    water_fixed_fee: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     contract_template: Mapped[str | None] = mapped_column(Text, nullable=True)
     theme_color: Mapped[str] = mapped_column(String(7), default="#3B82F6")
     

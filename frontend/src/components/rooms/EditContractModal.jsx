@@ -136,11 +136,20 @@ function optionalDate(value, label) {
   return raw;
 }
 
+// Giá trị Numeric của PostgreSQL có thể là "3000000.00".
+// Form nhập VND nguyên nên chuẩn hóa trước khi hiển thị.
+const normalizeMoney = (value) => {
+  if (value === null || value === undefined || value === "") return "";
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? String(Math.round(number)) : "";
+};
+
 export default function EditContractModal({ contract, room, onClose, onSaved }) {
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState("");
   const [submitStep, setSubmitStep] = useState("");
   const [utilityId, setUtilityId] = useState(null);
+  const initialUtilityRef = useRef(null); // Mốc chỉ số đã tải, để không PUT khi không sửa
   const [utilityForm, setUtilityForm] = useState({ electric_reading: "", water_reading: "" });
   const isWaterMeter = room?.is_water_meter ?? contract?.room?.is_water_meter;
 
@@ -165,8 +174,16 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
       api.get(`/utility?room_id=${contract.room_id}`).then((res) => {
         const initialUtil = res.data.find(u => u.billing_month === startMonth);
         if (initialUtil) {
+          const initial = {
+            electric_reading: initialUtil.electric_old ?? "",
+            water_reading: initialUtil.water_old ?? "",
+          };
+          initialUtilityRef.current = { id: initialUtil.id, ...initial };
           setUtilityId(initialUtil.id);
-          setUtilityForm({ electric_reading: initialUtil.electric_old ?? "", water_reading: initialUtil.water_old ?? "" });
+          setUtilityForm(initial);
+        } else {
+          initialUtilityRef.current = null;
+          setUtilityId(null);
         }
       }).catch(err => console.error(err));
     };
@@ -190,11 +207,11 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
       });
       
       setContractForm({
-        monthly_rent:       contract.monthly_rent       ?? "",
-        service_fee:        contract.service_fee        ?? "",
-        cleaning_fee:       contract.cleaning_fee       ?? "", 
-        internet_fee:       contract.internet_fee       ?? "", 
-        deposit:            contract.deposit            ?? "",
+        monthly_rent:       normalizeMoney(contract.monthly_rent),
+        service_fee:        normalizeMoney(contract.service_fee),
+        cleaning_fee:       normalizeMoney(contract.cleaning_fee), 
+        internet_fee:       normalizeMoney(contract.internet_fee), 
+        deposit:            normalizeMoney(contract.deposit),
         electric_calc_method: contract.electric_calc_method || "fixed_price",
         start_date:         contract.start_date         ?? "",
         end_date:           contract.end_date           ?? "",
@@ -276,6 +293,9 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
       if (!fullName || !phone) {
         throw new Error("Họ tên và Số điện thoại là hai trường bắt buộc.");
       }
+      if (!/^(0|\+84)[35789]\d{8}$/.test(phone)) {
+        throw new Error("Số điện thoại không đúng định dạng Việt Nam (03/05/07/08/09 hoặc +84 tương ứng).");
+      }
       const startDate = optionalDate(contractForm.start_date, "Ngày bắt đầu")
         || contract.start_date;
       if (!startDate) throw new Error("Hợp đồng thiếu ngày bắt đầu.");
@@ -303,56 +323,8 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         ? optionalDate(rateForm.effective_from, "Ngày hiệu lực đơn giá") || startDate
         : null;
 
-      const tenantPayload = {};
-      if (fullName !== contract.tenant?.full_name) tenantPayload.full_name = fullName;
-      if (tenant.email.trim() !== (contract.tenant?.email || "")) {
-        tenantPayload.email = tenant.email.trim() || null;
-      }
-
-      const isPhoneChanged = phone !== contract.tenant?.phone;
-      if (isPhoneChanged) tenantPayload.phone = phone;
-     
-      if (Object.keys(tenantPayload).length > 0) {
-        setSubmitStep("Đang cập nhật người thuê...");
-        try {
-          await api.patch(`/tenants/${contract.tenant_id}`, tenantPayload);
-        } catch (err) {
-          const detail = err.response?.data?.detail;
-          if (detail === "PHONE_UPDATE_CONFIRM_REQUIRED") {
-            const isConfirmed = window.confirm(
-              "⚠️ CẢNH BÁO BẢO MẬT\n\nKhách thuê này đang có hợp đồng hoạt động.\n\nBạn có CHẮC CHẮN khách thuê đã MẤT số điện thoại cũ và muốn đổi sang số mới không?"
-            );
-            if (isConfirmed) {
-              setSubmitStep("Đang ghi đè số điện thoại mới...");
-              await api.patch(`/tenants/${contract.tenant_id}`, { ...tenantPayload, force_update_phone: true });
-            } else {
-              setLoading(false); setSubmitStep(""); return;
-            }
-          } else { throw err; }
-        }
-      }
-
-      setSubmitStep("Đang cập nhật hợp đồng...");
-      await api.patch(`/contracts/${contract.id}`, {
-        start_date:         startDate,
-        monthly_rent:       Number(contractForm.monthly_rent),
-        service_fee:        Number(contractForm.service_fee) || 0,
-        cleaning_fee:       Number(contractForm.cleaning_fee) || 0, 
-        internet_fee:       Number(contractForm.internet_fee) || 0, 
-        deposit:            Number(contractForm.deposit) || 0,
-        electric_calc_method: contractForm.electric_calc_method,
-        payment_day:        contractForm.payment_day === "" ? (contract.payment_day ?? 5) : Number(contractForm.payment_day),
-        num_tenants:        Number(contractForm.num_tenants) || 1,
-        num_vehicles:       Number(contractForm.num_vehicles),
-        temp_residence_reg: contractForm.temp_residence_reg,
-        temp_residence_start: residenceStart, 
-        temp_residence_expiry: residenceExpiry,
-        temp_residence_dec: contractForm.temp_residence_dec,
-        co_tenants:         coTenantsPayload,
-        notes:              contractForm.notes,
-        end_date:           endDate,
-      });
-
+      // Validate đơn giá trước mọi API, tránh Tenant/Contract đã lưu rồi mới báo lỗi.
+      let ratePayload = null;
       if (rateForm.updateRate) {
         const electricPriceRaw = String(rateForm.electric_price).trim();
         const waterPriceRaw = String(rateForm.water_price).trim();
@@ -385,7 +357,7 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
             ? 0
             : Number(electricPriceRaw);
 
-        const ratePayload = {
+        ratePayload = {
           room_id: contract.room_id,
           electric_price: electricPrice,
           water_price: isWaterMeter ? Number(waterPriceRaw) : 0,
@@ -394,14 +366,113 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
             : Number(defaultWaterRaw),
           effective_from: effectiveDate,
         };
+      }
 
+      // 4A.3: kiểm tra thay đổi chỉ số trước mọi API PATCH/POST.
+      // So sánh theo giá trị số để "100" và 100 được xem là bằng nhau.
+      const initialUtility = initialUtilityRef.current;
+      const utilityChanged = Boolean(
+        utilityId && initialUtility && initialUtility.id === utilityId && (
+          Number(utilityForm.electric_reading) !== Number(initialUtility.electric_reading) ||
+          (isWaterMeter && Number(utilityForm.water_reading) !== Number(initialUtility.water_reading))
+        )
+      );
+      if (utilityChanged && (
+        String(utilityForm.electric_reading).trim() === "" ||
+        (isWaterMeter && String(utilityForm.water_reading).trim() === "")
+      )) {
+        throw new Error("Vui lòng nhập đầy đủ chỉ số điện/nước ban đầu khi chỉnh sửa.");
+      }
+
+      const tenantPayload = {};
+      if (fullName !== contract.tenant?.full_name) tenantPayload.full_name = fullName;
+      if (tenant.email.trim() !== (contract.tenant?.email || "")) {
+        tenantPayload.email = tenant.email.trim() || null;
+      }
+
+      const isPhoneChanged = phone !== contract.tenant?.phone;
+      if (isPhoneChanged) tenantPayload.phone = phone;
+     
+      if (Object.keys(tenantPayload).length > 0) {
+        setSubmitStep("Đang cập nhật người thuê...");
+        try {
+          await api.patch(`/tenants/${contract.tenant_id}`, tenantPayload);
+        } catch (err) {
+          const detail = err.response?.data?.detail;
+          if (detail === "PHONE_UPDATE_CONFIRM_REQUIRED") {
+            const isConfirmed = window.confirm(
+              "⚠️ CẢNH BÁO BẢO MẬT\n\nKhách thuê này đang có hợp đồng hoạt động.\n\nBạn có CHẮC CHẮN khách thuê đã MẤT số điện thoại cũ và muốn đổi sang số mới không?"
+            );
+            if (isConfirmed) {
+              setSubmitStep("Đang ghi đè số điện thoại mới...");
+              await api.patch(`/tenants/${contract.tenant_id}`, { ...tenantPayload, force_update_phone: true });
+            } else {
+              setLoading(false); setSubmitStep(""); return;
+            }
+          } else { throw err; }
+        }
+      }
+
+      // PATCH đúng nghĩa: chỉ gửi các trường thay đổi; không tác động CoTenant nếu không sửa.
+      const currentContract = {
+        start_date: startDate,
+        monthly_rent: Number(contractForm.monthly_rent) || 0,
+        service_fee: Number(contractForm.service_fee) || 0,
+        cleaning_fee: Number(contractForm.cleaning_fee) || 0,
+        internet_fee: Number(contractForm.internet_fee) || 0,
+        deposit: Number(contractForm.deposit) || 0,
+        electric_calc_method: contractForm.electric_calc_method,
+        payment_day: contractForm.payment_day === "" ? (contract.payment_day ?? 5) : Number(contractForm.payment_day),
+        num_tenants: Number(contractForm.num_tenants) || 1,
+        num_vehicles: Number(contractForm.num_vehicles) || 0,
+        temp_residence_reg: Boolean(contractForm.temp_residence_reg),
+        temp_residence_start: residenceStart,
+        temp_residence_expiry: residenceExpiry,
+        temp_residence_dec: Boolean(contractForm.temp_residence_dec),
+        notes: contractForm.notes?.trim() || null,
+        end_date: endDate,
+      };
+      const contractPayload = {};
+      const moneyFields = new Set(["monthly_rent", "service_fee", "cleaning_fee", "internet_fee", "deposit"]);
+      for (const [key, value] of Object.entries(currentContract)) {
+        const previous = contract[key];
+        const changed = moneyFields.has(key)
+          ? value !== (Number(previous) || 0)
+          : key === "notes"
+            ? value !== (previous?.trim() || null)
+            : value !== (previous ?? (typeof value === "boolean" ? false : null));
+        if (changed) contractPayload[key] = value;
+      }
+
+      // Backend PATCH đang xóa và tạo lại CoTenant nếu nhận key này.
+      // So sánh các trường mà form thực sự quản lý, không so sánh id/metadata.
+      const normalizeCoTenants = (items) => (items || [])
+        .filter(ct => ct.full_name?.trim())
+        .map(ct => ({
+          full_name: ct.full_name.trim(),
+          id_card_number: ct.id_card_number?.trim() || null,
+          temp_residence_reg: Boolean(ct.temp_residence_reg),
+          temp_residence_start: ct.temp_residence_reg ? (ct.temp_residence_start || null) : null,
+          temp_residence_expiry: ct.temp_residence_reg ? (ct.temp_residence_expiry || null) : null,
+          temp_residence_dec: Boolean(ct.temp_residence_dec),
+        }));
+      if (JSON.stringify(normalizeCoTenants(coTenantsPayload)) !==
+          JSON.stringify(normalizeCoTenants(contract.co_tenants))) {
+        contractPayload.co_tenants = coTenantsPayload;
+      }
+
+      if (Object.keys(contractPayload).length > 0) {
+        setSubmitStep("Đang cập nhật hợp đồng...");
+        await api.patch(`/contracts/${contract.id}`, contractPayload);
+      }
+
+      if (ratePayload) {
         setSubmitStep("Đang lưu đơn giá mới...");
         await api.post("/utility-rates", ratePayload);
       }
 
-      // Không vô tình ghi đè chỉ số còn thiếu bằng 0 khi người dùng xóa trống ô nhập.
-      if (utilityId && utilityForm.electric_reading !== ""
-          && (!isWaterMeter || utilityForm.water_reading !== "")) {
+      // Chỉ PUT khi Owner thực sự sửa mốc ban đầu; không chạm dữ liệu đã có Bill nếu không đổi.
+      if (utilityChanged) {
         setSubmitStep("Đang cập nhật số điện/nước ban đầu...");
         await api.put(`/utility/${utilityId}`, {
           electric_old: Number(utilityForm.electric_reading),

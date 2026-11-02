@@ -134,17 +134,22 @@ def generate_bill(payload: BillGenerateRequest, db: Session = Depends(get_db), c
         water_consumed = Decimal(str(reading.water_new)) - Decimal(str(reading.water_old))
         water_amount = water_consumed * rate.water_price
     else:
-        if rate.default_water_amount is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    f"Phòng id={contract.room_id} không có đồng hồ nước nhưng "
-                    f"UtilityRate id={rate.id} chưa có default_water_amount. "
-                    "Hãy cập nhật đơn giá trước."
-                ),
-            )
+        # Nếu chủ trọ nhập mức nước riêng cho kỳ này, dùng mức đó.
+        # Không ghi đè UtilityRate; Bill.water_amount chính là snapshot của kỳ.
+        if payload.fixed_water_amount is not None:
+            water_amount = Decimal(str(payload.fixed_water_amount))
+        else:
+            if rate.default_water_amount is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=(
+                        f"Phòng id={contract.room_id} không có đồng hồ nước nhưng "
+                        f"UtilityRate id={rate.id} chưa có default_water_amount. "
+                        "Hãy cập nhật đơn giá trước hoặc nhập tiền nước cố định."
+                    ),
+                )
+            water_amount = Decimal(str(rate.default_water_amount))
         water_consumed = Decimal("0")
-        water_amount = Decimal(str(rate.default_water_amount))
 
     # Ưu tiên lấy rent_amount từ payload nếu có
     if payload.rent_amount is not None:
