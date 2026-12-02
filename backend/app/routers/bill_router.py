@@ -220,6 +220,36 @@ def list_bills(
     return query.order_by(Bill.billing_month.desc()).all()
 
 
+@router.get("/missing-electric-price")
+def list_adjustable_electric_bills(
+    room_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_owner),
+):
+    contract = db.query(Contract).filter(Contract.room_id == room_id).first()
+    _check_contract_access(db, contract, current_user, owner_only=True)
+    # Giữ nguyên URL để tương thích frontend hiện tại; danh sách này hiện gồm
+    # mọi bill fixed_price để Owner chủ động chọn kỳ cần điều chỉnh.
+    bills = db.query(Bill).join(Contract, Bill.contract_id == Contract.id).filter(
+        Contract.room_id == room_id,
+    ).order_by(Bill.billing_month.desc()).all()
+    return [
+        {
+            "id": bill.id,
+            "billing_month": bill.billing_month,
+            "status": bill.status,
+            "electric_consumed": bill.electric_consumed,
+            "electric_unit_price": bill.electric_unit_price,
+            "electric_amount": bill.electric_amount,
+            "water_unit_price": bill.water_unit_price,
+            "water_amount": bill.water_amount,
+            "water_consumed": bill.water_consumed,
+            "total_amount": bill.total_amount,
+        }
+        for bill in bills
+    ]
+
+
 @router.get("/{bill_id}", response_model=BillResponse)
 def get_bill(bill_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     bill = db.query(Bill).filter(Bill.id == bill_id).first()

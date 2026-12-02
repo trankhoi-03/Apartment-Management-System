@@ -252,7 +252,8 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
           additional_fee_reason: bill.additional_fee_reason ?? "",
           discount_amount: bill.discount_amount ?? 0,
           discount_reason: bill.discount_reason ?? "",
-          electric_calc_method: bill.electric_calc_method || bill.computed_contract?.electric_calc_method || "fixed_price",
+          // Hợp đồng là nguồn chuẩn của phương thức tính; bill cũ chỉ là fallback.
+          electric_calc_method: bill.computed_contract?.electric_calc_method || bill.electric_calc_method || "fixed_price",
           electric_total_consumed: bill.electric_total_consumed ? String(bill.electric_total_consumed) : "",
           electric_total_cost: bill.electric_total_cost ? String(bill.electric_total_cost) : "",
           due_date: bill.due_date ? bill.due_date.slice(0, 10) : "",
@@ -526,7 +527,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                   <span>⚡</span> Phương thức tính tiền điện
                 </label>
                 
-                <div className="flex bg-gray-200/70 p-0.5 rounded-lg text-xs">
+                <div className="hidden">
                   <button
                     type="button"
                     onClick={() => setForm(f => ({ ...f, electric_calc_method: "fixed_price" }))}
@@ -550,6 +551,9 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                     Chia bill tổng
                   </button>
                 </div>
+                <span className="px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm text-xs font-medium">
+                  {form.electric_calc_method === "split_ratio" ? "Chia bill tổng" : "Đơn giá cố định"}
+                </span>
               </div>
 
               {form.electric_calc_method === "fixed_price" && (

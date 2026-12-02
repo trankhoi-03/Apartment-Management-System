@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import date
+from decimal import Decimal
 import calendar
 
 from app.core.database import get_db
@@ -60,8 +61,15 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
         )
 
     _room_permission(db, payload.room_id, current_user, owner_only=True)
+    provided = payload.model_fields_set
+    if not any(field in provided for field in ("electric_price", "water_price", "default_water_amount")):
+        raise HTTPException(status_code=422, detail="Hãy nhập ít nhất một đơn giá hoặc tiền nước cần cập nhật.")
+    if not room.is_water_meter and "water_price" in provided:
+        raise HTTPException(status_code=422, detail="Phòng không có đồng hồ nước nên không nhận đơn giá nước theo m³.")
+    if room.is_water_meter and "default_water_amount" in provided:
+        raise HTTPException(status_code=422, detail="Phòng có đồng hồ nước nên không nhận tiền nước cố định.")
 
-    if not room.is_water_meter and payload.default_water_amount is None:
+    if not room.is_water_meter and payload.default_water_amount is None and "default_water_amount" not in provided and payload.repair_bill_id is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
@@ -70,29 +78,74 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
             ),
         )
 
-    duplicate = db.query(UtilityRate.id).filter(
+    repair_bill = None
+    existing_rate = db.query(UtilityRate).filter(
         UtilityRate.room_id == payload.room_id,
         UtilityRate.effective_from == payload.effective_from,
     ).first()
-    if duplicate:
+    if payload.repair_bill_id is not None:
+        repair_bill = db.query(Bill).join(Contract, Bill.contract_id == Contract.id).filter(
+            Bill.id == payload.repair_bill_id,
+            Contract.room_id == payload.room_id,
+        ).first()
+        if repair_bill is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bill cần sửa của phòng này.")
+        if repair_bill.electric_calc_method != "fixed_price" and "electric_price" in provided:
+            raise HTTPException(status_code=409, detail="Chỉ có thể cập nhật bill dùng phương thức tính theo đơn giá cố định.")
+    elif existing_rate is not None:
         raise HTTPException(status_code=409, detail="Đã có đơn giá cho phòng vào ngày hiệu lực này.")
 
-    # Prevent retroactive rates from changing the effective rate of an existing bill.
-    if any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, payload.room_id)):
+    # Không cho hồi tố chung; ngoại lệ chỉ dành cho đúng bill lỗi đã được Owner chọn.
+    if repair_bill is None and any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, payload.room_id)):
         raise HTTPException(
             status_code=409,
             detail="Ngày hiệu lực trùng hoặc trước kỳ đã phát hành hóa đơn. Không thể thêm đơn giá hồi tố.",
         )
 
-    new_rate = UtilityRate(**payload.model_dump())
-    db.add(new_rate)
+    if existing_rate is None:
+        rate = UtilityRate(
+            room_id=payload.room_id,
+            electric_price=payload.electric_price if payload.electric_price is not None else 0,
+            water_price=payload.water_price if payload.water_price is not None else 0,
+            default_water_amount=payload.default_water_amount,
+            effective_from=payload.effective_from,
+        )
+        db.add(rate)
+    else:
+        rate = existing_rate
+    if "electric_price" in provided:
+        rate.electric_price = payload.electric_price
+    if "water_price" in provided:
+        rate.water_price = payload.water_price
+    if "default_water_amount" in provided:
+        rate.default_water_amount = payload.default_water_amount
     try:
+        db.flush()
+        if repair_bill is not None:
+            if "electric_price" in provided:
+                new_electric_price = Decimal(str(payload.electric_price))
+                repair_bill.electric_unit_price = new_electric_price
+                repair_bill.electric_amount = Decimal(str(repair_bill.electric_consumed)) * new_electric_price
+            if "water_price" in provided:
+                new_water_price = Decimal(str(payload.water_price))
+                repair_bill.water_unit_price = new_water_price
+                repair_bill.water_amount = Decimal(str(repair_bill.water_consumed)) * new_water_price
+            if "default_water_amount" in provided:
+                repair_bill.water_consumed = 0
+                repair_bill.water_amount = Decimal(str(payload.default_water_amount))
+            repair_bill.total_amount = max(
+                0,
+                repair_bill.rent_amount - repair_bill.discount_amount
+                + repair_bill.electric_amount + repair_bill.water_amount
+                + repair_bill.service_fee + repair_bill.cleaning_fee
+                + repair_bill.internet_fee + repair_bill.additional_fee,
+            )
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Đơn giá trùng hoặc vi phạm ràng buộc dữ liệu.")
-    db.refresh(new_rate)
-    return new_rate
+    db.refresh(rate)
+    return rate
 
 
 @router.get("", response_model=list[UtilityRateResponse])

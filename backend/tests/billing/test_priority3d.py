@@ -14,6 +14,7 @@ from app.models.room import Room
 from app.models.tenant import Tenant
 from app.models.contract import Contract
 from app.models.utility_rate import UtilityRate
+from app.models.bill import Bill
 from app.routers.contract_router import router as contract_router
 from app.routers.utilityrate_router import router as utilityrate_router
 
@@ -118,6 +119,199 @@ def test_3d06_rate_retroactive_to_billed_month_denied(contract_client, db, setup
         "electric_price": 4000, "water_price": 15000,
     })
     assert res.status_code == 409, res.text
+
+
+@pytest.mark.parametrize("bill_status", ["pending", "sent", "paid"])
+def test_3d08_selected_missing_price_bill_is_repaired(contract_client, db, setup, bill_status):
+    row = setup["fixed"]
+    broken = Bill(
+        contract_id=row["contract"].id, billing_month="2026-12",
+        rent_amount=5000000, electric_amount=0, water_amount=80000,
+        service_fee=50000, cleaning_fee=0, internet_fee=0,
+        additional_fee=0, discount_amount=0, total_amount=5130000,
+        electric_consumed=20, water_consumed=5, status=bill_status,
+        electric_calc_method="fixed_price", electric_unit_price=0,
+        water_unit_price=16000,
+    )
+    db.add(broken)
+    db.commit()
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2026-12-01",
+        "electric_price": 3500, "water_price": 16000,
+        "repair_bill_id": broken.id,
+    })
+    assert res.status_code == 201, res.text
+    db.refresh(broken)
+    assert float(broken.electric_unit_price) == 3500
+    assert float(broken.electric_amount) == 70000
+    assert float(broken.total_amount) == 5200000
+    assert broken.status == bill_status
+
+
+def test_3d09_missing_price_endpoint_and_non_selected_bill_are_isolated(contract_client, db, setup):
+    row = setup["fixed"]
+    broken = Bill(
+        contract_id=row["contract"].id, billing_month="2026-12",
+        rent_amount=5000000, electric_amount=0, water_amount=80000,
+        service_fee=0, cleaning_fee=0, internet_fee=0,
+        additional_fee=0, discount_amount=0, total_amount=5080000,
+        electric_consumed=20, water_consumed=5, status="sent",
+        electric_calc_method="fixed_price", electric_unit_price=0,
+        water_unit_price=16000,
+    )
+    valid = Bill(
+        contract_id=row["contract"].id, billing_month="2027-01",
+        rent_amount=5000000, electric_amount=70000, water_amount=80000,
+        service_fee=0, cleaning_fee=0, internet_fee=0,
+        additional_fee=0, discount_amount=0, total_amount=5150000,
+        electric_consumed=20, water_consumed=5, status="paid",
+        electric_calc_method="fixed_price", electric_unit_price=3500,
+        water_unit_price=16000,
+    )
+    db.add_all([broken, valid])
+    db.commit()
+
+    found = contract_client.get("/bills/missing-electric-price", params={"room_id": row["room"].id})
+    assert found.status_code == 200, found.text
+    assert {item["id"] for item in found.json()} == {broken.id, valid.id}
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2027-02-01",
+        "electric_price": 4000, "water_price": 16000,
+        "repair_bill_id": broken.id,
+    })
+    assert res.status_code == 201, res.text
+    db.refresh(valid)
+    assert float(valid.electric_unit_price) == 3500
+    assert float(valid.electric_amount) == 70000
+
+
+def test_3d10_repair_updates_existing_zero_rate_instead_of_creating_duplicate(contract_client, db, setup):
+    row = setup["fixed"]
+    broken_rate = UtilityRate(
+        room_id=row["room"].id, electric_price=0, water_price=0,
+        default_water_amount=120000, effective_from=date(2026, 11, 30),
+    )
+    broken_bill = Bill(
+        contract_id=row["contract"].id, billing_month="2026-12",
+        rent_amount=5000000, electric_amount=0, water_amount=120000,
+        service_fee=0, cleaning_fee=0, internet_fee=0,
+        additional_fee=0, discount_amount=0, total_amount=5120000,
+        electric_consumed=15, water_consumed=0, status="paid",
+        electric_calc_method="fixed_price", electric_unit_price=0,
+        water_unit_price=None,
+    )
+    db.add_all([broken_rate, broken_bill])
+    db.commit()
+    rate_count = db.query(UtilityRate).filter(UtilityRate.room_id == row["room"].id).count()
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2026-11-30",
+        "electric_price": 3800, "water_price": 0,
+        "default_water_amount": 120000, "repair_bill_id": broken_bill.id,
+    })
+
+    assert res.status_code == 201, res.text
+    db.refresh(broken_rate)
+    db.refresh(broken_bill)
+    assert db.query(UtilityRate).filter(UtilityRate.room_id == row["room"].id).count() == rate_count
+    assert broken_rate.id == res.json()["id"]
+    assert float(broken_rate.electric_price) == 3800
+    assert float(broken_bill.electric_unit_price) == 3800
+    assert float(broken_bill.electric_amount) == 57000
+    assert float(broken_bill.total_amount) == 5177000
+
+
+def test_3d11_repair_selected_bill_with_existing_nonzero_price(contract_client, db, setup):
+    row = setup["fixed"]
+    rate = UtilityRate(
+        room_id=row["room"].id, electric_price=3500, water_price=16000,
+        effective_from=date(2026, 11, 1),
+    )
+    bill = Bill(
+        contract_id=row["contract"].id, billing_month="2026-11",
+        rent_amount=5000000, electric_amount=52500, water_amount=80000,
+        service_fee=0, cleaning_fee=0, internet_fee=0,
+        additional_fee=0, discount_amount=0, total_amount=5132500,
+        electric_consumed=15, water_consumed=5, status="sent",
+        electric_calc_method="fixed_price", electric_unit_price=3500,
+        water_unit_price=16000,
+    )
+    db.add_all([rate, bill])
+    db.commit()
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2026-11-01",
+        "electric_price": 3800, "water_price": 16000,
+        "repair_bill_id": bill.id,
+    })
+
+    assert res.status_code == 201, res.text
+    db.refresh(rate)
+    db.refresh(bill)
+    assert float(rate.electric_price) == 3800
+    assert float(bill.electric_unit_price) == 3800
+    assert float(bill.electric_amount) == 57000
+    assert float(bill.total_amount) == 5137000
+    assert bill.status == "sent"
+
+
+def test_3d12_partial_water_price_repair_keeps_electric_snapshot(contract_client, db, setup):
+    row = setup["fixed"]
+    rate = UtilityRate(room_id=row["room"].id, electric_price=3500, water_price=15000, effective_from=date(2026, 11, 1))
+    bill = Bill(
+        contract_id=row["contract"].id, billing_month="2026-11",
+        rent_amount=5000000, electric_amount=52500, water_amount=75000,
+        service_fee=0, cleaning_fee=0, internet_fee=0, additional_fee=0,
+        discount_amount=0, total_amount=5127500, electric_consumed=15,
+        water_consumed=5, status="paid", electric_calc_method="fixed_price",
+        electric_unit_price=3500, water_unit_price=15000,
+    )
+    db.add_all([rate, bill]); db.commit()
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2026-11-01",
+        "water_price": 16000, "repair_bill_id": bill.id,
+    })
+
+    assert res.status_code == 201, res.text
+    db.refresh(rate); db.refresh(bill)
+    assert float(rate.electric_price) == 3500
+    assert float(rate.water_price) == 16000
+    assert float(bill.electric_unit_price) == 3500
+    assert float(bill.electric_amount) == 52500
+    assert float(bill.water_unit_price) == 16000
+    assert float(bill.water_amount) == 80000
+    assert float(bill.total_amount) == 5172500
+    assert bill.status == "paid"
+
+
+def test_3d13_partial_fixed_water_repair_for_room_without_meter(contract_client, db, setup):
+    row = setup["no_meter"]
+    rate = UtilityRate(room_id=row["room"].id, electric_price=3500, water_price=0, default_water_amount=120000, effective_from=date(2026, 11, 1))
+    bill = Bill(
+        contract_id=row["contract"].id, billing_month="2026-11",
+        rent_amount=5000000, electric_amount=52500, water_amount=120000,
+        service_fee=0, cleaning_fee=0, internet_fee=0, additional_fee=0,
+        discount_amount=0, total_amount=5172500, electric_consumed=15,
+        water_consumed=0, status="pending", electric_calc_method="fixed_price",
+        electric_unit_price=3500, water_unit_price=None,
+    )
+    db.add_all([rate, bill]); db.commit()
+
+    res = contract_client.post("/utility-rates", json={
+        "room_id": row["room"].id, "effective_from": "2026-11-01",
+        "default_water_amount": 130000, "repair_bill_id": bill.id,
+    })
+
+    assert res.status_code == 201, res.text
+    db.refresh(rate); db.refresh(bill)
+    assert float(rate.electric_price) == 3500
+    assert float(rate.default_water_amount) == 130000
+    assert float(bill.electric_amount) == 52500
+    assert float(bill.water_amount) == 130000
+    assert float(bill.water_consumed) == 0
 
 
 def test_3d07_existing_contract_and_rate_unmodified_by_house_reference(db, setup):

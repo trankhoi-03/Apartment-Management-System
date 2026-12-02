@@ -225,10 +225,10 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
         } else {
           setIsFirstBill(false); 
           const latest = res.data.sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
-          if (latest.status === "pending") {
-            setBillingMonth(latest.billing_month);
-          } else {
+          if (latest.status === "paid") {
             setBillingMonth(getNextMonth(latest.billing_month));
+          } else {
+            setBillingMonth(latest.billing_month);
           }
         }
       })

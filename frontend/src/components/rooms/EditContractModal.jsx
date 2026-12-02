@@ -332,20 +332,20 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
 
         if (
           contractForm.electric_calc_method === "fixed_price" &&
-          electricPriceRaw === ""
+          false && electricPriceRaw === ""
         ) {
           throw new Error(
             "Vui lòng nhập giá điện mới trước khi cập nhật đơn giá."
           );
         }
 
-        if (isWaterMeter && waterPriceRaw === "") {
+        if (isWaterMeter && false && waterPriceRaw === "") {
           throw new Error(
             "Vui lòng nhập giá nước mới trước khi cập nhật đơn giá."
           );
         }
 
-        if (!isWaterMeter && defaultWaterRaw === "") {
+        if (!isWaterMeter && false && defaultWaterRaw === "") {
           throw new Error(
             "Vui lòng nhập tiền nước cố định mới."
           );
@@ -360,12 +360,16 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         ratePayload = {
           room_id: contract.room_id,
           electric_price: electricPrice,
-          water_price: isWaterMeter ? Number(waterPriceRaw) : 0,
-          default_water_amount: isWaterMeter
-            ? null
-            : Number(defaultWaterRaw),
+          ...(isWaterMeter && waterPriceRaw !== ""
+            ? { water_price: Number(waterPriceRaw) }
+            : {}),
+          ...(!isWaterMeter && defaultWaterRaw !== ""
+            ? { default_water_amount: Number(defaultWaterRaw) }
+            : {}),
           effective_from: effectiveDate,
         };
+        if (electricPriceRaw === "" || contractForm.electric_calc_method === "split_ratio") delete ratePayload.electric_price;
+        if (Object.keys(ratePayload).length === 2) ratePayload = null;
       }
 
       // 4A.3: kiểm tra thay đổi chỉ số trước mọi API PATCH/POST.
@@ -468,7 +472,65 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
 
       if (ratePayload) {
         setSubmitStep("Đang lưu đơn giá mới...");
-        await api.post("/utility-rates", ratePayload);
+        let repairBillId = null;
+        let missingBills = [];
+        if (
+          ratePayload.electric_price !== undefined ||
+          ratePayload.water_price !== undefined ||
+          ratePayload.default_water_amount !== undefined
+        ) {
+          const missingBillsRes = await api.get("/bills/missing-electric-price", { params: { room_id: contract.room_id } });
+          missingBills = missingBillsRes.data || [];
+          if (false) { // Legacy branch intentionally disabled; selection is handled below by billing month.
+            const summary = missingBills.map((bill) =>
+              "#" + bill.id + " - tháng " + bill.billing_month + " - giá cũ " +
+              Number(bill.electric_unit_price ?? 0).toLocaleString("vi-VN") +
+              " đ/kWh - tiền điện " + Number(bill.electric_amount ?? 0).toLocaleString("vi-VN") +
+              " đ - " + bill.status
+            ).join("\n");
+            const selected = window.prompt(
+              "Chọn bill cần điều chỉnh đơn giá điện:\n" + summary +
+              "\n\nNhập ID bill muốn sửa, hoặc để trống nếu chỉ cập nhật bảng giá:",
+              missingBills.length === 1 ? String(missingBills[0].id) : ""
+            );
+            if (selected?.trim()) {
+              const selectedId = Number(selected.trim());
+              if (!missingBills.some((bill) => bill.id === selectedId)) {
+                throw new Error("ID bill được chọn không nằm trong danh sách bill lỗi của phòng.");
+              }
+              repairBillId = selectedId;
+            }
+          }
+        }
+        if (missingBills.length > 0) {
+          const billSummary = missingBills.map((bill, index) =>
+            (index + 1) + ". Tháng " + bill.billing_month + " - giá cũ " +
+            Number(bill.electric_unit_price ?? 0).toLocaleString("vi-VN") +
+            " đ/kWh - tiền điện " + Number(bill.electric_amount ?? 0).toLocaleString("vi-VN") +
+            " đ - nước " + Number(bill.water_unit_price ?? 0).toLocaleString("vi-VN") +
+            " đ/m³ - tiền nước " + Number(bill.water_amount ?? 0).toLocaleString("vi-VN") +
+            " đ - " + bill.status
+          ).join("\n");
+          const selectedMonth = window.prompt(
+            "Chọn kỳ hóa đơn cần điều chỉnh đơn giá điện:\n" + billSummary +
+            "\n\nNhập tháng muốn điều chỉnh, ví dụ 11/2026 hoặc 2026-11. Để trống nếu chỉ cập nhật bảng giá:",
+            missingBills.length === 1 ? missingBills[0].billing_month : ""
+          );
+          if (selectedMonth?.trim()) {
+            const normalizedMonth = selectedMonth.trim().replace(/^(\d{1,2})\/(\d{4})$/, (_, month, year) =>
+              year + "-" + month.padStart(2, "0")
+            );
+            const selectedBill = missingBills.find((bill) => bill.billing_month === normalizedMonth);
+            if (!selectedBill) {
+              throw new Error("Không tìm thấy hóa đơn của kỳ đã chọn. Vui lòng nhập đúng tháng hiển thị trong danh sách.");
+            }
+            repairBillId = selectedBill.id;
+          }
+        }
+        await api.post("/utility-rates", {
+          ...ratePayload,
+          ...(repairBillId ? { repair_bill_id: repairBillId } : {}),
+        });
       }
 
       // Chỉ PUT khi Owner thực sự sửa mốc ban đầu; không chạm dữ liệu đã có Bill nếu không đổi.
