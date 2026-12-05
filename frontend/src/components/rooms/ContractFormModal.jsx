@@ -100,7 +100,7 @@ export function normalizeHousePrice(value) {
   return Number.isFinite(numeric) && numeric >= 0 ? String(Math.round(numeric)) : "";
 }
 
-function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
+export function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
   const formatNumber = (val) => {
     if (val === null || val === undefined || val === "") return "";
     const numericValue = val.toString().replace(/\D/g, "");
@@ -702,7 +702,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
 
               {form.electric_calc_method === "split_ratio" && (
                 <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200/60 mt-2">
-                  ℹ️ Tiền điện hàng tháng = <b>(Số điện phòng / Tổng số điện cả nhà) × Tổng tiền bill</b>. Bạn sẽ nhập thông tin bill tổng khi xuất hóa đơn hàng tháng.
+                  ℹ️ Tiền điện hàng tháng = <b>(Số điện phòng / Tổng số điện cả nhà) × Tổng tiền hóa đơn</b>. Bạn sẽ nhập thông tin hóa đơn tổng khi xuất hóa đơn hàng tháng.
                 </p>
               )}
             </div>
@@ -720,7 +720,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
                   />
                 </Field>
               ) : (
-                <Field label="Giá điện" hint="Tính theo tỉ lệ bill tổng">
+                <Field label="Giá điện" hint="Tính theo tỉ lệ hóa đơn tổng">
                   <input
                     disabled
                     value="Theo hóa đơn EVN"

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useLayoutEffect, useId } from "react";
+import { createPortal } from "react-dom";
 import api from "../../api/axios";
 import ContractFormModal from "./ContractFormModal";
 import EditContractModal from "./EditContractModal";
@@ -41,6 +42,103 @@ function Row({ label, value }) {
       <span className="text-gray-500">{label}</span>
       <span className="font-medium text-gray-800 text-right max-w-[60%]">{value}</span>
     </div>
+  );
+}
+
+// Render outside the scrolling/transformed drawer to avoid clipping.
+function RateHistoryPopover({ room, contract, formatDateVN }) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+  const panelId = useId();
+  const rates = contract.rate_history ?? [];
+  const split = contract.electric_calc_method === "split_ratio";
+  const waterLabel = room.is_water_meter ? "Nước" : "Nước cố định";
+  const waterUnit = room.is_water_meter ? "đ/m³" : "đ/tháng";
+  const formatRate = (value) => value == null || value === "" ? "—" : `${Number(value).toLocaleString("vi-VN")}đ`;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = triggerRef.current;
+    const panel = panelRef.current;
+    if (!trigger || !panel) return;
+    const position = () => {
+      const anchor = trigger.getBoundingClientRect();
+      const drawer = trigger.closest("[data-room-drawer]");
+      const bounds = drawer?.getBoundingClientRect();
+      const header = drawer?.firstElementChild?.getBoundingClientRect();
+      if (anchor.bottom <= (header?.bottom ?? 0) || anchor.top >= (bounds?.bottom ?? window.innerHeight) || anchor.left >= window.innerWidth) {
+        setOpen(false);
+        return;
+      }
+      const width = Math.min(340, window.innerWidth - 24);
+      const leftOfDrawer = (bounds?.left ?? anchor.left) - width - 12;
+      const left = leftOfDrawer >= 12 ? leftOfDrawer : Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12));
+      const top = Math.max(12, Math.min(anchor.bottom + (leftOfDrawer >= 12 ? -anchor.height : 8), window.innerHeight - panel.offsetHeight - 12));
+      Object.assign(panel.style, { width: `${width}px`, left: `${left}px`, top: `${top}px`, visibility: "visible" });
+    };
+    position();
+    panel.focus({ preventScroll: true });
+    const outside = (event) => {
+      if (!panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+    };
+    const escape = (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        trigger.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button ref={triggerRef} type="button" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen(value => !value)}
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition">
+        <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8M12 7v5l3 2" /></svg>
+        Lịch sử
+      </button>
+      {open && createPortal(
+        <div ref={panelRef} id={panelId} role="dialog" aria-label="Lịch sử đơn giá" tabIndex={-1}
+          className="fixed z-[70] flex flex-col rounded-xl border border-gray-200 bg-white text-sm text-gray-800 shadow-xl outline-none"
+          style={{ visibility: "hidden", width: "min(340px, calc(100vw - 24px))", maxHeight: "calc(100dvh - 24px)" }}>
+          <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-gray-100">
+            <div><h4 className="font-semibold text-gray-900">Lịch sử đơn giá</h4><p className="mt-0.5 text-xs text-gray-500">Phòng {room.room_number} · {rates.length} mốc đơn giá</p></div>
+            <button type="button" aria-label="Đóng lịch sử đơn giá" onClick={() => { setOpen(false); triggerRef.current?.focus(); }} className="rounded-md px-2 text-xl leading-none text-gray-500 hover:bg-gray-100">×</button>
+          </div>
+          <div className="min-h-0 overflow-auto" style={{ maxHeight: "280px" }}>
+            {rates.length ? (
+              <table className="w-full text-xs tabular-nums">
+                <thead className="sticky top-0 bg-gray-50 text-gray-500">
+                  <tr><th scope="col" className="px-3 py-2 text-left font-medium">Hiệu lực từ</th><th scope="col" className="px-2 py-2 text-right font-medium">Điện</th><th scope="col" className="px-3 py-2 text-right font-medium">{waterLabel}</th></tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {rates.map(rate => (
+                    <tr key={rate.id} className="hover:bg-gray-50">
+                      <td className="whitespace-nowrap px-3 py-2.5">{formatDateVN(rate.effective_from)}</td>
+                      <td className="px-2 py-2.5 text-right">{split ? "Chia bill tổng" : formatRate(rate.electric_price)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatRate(room.is_water_meter ? rate.water_price : rate.default_water_amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p className="px-4 py-5 text-center text-xs text-gray-500">Chưa có lịch sử đơn giá.</p>}
+          </div>
+          <p className="border-t border-gray-100 px-3 py-2.5 text-[11px] text-gray-500">{split ? "Điện: chia theo tỷ lệ (phương pháp hiện tại)" : "Điện: đ/kWh"} · Nước: {waterUnit}</p>
+        </div>, document.body
+      )}
+    </>
   );
 }
 
@@ -184,6 +282,7 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
               return dateDiff;
             });
             active.current_rate = sortedRates[0];
+            active.rate_history = sortedRates;
           }
         } catch (err) {
           console.error("Không thể tải bảng giá", err);
@@ -244,7 +343,7 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
         onClick={handleCloseDrawer} 
       />
 
-      <div className={`fixed right-0 top-0 h-full w-full max-w-sm bg-white shadow-2xl z-[60] flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${isMinimized ? "translate-x-full" : "translate-x-0"}`}>
+      <div data-room-drawer className={`fixed right-0 top-0 h-full w-full max-w-sm bg-white shadow-2xl z-[60] flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${isMinimized ? "translate-x-full" : "translate-x-0"}`}>
         <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white z-10">
           <h2 className="text-xl font-bold text-gray-800 truncate pr-2">
             Phòng {room.room_number}{houseName ? ` - ${houseName}` : ""}
@@ -538,7 +637,13 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
                 {contract.current_rate && (
                   <>
                     <div className="border-t border-blue-100/60 my-2 pt-2"></div>
-                    
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-gray-700">Đơn giá hiện tại</span>
+                      {!isMinimized && !hasOpenModal && (
+                        <RateHistoryPopover key={`${room.id}-${contract.id}`} room={room} contract={contract} formatDateVN={formatDateVN} />
+                      )}
+                    </div>
+
                     <Row 
                       label="Giá điện" 
                       value={

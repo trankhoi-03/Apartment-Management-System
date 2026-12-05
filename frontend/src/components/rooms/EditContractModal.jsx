@@ -144,6 +144,22 @@ const normalizeMoney = (value) => {
   return Number.isFinite(number) && number >= 0 ? String(Math.round(number)) : "";
 };
 
+const nextBillingMonth = (billingMonth) => {
+  if (!billingMonth) return "";
+  const [year, month] = billingMonth.split("-").map(Number);
+  if (!year || !month) return "";
+  const next = new Date(Date.UTC(year, month, 1));
+  return next.toISOString().slice(0, 7);
+};
+
+const firstDayOfBillingMonth = (billingMonth) => billingMonth ? billingMonth + "-01" : "";
+
+const formatBillingMonth = (billingMonth) => {
+  if (!billingMonth) return "chưa xác định";
+  const [year, month] = billingMonth.split("-");
+  return month + "/" + year;
+};
+
 export default function EditContractModal({ contract, room, onClose, onSaved }) {
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState("");
@@ -165,6 +181,54 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
     effective_from: new Date().toISOString().slice(0, 10), 
     updateRate: false,  
   });
+  const [rateBills, setRateBills] = useState([]);
+  const [rateBillsLoading, setRateBillsLoading] = useState(false);
+  const [rateApplyMode, setRateApplyMode] = useState("future");
+  const [selectedRateBillId, setSelectedRateBillId] = useState("");
+
+  useEffect(() => {
+    if (!rateForm.updateRate || !contract?.room_id) return;
+
+    let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRateBillsLoading(true);
+    api.get("/bills/missing-electric-price", { params: { room_id: contract.room_id } })
+      .then((res) => {
+        if (!active) return;
+        const bills = [...(res.data || [])].sort((a, b) =>
+          String(b.billing_month).localeCompare(String(a.billing_month))
+        );
+        setRateBills(bills);
+        const editableBill = bills.find((bill) => ["pending", "sent"].includes(bill.status));
+        if (editableBill) {
+          setRateApplyMode("bill");
+          setSelectedRateBillId(String(editableBill.id));
+        } else {
+          setRateApplyMode("future");
+          setSelectedRateBillId("");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setRateBills([]);
+        setRateApplyMode("future");
+        setSelectedRateBillId("");
+      })
+      .finally(() => {
+        if (active) setRateBillsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [rateForm.updateRate, contract?.room_id]);
+
+  useEffect(() => {
+    if (!rateForm.updateRate || rateApplyMode !== "future" || !rateBills[0]) return;
+    const nextMonth = nextBillingMonth(rateBills[0].billing_month);
+    if (nextMonth) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRateForm((form) => ({ ...form, effective_from: firstDayOfBillingMonth(nextMonth) }));
+    }
+  }, [rateForm.updateRate, rateApplyMode, rateBills]);
 
   useEffect(() => {
     const fetchInitialUtility = () => {
@@ -330,27 +394,6 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         const waterPriceRaw = String(rateForm.water_price).trim();
         const defaultWaterRaw = String(rateForm.default_water_amount).trim();
 
-        if (
-          contractForm.electric_calc_method === "fixed_price" &&
-          false && electricPriceRaw === ""
-        ) {
-          throw new Error(
-            "Vui lòng nhập giá điện mới trước khi cập nhật đơn giá."
-          );
-        }
-
-        if (isWaterMeter && false && waterPriceRaw === "") {
-          throw new Error(
-            "Vui lòng nhập giá nước mới trước khi cập nhật đơn giá."
-          );
-        }
-
-        if (!isWaterMeter && false && defaultWaterRaw === "") {
-          throw new Error(
-            "Vui lòng nhập tiền nước cố định mới."
-          );
-        }
-
         // Khi dùng split_ratio, giá điện cố định không được sử dụng.
         const electricPrice =
           contractForm.electric_calc_method === "split_ratio"
@@ -472,60 +515,10 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
 
       if (ratePayload) {
         setSubmitStep("Đang lưu đơn giá mới...");
-        let repairBillId = null;
-        let missingBills = [];
-        if (
-          ratePayload.electric_price !== undefined ||
-          ratePayload.water_price !== undefined ||
-          ratePayload.default_water_amount !== undefined
-        ) {
-          const missingBillsRes = await api.get("/bills/missing-electric-price", { params: { room_id: contract.room_id } });
-          missingBills = missingBillsRes.data || [];
-          if (false) { // Legacy branch intentionally disabled; selection is handled below by billing month.
-            const summary = missingBills.map((bill) =>
-              "#" + bill.id + " - tháng " + bill.billing_month + " - giá cũ " +
-              Number(bill.electric_unit_price ?? 0).toLocaleString("vi-VN") +
-              " đ/kWh - tiền điện " + Number(bill.electric_amount ?? 0).toLocaleString("vi-VN") +
-              " đ - " + bill.status
-            ).join("\n");
-            const selected = window.prompt(
-              "Chọn bill cần điều chỉnh đơn giá điện:\n" + summary +
-              "\n\nNhập ID bill muốn sửa, hoặc để trống nếu chỉ cập nhật bảng giá:",
-              missingBills.length === 1 ? String(missingBills[0].id) : ""
-            );
-            if (selected?.trim()) {
-              const selectedId = Number(selected.trim());
-              if (!missingBills.some((bill) => bill.id === selectedId)) {
-                throw new Error("ID bill được chọn không nằm trong danh sách bill lỗi của phòng.");
-              }
-              repairBillId = selectedId;
-            }
-          }
-        }
-        if (missingBills.length > 0) {
-          const billSummary = missingBills.map((bill, index) =>
-            (index + 1) + ". Tháng " + bill.billing_month + " - giá cũ " +
-            Number(bill.electric_unit_price ?? 0).toLocaleString("vi-VN") +
-            " đ/kWh - tiền điện " + Number(bill.electric_amount ?? 0).toLocaleString("vi-VN") +
-            " đ - nước " + Number(bill.water_unit_price ?? 0).toLocaleString("vi-VN") +
-            " đ/m³ - tiền nước " + Number(bill.water_amount ?? 0).toLocaleString("vi-VN") +
-            " đ - " + bill.status
-          ).join("\n");
-          const selectedMonth = window.prompt(
-            "Chọn kỳ hóa đơn cần điều chỉnh đơn giá điện:\n" + billSummary +
-            "\n\nNhập tháng muốn điều chỉnh, ví dụ 11/2026 hoặc 2026-11. Để trống nếu chỉ cập nhật bảng giá:",
-            missingBills.length === 1 ? missingBills[0].billing_month : ""
-          );
-          if (selectedMonth?.trim()) {
-            const normalizedMonth = selectedMonth.trim().replace(/^(\d{1,2})\/(\d{4})$/, (_, month, year) =>
-              year + "-" + month.padStart(2, "0")
-            );
-            const selectedBill = missingBills.find((bill) => bill.billing_month === normalizedMonth);
-            if (!selectedBill) {
-              throw new Error("Không tìm thấy hóa đơn của kỳ đã chọn. Vui lòng nhập đúng tháng hiển thị trong danh sách.");
-            }
-            repairBillId = selectedBill.id;
-          }
+        const selectedBill = rateBills.find((bill) => String(bill.id) === String(selectedRateBillId));
+        const repairBillId = rateApplyMode === "bill" && selectedBill ? selectedBill.id : null;
+        if (rateApplyMode === "bill" && !selectedBill) {
+          throw new Error("Vui lòng chọn bill cần cập nhật đơn giá.");
         }
         await api.post("/utility-rates", {
           ...ratePayload,
@@ -779,8 +772,67 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
             {rateForm.updateRate && (
               <div className="space-y-3 pl-1 mt-3">
                 <p className="text-xs text-gray-400">
-                  Giá cũ vẫn được giữ lại để đối chiếu lịch sử. Giá mới sẽ áp dụng từ ngày hiệu lực trở đi.
+                  Giá cũ vẫn được giữ lại để đối chiếu lịch sử. Chọn rõ phạm vi áp dụng để không ảnh hưởng các bill khác.
                 </p>
+                <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-3">
+                  <p className="text-sm font-semibold text-gray-700">Phạm vi áp dụng đơn giá mới</p>
+                  {rateBillsLoading ? (
+                    <p className="text-xs text-gray-500">Đang kiểm tra các bill của phòng...</p>
+                  ) : (
+                    <>
+                      {rateBills.some((bill) => ["pending", "sent"].includes(bill.status)) && (
+                        <label className={"block rounded-lg border p-3 cursor-pointer transition " + (rateApplyMode === "bill" ? "border-blue-500 bg-white shadow-sm" : "border-gray-200 bg-white/70")}>
+                          <span className="flex items-start gap-2">
+                            <input
+                              type="radio"
+                              name="rateApplyMode"
+                              value="bill"
+                              checked={rateApplyMode === "bill"}
+                              onChange={() => setRateApplyMode("bill")}
+                              className="mt-1 accent-blue-600"
+                            />
+                            <span className="flex-1">
+                              <span className="block text-sm font-medium text-gray-800">Cập nhật hóa đơn đã tồn tại</span>
+                              <span className="block text-xs text-gray-500 mt-1">Chỉ cập nhật và tính lại hóa đơn được chọn; các hóa đơn khác không thay đổi.</span>
+                              <select
+                                value={selectedRateBillId}
+                                onChange={(e) => { setSelectedRateBillId(e.target.value); setRateApplyMode("bill"); }}
+                                className={INPUT + " mt-2"}
+                              >
+                                <option value="">Chọn kỳ hóa đơn cần cập nhật</option>
+                                {rateBills.filter((bill) => ["pending", "sent"].includes(bill.status)).map((bill) => (
+                                  <option key={bill.id} value={bill.id}>
+                                    {"Tháng " + formatBillingMonth(bill.billing_month) + " — " + (bill.status === "paid" ? "Đã thanh toán" : bill.status === "sent" ? "Đã gửi" : "Chờ thanh toán")}
+                                  </option>
+                                ))}
+                              </select>
+                            </span>
+                          </span>
+                        </label>
+                      )}
+                      <label className={"block rounded-lg border p-3 cursor-pointer transition " + (rateApplyMode === "future" ? "border-blue-500 bg-white shadow-sm" : "border-gray-200 bg-white/70")}>
+                        <span className="flex items-start gap-2">
+                          <input
+                            type="radio"
+                            name="rateApplyMode"
+                            value="future"
+                            checked={rateApplyMode === "future"}
+                            onChange={() => setRateApplyMode("future")}
+                            className="mt-1 accent-blue-600"
+                          />
+                          <span>
+                            <span className="block text-sm font-medium text-gray-800">Áp dụng cho kỳ chưa có hóa đơn</span>
+                            <span className="block text-xs text-gray-500 mt-1">Không thay đổi các hóa đơn hiện tại. Đơn giá sẽ được dùng khi tạo kỳ chưa có hóa đơn gần nhất.</span>
+                            <span className="block text-xs text-blue-700 font-medium mt-1">{"Hóa đơn gần nhất: " + (rateBills[0] ? formatBillingMonth(rateBills[0].billing_month) : "chưa có") + " · Kỳ dự kiến tiếp theo: " + (rateBills[0] ? formatBillingMonth(nextBillingMonth(rateBills[0].billing_month)) : "chưa xác định")}</span>
+                          </span>
+                        </span>
+                      </label>
+                      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg p-2">
+                        Lưu ý: Hóa đơn đã thanh toán và các hóa đơn không được chọn sẽ giữ nguyên đơn giá lịch sử.
+                      </p>
+                    </>
+                  )}
+                </div>
                 <Field label="Ngày hiệu lực" hint="Ngày bắt đầu áp dụng đơn giá mới">
                   <VNDateInput name="effective_from" value={rateForm.effective_from} onChange={handleRateChange} className={INPUT} />
                 </Field>

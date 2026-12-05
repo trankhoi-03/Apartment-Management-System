@@ -198,15 +198,20 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
           <span>{Number(bill.rent_amount).toLocaleString("vi-VN")}đ</span>
         </div>
         
-        <div className="flex justify-between">
-          <span>Điện ({bill.electric_consumed} kWh)</span>
-          <span>{Number(bill.electric_amount).toLocaleString("vi-VN")}đ</span>
-        </div>
-        <div className="flex justify-between">
-          <span>
-            Nước {bill.water_consumed > 0 ? `(${bill.water_consumed} m³)` : "(cố định)"}
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0">
+            Điện ({bill.electric_consumed} kWh) {bill.electric_calc_method === "fixed_price" && bill.electric_unit_price != null && <span className="text-xs text-gray-400">{Number(bill.electric_unit_price).toLocaleString("vi-VN")}đ/kWh</span>}
           </span>
-          <span>{Number(bill.water_amount).toLocaleString("vi-VN")}đ</span>
+          <span className="shrink-0">{Number(bill.electric_amount).toLocaleString("vi-VN")}đ</span>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span>
+            Nước {bill.water_consumed > 0 ? `(${bill.water_consumed} m³)` : "(cố định)"}{" "}
+            <span className="text-xs text-gray-400">
+              {bill.water_unit_price != null ? Number(bill.water_unit_price).toLocaleString("vi-VN") + "đ/m³" : Number(bill.water_amount).toLocaleString("vi-VN") + "đ/tháng"}
+            </span>
+          </span>
+          <span className="shrink-0">{Number(bill.water_amount).toLocaleString("vi-VN")}đ</span>
         </div>
         
         {Number(bill.service_fee) > 0 && (

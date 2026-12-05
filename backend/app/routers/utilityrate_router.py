@@ -69,15 +69,6 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
     if room.is_water_meter and "default_water_amount" in provided:
         raise HTTPException(status_code=422, detail="Phòng có đồng hồ nước nên không nhận tiền nước cố định.")
 
-    if not room.is_water_meter and payload.default_water_amount is None and "default_water_amount" not in provided and payload.repair_bill_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=(
-                f"Phòng id={payload.room_id} không có đồng hồ nước "
-                "(is_water_meter=False). Bắt buộc phải có default_water_amount."
-            ),
-        )
-
     repair_bill = None
     existing_rate = db.query(UtilityRate).filter(
         UtilityRate.room_id == payload.room_id,
@@ -95,6 +86,33 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
     elif existing_rate is not None:
         raise HTTPException(status_code=409, detail="Đã có đơn giá cho phòng vào ngày hiệu lực này.")
 
+    # Tạo rate mới theo kiểu partial update: field không được gửi sẽ kế thừa
+    # từ đơn giá gần nhất trước ngày hiệu lực, không bị đổi thành 0/null.
+    previous_rate = db.query(UtilityRate).filter(
+        UtilityRate.room_id == payload.room_id,
+        UtilityRate.effective_from <= payload.effective_from,
+    ).order_by(
+        UtilityRate.effective_from.desc(), UtilityRate.id.desc()
+    ).first()
+
+    if existing_rate is None and previous_rate is None:
+        if not room.is_water_meter and "default_water_amount" not in provided:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Phòng id={payload.room_id} chưa có đơn giá trước ngày hiệu lực. "
+                    "Vui lòng nhập default_water_amount lần đầu."
+                ),
+            )
+        if room.is_water_meter and "water_price" not in provided:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Phòng id={payload.room_id} chưa có đơn giá trước ngày hiệu lực. "
+                    "Vui lòng nhập water_price lần đầu."
+                ),
+            )
+
     # Không cho hồi tố chung; ngoại lệ chỉ dành cho đúng bill lỗi đã được Owner chọn.
     if repair_bill is None and any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, payload.room_id)):
         raise HTTPException(
@@ -105,9 +123,21 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
     if existing_rate is None:
         rate = UtilityRate(
             room_id=payload.room_id,
-            electric_price=payload.electric_price if payload.electric_price is not None else 0,
-            water_price=payload.water_price if payload.water_price is not None else 0,
-            default_water_amount=payload.default_water_amount,
+            electric_price=(
+                payload.electric_price
+                if "electric_price" in provided
+                else previous_rate.electric_price
+            ),
+            water_price=(
+                payload.water_price
+                if "water_price" in provided
+                else previous_rate.water_price
+            ) if room.is_water_meter else 0,
+            default_water_amount=(
+                payload.default_water_amount
+                if "default_water_amount" in provided
+                else previous_rate.default_water_amount
+            ) if not room.is_water_meter else None,
             effective_from=payload.effective_from,
         )
         db.add(rate)
