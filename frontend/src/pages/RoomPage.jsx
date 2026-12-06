@@ -355,31 +355,62 @@ export default function RoomsPage() {
       </div>
 
       {activeHouse && (
-        <section aria-label="Đơn giá mặc định của nhà" className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="text-sm font-semibold text-blue-900">Đơn giá mặc định · {activeHouse.name}</span>
+        <section aria-label="Đơn giá mặc định của nhà" className="mb-4 rounded-xl border border-gray-200 bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+            <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
+              <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M10 7h.01M14 7h.01M10 11h.01M14 11h.01M10 15h.01M14 15h.01M10 21v-3h4v3" />
+              </svg>
+              <span>Đơn giá mặc định · {activeHouse.name}</span>
+            </h2>
             {isOwner && (
               <button
                 type="button"
                 onClick={() => { setEditingHouse(activeHouse); setShowHouseForm(true); }}
-                className="ml-auto shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
               >
-                ✏️ Sửa nhà
+                <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m16 3 5 5M4 20l5-1L21 7l-4-4L5 15l-1 5Z" />
+                </svg>
+                Cập nhật
               </button>
             )}
-            <div className="flex flex-wrap gap-2 text-xs text-gray-700">
-              {[
-                ["Điện", activeHouse.electric_unit_price, "đ/kWh"],
-                ["Nước đồng hồ", activeHouse.water_unit_price, "đ/m³"],
-                ["Nước cố định", activeHouse.water_fixed_fee, "đ/tháng/phòng"],
-              ].map(([label, value, unit]) => (
-                <span key={label} className="rounded-lg border border-blue-100 bg-white px-2.5 py-1.5">
-                  {label}: <strong>{value == null || value === "" ? "Chưa thiết lập" : `${Number(value).toLocaleString("vi-VN")} ${unit}`}</strong>
-                </span>
-              ))}
-            </div>
           </div>
-          <p className="mt-1.5 text-xs text-gray-500">Giá tham khảo ở cấp nhà; hợp đồng/phòng có thể áp dụng mức giá riêng.</p>
+
+          <dl className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-3 sm:divide-x sm:divide-gray-100 sm:gap-0">
+            {[
+              ["Điện", activeHouse.electric_unit_price, "đ/kWh", "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
+              ["Nước đồng hồ", activeHouse.water_unit_price, "đ/m³", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
+              ["Nước cố định", activeHouse.water_fixed_fee, "đ/tháng/phòng", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
+            ].map(([label, value, unit, iconPath], index) => (
+              <div key={label} className={`min-w-0 ${index > 0 ? "sm:pl-5" : ""}`}>
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                  <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+                    <path d={iconPath} />
+                  </svg>
+                  {label}
+                </dt>
+                <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                  {value == null || value === "" ? (
+                    <span className="text-sm font-medium text-gray-500">Chưa thiết lập</span>
+                  ) : (
+                    <>
+                      <span className="text-lg font-semibold tabular-nums text-gray-900">{Number(value).toLocaleString("vi-VN")}</span>
+                      <span className="text-xs text-gray-500">{unit}</span>
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="flex items-start gap-1.5 text-xs text-gray-500">
+            <svg aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5M12 8h.01" />
+            </svg>
+            Mức giá tham chiếu. Mỗi phòng có thể áp dụng đơn giá riêng.
+          </p>
         </section>
       )}
 

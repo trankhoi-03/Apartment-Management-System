@@ -19,6 +19,19 @@ function FormattedNumberInput({ name, value, onChange, placeholder, required, cl
 }
 
 // Component chọn tháng
+function NumericInput({ name, value, onChange, min, max, placeholder, required, className }) {
+  const handleInputChange = (e) => {
+    let cleanValue = e.target.value.replace(/\D/g, "");
+    if (min !== undefined && cleanValue !== "" && Number(cleanValue) < min) cleanValue = String(min);
+    if (max !== undefined && cleanValue !== "" && Number(cleanValue) > max) cleanValue = String(max);
+    onChange({ target: { name, value: cleanValue, type: "text" } });
+  };
+
+  return (
+    <input type="text" name={name} value={value ?? ""} onChange={handleInputChange} placeholder={placeholder} required={required} className={className} inputMode="numeric" autoComplete="off" />
+  );
+}
+
 function VietnameseMonthPicker({ value, onChange, className }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -419,7 +432,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
           {/* 0. Tháng xuất bill */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tháng xuất bill <span className="text-red-500"></span>
+              Tháng xuất hóa đơn <span className="text-red-500"></span>
             </label>
             <VietnameseMonthPicker 
               value={billingMonth} 
@@ -476,15 +489,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
               {isAdjustingRent && (
                 <div className="mt-3 pt-3 border-t border-gray-200 animate-fade-in">
                   <label className="block text-xs font-medium text-gray-500 mb-1">Số ngày ở lẻ (của tháng hiện tại)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="31"
-                    value={daysStayed}
-                    onChange={(e) => setDaysStayed(e.target.value)}
-                    placeholder="vd: 10"
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  />
+                  <NumericInput name="daysStayed" min={0} max={31} value={daysStayed} onChange={(e) => setDaysStayed(e.target.value)} placeholder="vd: 10" className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
 
                   <label className="flex items-center gap-2 mt-3 cursor-pointer">
                     <input
@@ -548,11 +553,11 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
-                    Chia bill tổng
+                    Chia hóa đơn tổng
                   </button>
                 </div>
                 <span className="px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-sm text-xs font-medium">
-                  {form.electric_calc_method === "split_ratio" ? "Chia bill tổng" : "Đơn giá cố định"}
+                  {form.electric_calc_method === "split_ratio" ? "Chia hóa đơn tổng" : "Đơn giá cố định"}
                 </span>
               </div>
 
@@ -562,7 +567,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                   {bill.electric_unit_price == null ? (
                     <>
                       <FormattedNumberInput name="electric_unit_price" value={form.electric_unit_price} onChange={handleChange} className={INPUT} placeholder="Nhập giá đã thỏa thuận của kỳ này" />
-                      <p className="text-xs text-amber-700 mt-1">Bill lịch sử thiếu đơn giá. Hãy kiểm tra hợp đồng/chứng từ trước khi xác nhận, kể cả khi giá là 0.</p>
+                      <p className="text-xs text-amber-700 mt-1">Hóa đơn lịch sử thiếu đơn giá. Hãy kiểm tra hợp đồng/chứng từ trước khi xác nhận, kể cả khi giá là 0.</p>
                     </>
                   ) : <p className="text-sm text-gray-700">{Number(bill.electric_unit_price).toLocaleString("vi-VN")} đ/kWh (đã chốt)</p>}
                 </div>
@@ -573,16 +578,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                 <label className="block text-xs text-gray-600 mb-1">
                   Số điện mới của phòng (kWh) <span className="text-red-500">*</span>
                 </label>
-                <input 
-                  name="electric_new" 
-                  type="number" 
-                  min="0" 
-                  value={form.electric_new} 
-                  onChange={handleChange} 
-                  placeholder="Nhập số điện chốt mới..."
-                  required
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" 
-                />
+                <NumericInput name="electric_new" min={0} value={form.electric_new} onChange={handleChange} placeholder="Nhập số điện chốt mới..." required className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
               </div>
 
               {/* Nhập số liệu hóa đơn tổng nếu chọn split_ratio */}
@@ -607,7 +603,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                     </div>
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
-                        Tổng tiền bill tổng (đ) <span className="text-red-500"></span>
+                        Tổng tiền hóa đơn tổng (đ) <span className="text-red-500"></span>
                       </label>
                       <FormattedNumberInput
                         name="electric_total_cost"
@@ -630,22 +626,13 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
                   {bill.water_unit_price == null ? (
                     <>
                       <FormattedNumberInput name="water_unit_price" value={form.water_unit_price} onChange={handleChange} className={INPUT} placeholder="Nhập giá nước của kỳ này" />
-                      <p className="text-xs text-amber-700 mt-1 mb-2">Bill lịch sử chưa lưu đơn giá nước; xác nhận theo hợp đồng cũ.</p>
+                      <p className="text-xs text-amber-700 mt-1 mb-2">Hóa đơn lịch sử chưa lưu đơn giá nước; xác nhận theo hợp đồng cũ.</p>
                     </>
                   ) : <p className="text-sm text-gray-700 mb-2">{Number(bill.water_unit_price).toLocaleString("vi-VN")} đ/m³ (đã chốt)</p>}
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     💧 Số nước mới (m³) <span className="text-red-500">*</span>
                   </label>
-                  <input 
-                    name="water_new" 
-                    type="number" 
-                    min="0" 
-                    value={form.water_new} 
-                    onChange={handleChange} 
-                    placeholder="Nhập số khối..." 
-                    required
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" 
-                  />
+                  <NumericInput name="water_new" min={0} value={form.water_new} onChange={handleChange} placeholder="Nhập số khối..." required className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
                 </div>
               ) : (
                 <div>

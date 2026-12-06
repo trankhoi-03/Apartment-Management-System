@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import api from "../api/axios";
+import { getDownloadFilename } from "../utils/download";
 import { Link, useNavigate } from "react-router-dom";
 
 function StatCard({ label, value, color }) {
@@ -15,32 +16,6 @@ const INCIDENT_STATUS_CONFIG = {
   received:   { label: "Đã tiếp nhận (Chưa chuyển xử lý)", color: "bg-orange-100 text-orange-700 border-orange-200" },
   processing: { label: "Đang xử lý",                     color: "bg-blue-100 text-blue-700 border-blue-200" },
 };
-
-function getDownloadFilename(contentDisposition, fallbackName) {
-  if (!contentDisposition) return fallbackName;
-
-  // Ưu tiên filename* hỗ trợ UTF-8
-  const utf8Match = contentDisposition.match(
-    /filename\*\s*=\s*UTF-8''([^;]+)/i
-  );
-
-  if (utf8Match) {
-    try {
-      return decodeURIComponent(utf8Match[1].trim());
-    } catch {
-      return fallbackName;
-    }
-  }
-
-  // Fallback cho filename thông thường
-  const normalMatch = contentDisposition.match(
-    /filename\s*=\s*"?([^";]+)"?/i
-  );
-
-  return normalMatch
-    ? normalMatch[1].trim()
-    : fallbackName;
-}
 
 export default function DashboardPage() {
   const navigate = useNavigate();

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import api from "../../api/axios";
+import { getDownloadFilename } from "../../utils/download";
 
 function Section({ title, children }) {
   return (
@@ -457,10 +458,14 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
             water_reading: room.is_water_meter ? form.water_reading : 0
           };
           const fileRes = await api.get(`/contracts/${newContractId}/export-word`, { params: exportParams, responseType: "blob" });
+          const fileName = getDownloadFilename(
+            fileRes.headers["content-disposition"],
+            `Hợp Đồng Phòng ${room.room_number}.docx`
+          );
           const url = window.URL.createObjectURL(new Blob([fileRes.data]));
           const link = document.createElement("a");
           link.href = url;
-          link.setAttribute("download", `HopDong_Phong_${room.room_number}.docx`);
+          link.setAttribute("download", fileName);
           document.body.appendChild(link); link.click(); link.parentNode.removeChild(link);
         } catch {
           alert("Không thể tải file hợp đồng. Bạn có thể xuất lại sau ở mục Quản lý phòng.");
@@ -695,7 +700,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
                       : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  <span>📊 Chia theo bill tổng</span>
+                  <span>📊 Chia theo hóa đơn tổng</span>
                   {form.electric_calc_method === "split_ratio" && <span className="text-blue-600 text-sm">✓</span>}
                 </button>
               </div>

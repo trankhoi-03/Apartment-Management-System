@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useLayoutEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/axios";
+import { getDownloadFilename } from "../../utils/download";
 import ContractFormModal from "./ContractFormModal";
 import EditContractModal from "./EditContractModal";
 import EndContractModal from "./EndContractModal";
@@ -207,6 +208,10 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
         params: exportParams, 
         responseType: "blob" 
       });
+      const fileName = getDownloadFilename(
+        fileRes.headers["content-disposition"],
+        `Hợp Đồng Phòng ${room.room_number}.docx`
+      );
 
       
       const url = window.URL.createObjectURL(new Blob([fileRes.data], { 
@@ -214,7 +219,7 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
       }));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `HopDong_Phong_${room.room_number}.docx`);
+      link.setAttribute("download", fileName);
       document.body.appendChild(link); 
       link.click(); 
       link.parentNode.removeChild(link);

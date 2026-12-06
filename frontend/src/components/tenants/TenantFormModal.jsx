@@ -38,15 +38,36 @@ export default function TenantFormModal({ tenant, onClose, onSaved }) {
     setError("");
     setLoading(true);
 
-    const payload = {
-      full_name: form.full_name,
-      phone: form.phone,
-      ...(form.email && { email: form.email }),
-      ...(form.id_card_number && { id_card_number: form.id_card_number }),
-    };
+    const fullName = form.full_name.trim();
+    const email = form.email.trim() || null;
+    let payload;
+
+    if (isEdit) {
+      // TenantFormModal must not update phone numbers. Phone changes require
+      // the confirmation flow in EditContractModal.
+      payload = {};
+
+      if (fullName !== tenant.full_name) {
+        payload.full_name = fullName;
+      }
+
+      if (email !== (tenant.email ?? null)) {
+        payload.email = email;
+      }
+    } else {
+      payload = {
+        full_name: fullName,
+        phone: form.phone,
+        ...(email !== null && { email }),
+      };
+    }
 
     try {
       if (isEdit) {
+        if (Object.keys(payload).length === 0) {
+          onSaved();
+          return;
+        }
         await api.patch(`/tenants/${tenant.id}`, payload);
       } else {
         await api.post("/tenants", payload);
@@ -82,14 +103,16 @@ export default function TenantFormModal({ tenant, onClose, onSaved }) {
               Số điện thoại *
             </label>
             <input name="phone" value={form.phone} onChange={handleChange}
+              readOnly={isEdit}
               required placeholder="0912345678"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm
-                         focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              className={isEdit
+                ? "w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm bg-gray-100 text-gray-500 cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500"
+                : "w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"} />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email (dùng để nhận bill)
+              Email (dùng để nhận hóa đơn)
             </label>
             <input name="email" value={form.email} onChange={handleChange}
               type="email" placeholder="example@gmail.com"

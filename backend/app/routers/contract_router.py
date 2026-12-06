@@ -353,7 +353,7 @@ def export_contract_word(
     output.seek(0)
     
     room_number_safe = room.room_number if room else "Unknown"
-    encoded_file_name = quote(f"HopDong_Phong_{room_number_safe}.docx")
+    encoded_file_name = quote(f"Hợp Đồng Phòng {room_number_safe}.docx")
     
     return StreamingResponse(
         output, 
