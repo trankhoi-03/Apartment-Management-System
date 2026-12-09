@@ -355,13 +355,13 @@ export default function RoomsPage() {
       </div>
 
       {activeHouse && (
-        <section aria-label="Đơn giá mặc định của nhà" className="mb-4 rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <section aria-label="Đơn giá tham khảo của nhà" className="mb-4 rounded-xl border border-gray-200 bg-white px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
             <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-800">
               <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M10 7h.01M14 7h.01M10 11h.01M14 11h.01M10 15h.01M14 15h.01M10 21v-3h4v3" />
               </svg>
-              <span>Đơn giá mặc định · {activeHouse.name}</span>
+              <span>Đơn giá tham khảo · {activeHouse.name}</span>
             </h2>
             {isOwner && (
               <button
@@ -377,13 +377,14 @@ export default function RoomsPage() {
             )}
           </div>
 
-          <dl className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-3 sm:divide-x sm:divide-gray-100 sm:gap-0">
+          <dl className="grid grid-cols-1 gap-3 py-3 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-gray-100 lg:gap-0">
             {[
-              ["Điện", activeHouse.electric_unit_price, "đ/kWh", "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
-              ["Nước đồng hồ", activeHouse.water_unit_price, "đ/m³", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
-              ["Nước cố định", activeHouse.water_fixed_fee, "đ/tháng/phòng", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
+              ["Giá điện (theo đồng hồ)", activeHouse.electric_unit_price, "đ/kWh", "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
+              ["Giá điện (chia hóa đơn tổng)", "Theo mức tiêu thụ", null, "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
+              ["Giá nước (theo đồng hồ)", activeHouse.water_unit_price, "đ/m³", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
+              ["Giá nước (theo tháng)", activeHouse.water_fixed_fee, "đ/người", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
             ].map(([label, value, unit, iconPath], index) => (
-              <div key={label} className={`min-w-0 ${index > 0 ? "sm:pl-5" : ""}`}>
+              <div key={label} className={`min-w-0 ${index > 0 ? "lg:pl-4" : ""}`}>
                 <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
                   <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                     <path d={iconPath} />
@@ -391,7 +392,9 @@ export default function RoomsPage() {
                   {label}
                 </dt>
                 <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                  {value == null || value === "" ? (
+                  {unit === null ? (
+                    <span className="text-sm font-semibold text-gray-900">{value}</span>
+                  ) : value == null || value === "" ? (
                     <span className="text-sm font-medium text-gray-500">Chưa thiết lập</span>
                   ) : (
                     <>
@@ -409,7 +412,7 @@ export default function RoomsPage() {
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5M12 8h.01" />
             </svg>
-            Mức giá tham chiếu. Mỗi phòng có thể áp dụng đơn giá riêng.
+            Mức giá tham khảo. Mỗi phòng có thể áp dụng đơn giá riêng.
           </p>
         </section>
       )}
