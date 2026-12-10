@@ -31,7 +31,7 @@ def _contracts_billed_in_month(db: Session, room_id: int, month: str):
     contract_ids = {
         cid for (cid,) in db.query(Bill.contract_id)
         .join(Contract, Bill.contract_id == Contract.id)
-        .filter(Contract.room_id == room_id, Bill.billing_month == month)
+        .filter(Contract.room_id == room_id, Bill.billing_month == month, Bill.rent_only.is_(False))
         .all()
     }
     if not contract_ids:
@@ -59,7 +59,7 @@ def _allocate_house_water_cost(db: Session, rooms, month: str, total_cube, total
 
     for room in rooms:
         bills = (db.query(Bill).join(Contract, Bill.contract_id == Contract.id)
-                 .filter(Contract.room_id == room.id, Bill.billing_month == month).all())
+                 .filter(Contract.room_id == room.id, Bill.billing_month == month, Bill.rent_only.is_(False)).all())
         if not bills:
             continue
         eligible.append(room)

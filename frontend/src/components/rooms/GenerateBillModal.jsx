@@ -137,7 +137,7 @@ function getNextMonth(monthStr) {
   return `${year}-${String(m).padStart(2, "0")}`;
 }
 
-// LOGIC MỚI: QUY ƯỚC THU TRƯỚC (ĐẦU KỲ) & HỖ TRỢ COMBO BILL
+// Hạn thanh toán đầu kỳ và hóa đơn gộp
 function calculateDueDate(monthStr, paymentDay, startDateStr, isFirstBill) {
   if (!monthStr) return { formattedVN: "", isoDate: "" };
   
@@ -233,7 +233,6 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
   const [electricTotalCost, setElectricTotalCost] = useState("");
   const [waterOld, setWaterOld]         = useState("");
   const [waterNew, setWaterNew]         = useState("");
-  const [existingUtilityId, setExistingUtilityId] = useState(null);
   const [loadingPrev, setLoadingPrev]   = useState(false);
   const [preview, setPreview]           = useState(null);
   const [loading, setLoading]           = useState(false);
@@ -261,7 +260,10 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
     
     api.get(`/bills?contract_id=${contract.id}`)
       .then((res) => {
-        if (res.data.length === 0) {
+        const latest = [...res.data].sort((a, b) =>
+          (b.service_month || b.billing_month).localeCompare(a.service_month || a.billing_month) || b.id - a.id
+        )[0];
+        if (!latest) {
           setBillingMonth(contractStartMonth);
           setIsFirstBill(true); 
           
@@ -299,16 +301,16 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
 
         } else {
           setIsFirstBill(false); 
-          const latest = res.data.sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
+          const latestPeriod = latest.service_month || latest.billing_month;
           if (latest.status === "pending") {
-            setBillingMonth(latest.billing_month);
+            setBillingMonth(latestPeriod);
             setPreview(latest); 
           } else {
-            setBillingMonth(getNextMonth(latest.billing_month));
+            setBillingMonth(getNextMonth(latestPeriod));
           }
         }
       })
-      .catch(() => { setBillingMonth(contractStartMonth); setIsFirstBill(true); }); 
+      .catch(() => { setError("Không tải được hóa đơn của hợp đồng. Vui lòng mở lại form để thử lại."); });
   }, [contract]);
 
   useEffect(() => {
@@ -319,37 +321,28 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
   }, [contract?.electric_calc_method]);
 
   useEffect(() => {
-    let isMounted = true;
-    const fetchPreviousUtility = () => {
-      if (!billingMonth || !room?.id) return;
+    if (!billingMonth || !room?.id || !contract?.id) return;
+    let active = true;
+    const loadReadings = async () => {
       setLoadingPrev(true);
-      setElectricOld(""); setWaterOld(""); setExistingUtilityId(null);
-
-      api.get(`/utility?room_id=${room.id}`)
-        .then((res) => {
-          if (!isMounted) return;
-          const exactMatch = res.data.find((r) => r.billing_month === billingMonth);
-
-          if (exactMatch) {
-            setExistingUtilityId(exactMatch.id);
-            setElectricOld(String(exactMatch.electric_old));
-            if (room?.is_water_meter) setWaterOld(String(exactMatch.water_old));
-          } else {
-            const prev = res.data.filter((r) => r.billing_month < billingMonth)
-              .sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
-            if (prev) {
-              setElectricOld(String(prev.electric_new));
-              if (room?.is_water_meter) setWaterOld(String(prev.water_new));
-            }
-          }
-        })
-        .catch(() => {})
-        .finally(() => { if (isMounted) setLoadingPrev(false); });
+      setElectricOld("");
+      setWaterOld("");
+      try {
+        const { data } = await api.get("/bills/reading-defaults", {
+          params: { room_id: room?.id, contract_id: contract.id, billing_month: billingMonth },
+        });
+        if (!active) return;
+        setElectricOld(data.electric_old == null ? "" : String(data.electric_old));
+        if (room?.is_water_meter) setWaterOld(data.water_old == null ? "" : String(data.water_old));
+      } catch {
+        // The old readings can be entered manually when a suggestion is unavailable.
+      } finally {
+        if (active) setLoadingPrev(false);
+      }
     };
-
-    fetchPreviousUtility();
-    return () => { isMounted = false; };
-  }, [billingMonth, room?.id, room?.is_water_meter]);
+    loadReadings();
+    return () => { active = false; };
+  }, [billingMonth, room?.id, room?.is_water_meter, contract?.id]);
 
   // Khởi tạo các mức giá chung
   useEffect(() => {
@@ -414,11 +407,15 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
       return;
     }
 
-    if (Number(electricNew) < Number(electricOld)) { 
+    if (loadingPrev || electricOld === "" || electricNew === "" || (room?.is_water_meter && (waterOld === "" || waterNew === ""))) {
+      setError("Vui lòng nhập đầy đủ chỉ số điện/nước đầu và cuối kỳ.");
+      return;
+    }
+    if (Number(electricNew) < Number(electricOld)) {
       setError("Lỗi: Số điện mới không được nhỏ hơn số điện cũ."); 
       return; 
     }
-    if (room?.is_water_meter && Number(waterNew) < Number(waterOld)) { 
+    if (room?.is_water_meter && Number(waterNew) < Number(waterOld)) {
       setError("Lỗi: Số nước mới không được nhỏ hơn số nước cũ."); 
       return; 
     }
@@ -463,27 +460,21 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
 
     setLoading(true);
     try {
-      const utilityPayload = {
-        room_id:       room.id,
-        billing_month: billingMonth,
-        electric_old:  Number(electricOld),
-        electric_new:  Number(electricNew),
-        water_old:     room.is_water_meter ? Number(waterOld) : 0,
-        water_new:     room.is_water_meter ? Number(waterNew) : 0,
-      };
-
-      if (existingUtilityId) await api.put(`/utility/${existingUtilityId}`, utilityPayload); 
-      else await api.post("/utility", utilityPayload);
-
       const res = await api.post("/bills/generate", {
         contract_id:        contract.id,
         billing_month:      billingMonth,
+        readings: {
+          electric_old: Number(electricOld),
+          electric_new: Number(electricNew),
+          water_old: room?.is_water_meter ? Number(waterOld) : 0,
+          water_new: room?.is_water_meter ? Number(waterNew) : 0,
+        },
         rent_amount:        rentAmount ? Number(rentAmount) : 0,
         fixed_water_amount: !room?.is_water_meter && fixedWaterAmount !== "" ? Number(fixedWaterAmount) : null,
         service_fee:        serviceFee ? Number(serviceFee) : 0,
         cleaning_fee:       cleaningFee ? Number(cleaningFee) : 0,
         internet_fee:       internetFee ? Number(internetFee) : 0,
-        additional_fee:     additionalFee ? Number(additionalFee) : 0, 
+        additional_fee:     additionalFee ? Number(additionalFee) : 0,
         additional_fee_reason: additionalFeeReason,
         discount_amount:    discountAmount ? Number(discountAmount) : 0,
         discount_reason:    discountReason,
@@ -551,11 +542,11 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Tháng xuất bill</label>
                 <VietnameseMonthPicker 
-                  value={billingMonth} 
+                  value={billingMonth}
                   onChange={setBillingMonth} 
                   className={`w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white ${!isFirstBill ? "pointer-events-none opacity-70 bg-gray-100 text-gray-600 font-medium" : "hover:border-blue-400"}`}
                 />
-                <p className={`text-xs mt-1 ${isFirstBill ? "text-blue-500 font-medium" : "text-gray-400"}`}>{isFirstBill ? " Đây là hoá đơn đầu tiên, bạn có thể tuỳ chỉnh tháng." : "Tháng đã được tính toán tự động."}</p>
+                <p className={`text-xs mt-1 ${isFirstBill ? "text-blue-500 font-medium" : "text-gray-400"}`}>{isFirstBill ? "Đây là hoá đơn đầu tiên, bạn có thể tuỳ chỉnh tháng." : "Tháng đã được tính toán tự động."}</p>
               </div>
 
               {/* Cảnh báo theo ngày kết thúc hợp đồng */}
@@ -619,7 +610,6 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
                 </div>
               )}
 
-              {/* Field Tiền thuê nhà & Chức năng Điều chỉnh */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Tiền thuê nhà (đ) <span className="text-red-500">*</span>
@@ -689,7 +679,6 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
                 </div>
               </div>
 
-              {/* Điện */}
               {/* Điện */}
               <div className="space-y-3 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-200">
                 <div className="flex items-center justify-between">
@@ -882,12 +871,13 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
               </div>
 
               <div className="bg-gray-50 rounded-xl p-4 space-y-2">
-                <Row label="Tháng" value={formatBillingMonth(preview.billing_month)} />
+                <Row label={preview.rent_only ? "Thu trước tiền phòng tháng" : "Tháng"} value={formatBillingMonth(preview.billing_month)} />
                 <Row label="Hạn thanh toán" value={<span className="text-red-600 font-semibold">{displayDueDate}</span>} />
                 <Row 
                   label={<span>Tiền thuê{daysInfo && <span className="text-gray-400 font-medium ml-1 text-xs">{daysInfo}</span>}</span>} 
                   value={`${Number(preview.rent_amount).toLocaleString("vi-VN")}đ`} 
                 />
+                {!preview.rent_only && <>
                 <Row 
                   label={
                     <span>
@@ -902,6 +892,7 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
                   value={`${Number(preview.electric_amount).toLocaleString("vi-VN")}đ`} 
                 />
                 <Row label={preview.water_consumed > 0 ? `Nước (${preview.water_consumed} m³)` : "Nước (cố định)"} value={`${Number(preview.water_amount).toLocaleString("vi-VN")}đ`} />
+                </>}
                 {Number(preview.service_fee) > 0 && <Row label="Phí dịch vụ" value={`${Number(preview.service_fee).toLocaleString("vi-VN")}đ`} />}
                 {Number(preview.cleaning_fee) > 0 && <Row label="Phí vệ sinh" value={`${Number(preview.cleaning_fee).toLocaleString("vi-VN")}đ`} />}
                 {Number(preview.internet_fee) > 0 && <Row label="Phí internet" value={`${Number(preview.internet_fee).toLocaleString("vi-VN")}đ`} />}
@@ -926,7 +917,7 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
         {!preview && (
           <div className="p-5 border-t border-gray-100 flex-shrink-0 flex gap-3">
             <button type="button" onClick={onClose} disabled={loading} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition">Huỷ</button>
-            <button disabled={loading} onClick={() => document.getElementById("bill-form").requestSubmit()} className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-sm font-medium transition">{loading ? "Đang xử lý..." : "🧾 Tính tiền"}</button>
+            <button disabled={loading || !billingMonth || loadingPrev} onClick={() => document.getElementById("bill-form").requestSubmit()} className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-sm font-medium transition">{loading ? "Đang xử lý..." : "🧾 Tính tiền"}</button>
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 from datetime import date
-from sqlalchemy import ForeignKey, String, Numeric, Date
+from sqlalchemy import Date, Float, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import TYPE_CHECKING
 
@@ -27,6 +27,9 @@ class Contract(Base):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     # end_date nullable vì hợp đồng có thể chưa xác định ngày kết thúc (thuê tự do)
+
+    initial_electric_reading: Mapped[float | None] = mapped_column(Float, nullable=True)
+    initial_water_reading: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     monthly_rent: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     # Giá thuê THỰC TẾ đã ký trong hợp đồng này 

@@ -192,6 +192,9 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
     return dateString;
   }
 
+  const initialElectric = contract?.initial_electric_reading ?? contract?.initial_utility?.electric_old;
+  const initialWater = contract?.initial_water_reading ?? contract?.initial_utility?.water_old;
+
   async function handleExportContract() {
     if (!contract) return;
     setIsExporting(true);
@@ -200,8 +203,8 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
       const exportParams = {
         electric_price: contract.current_rate?.electric_price || 0,
         water_price: room.is_water_meter ? (contract.current_rate?.water_price || 0) : (contract.current_rate?.default_water_amount || 0),
-        electric_reading: contract.initial_utility?.electric_old || 0,
-        water_reading: room.is_water_meter ? (contract.initial_utility?.water_old || 0) : 0
+        electric_reading: initialElectric ?? 0,
+        water_reading: room.is_water_meter ? (initialWater ?? 0) : 0
       };
 
       const fileRes = await api.get(`/contracts/${contract.id}/export-word`, { 
@@ -293,14 +296,15 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
           console.error("Không thể tải bảng giá", err);
         }
 
-        try {
-          const startMonth = active.start_date.substring(0, 7);
-          const utilRes = await api.get(`/utility?room_id=${room.id}`);
-          if (utilRes.data && utilRes.data.length > 0) {
+        if (active.initial_electric_reading == null ||
+            (room.is_water_meter && active.initial_water_reading == null)) {
+          try {
+            const startMonth = active.start_date.substring(0, 7);
+            const utilRes = await api.get(`/utility?room_id=${room.id}`);
             active.initial_utility = utilRes.data.find(u => u.billing_month === startMonth);
+          } catch (err) {
+            console.error("Không thể tải số điện/nước", err);
           }
-        } catch (err) {
-          console.error("Không thể tải số điện/nước", err);
         }
       }
 
@@ -666,12 +670,12 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
                   </>
                 )}
 
-                {contract.initial_utility && (
+                {(initialElectric != null || (room.is_water_meter && initialWater != null)) && (
                   <>
                     <div className="border-t border-blue-100/60 my-2 pt-2"></div>
-                    <Row label="Số điện ban đầu" value={`${contract.initial_utility.electric_old} kWh`} />
-                    {room.is_water_meter && (
-                      <Row label="Số nước ban đầu" value={`${contract.initial_utility.water_old} m³`} />
+                    {initialElectric != null && <Row label="Số điện ban đầu" value={`${initialElectric} kWh`} />}
+                    {room.is_water_meter && initialWater != null && (
+                      <Row label="Số nước ban đầu" value={`${initialWater} m³`} />
                     )}
                   </>
                 )}
@@ -763,6 +767,7 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
 
       {isOwner && showEditContract && contract && (
         <EditContractModal
+          key={contract.id}
           room={room}
           contract={contract}
           onClose={() => setShowEditContract(false)}

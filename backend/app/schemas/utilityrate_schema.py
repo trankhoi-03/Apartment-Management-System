@@ -17,6 +17,7 @@ class UtilityRateCreate(UtilityRateBase):
     # Chỉ dùng để chỉ định bill mà Owner muốn điều chỉnh snapshot đơn giá.
     # Trường này không được lưu vào utility_rates.
     repair_bill_id: int | None = None
+    contract_id: int | None = None
 
 
 class UtilityRateResponse(UtilityRateBase):

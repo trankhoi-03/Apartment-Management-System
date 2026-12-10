@@ -22,7 +22,12 @@ class CoTenantResponse(BaseModel):
     temp_residence_dec: bool
     model_config = ConfigDict(from_attributes=True)
 
-class ContractBase(BaseModel):
+class ContractMeterReadings(BaseModel):
+    initial_electric_reading: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    initial_water_reading: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+
+class ContractBase(ContractMeterReadings):
     room_id: int | None = None
     tenant_id: int
     start_date: date
@@ -55,7 +60,7 @@ class ContractCreate(ContractBase):
     co_tenants: list[CoTenantCreate] | None = Field(default_factory=list)
 
 
-class ContractUpdate(BaseModel):
+class ContractUpdate(ContractMeterReadings):
     start_date: date | None = None
     end_date: date | None = None
     monthly_rent: float | None = Field(default=None, ge=0)

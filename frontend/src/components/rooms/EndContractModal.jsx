@@ -200,7 +200,6 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
   const [electricNew, setElectricNew]   = useState("");
   const [waterOld, setWaterOld]         = useState("");
   const [waterNew, setWaterNew]         = useState("");
-  const [existingUtilityId, setExistingUtilityId] = useState(null);
   const [loadingPrev, setLoadingPrev]   = useState(false);
   const [preview, setPreview]           = useState(null);
   const [loading, setLoading]           = useState(false);
@@ -224,11 +223,14 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
           setIsFirstBill(true); 
         } else {
           setIsFirstBill(false); 
-          const latest = res.data.sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
+          const latest = [...res.data].sort((a, b) =>
+            (b.service_month || b.billing_month).localeCompare(a.service_month || a.billing_month) || b.id - a.id
+          )[0];
+          const latestPeriod = latest.service_month || latest.billing_month;
           if (latest.status === "paid") {
-            setBillingMonth(getNextMonth(latest.billing_month));
+            setBillingMonth(getNextMonth(latestPeriod));
           } else {
-            setBillingMonth(latest.billing_month);
+            setBillingMonth(latestPeriod);
           }
         }
       })
@@ -236,37 +238,28 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
   }, [contract]);
 
   useEffect(() => {
-    let isMounted = true;
-    const fetchPreviousUtility = () => {
-      if (!billingMonth || !currentRoomId) return;
+    if (!billingMonth || !currentRoomId || !contract?.id) return;
+    let active = true;
+    const loadReadings = async () => {
       setLoadingPrev(true);
-      setElectricOld(""); setWaterOld(""); setExistingUtilityId(null);
-
-      api.get(`/utility?room_id=${currentRoomId}`)
-        .then((res) => {
-          if (!isMounted) return;
-          const exactMatch = res.data.find((r) => r.billing_month === billingMonth);
-
-          if (exactMatch) {
-            setExistingUtilityId(exactMatch.id);
-            setElectricOld(String(exactMatch.electric_old));
-            if (isWaterMeter) setWaterOld(String(exactMatch.water_old));
-          } else {
-            const prev = res.data.filter((r) => r.billing_month < billingMonth)
-              .sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
-            if (prev) {
-              setElectricOld(String(prev.electric_new));
-              if (isWaterMeter) setWaterOld(String(prev.water_new));
-            }
-          }
-        })
-        .catch(() => {})
-        .finally(() => { if (isMounted) setLoadingPrev(false); });
+      setElectricOld("");
+      setWaterOld("");
+      try {
+        const { data } = await api.get("/bills/reading-defaults", {
+          params: { room_id: currentRoomId, contract_id: contract.id, billing_month: billingMonth },
+        });
+        if (!active) return;
+        setElectricOld(data.electric_old == null ? "" : String(data.electric_old));
+        if (isWaterMeter) setWaterOld(data.water_old == null ? "" : String(data.water_old));
+      } catch {
+        // The old readings can be entered manually when a suggestion is unavailable.
+      } finally {
+        if (active) setLoadingPrev(false);
+      }
     };
-
-    fetchPreviousUtility();
-    return () => { isMounted = false; };
-  }, [billingMonth, currentRoomId, isWaterMeter]);
+    loadReadings();
+    return () => { active = false; };
+  }, [billingMonth, currentRoomId, isWaterMeter, contract?.id]);
 
   useEffect(() => {
     if (contract) {
@@ -345,6 +338,10 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
     }
 
     // Logic cho Xuất hóa đơn chốt
+    if ((loadingPrev || electricOld === "" || electricNew === "" || (isWaterMeter && (waterOld === "" || waterNew === "")))) {
+      setError("Vui lòng nhập đầy đủ chỉ số điện/nước đầu và cuối kỳ.");
+      return;
+    }
     if (Number(electricNew) < Number(electricOld)) { setError("Lỗi: Số điện mới không được nhỏ hơn số điện cũ."); return; }
     if (isWaterMeter && Number(waterNew) < Number(waterOld)) { setError("Lỗi: Số nước mới không được nhỏ hơn số nước cũ."); return; }
 
@@ -369,21 +366,17 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
 
     setLoading(true);
     try {
-      const utilityPayload = {
-        room_id:       currentRoomId,
-        billing_month: billingMonth,
-        electric_old:  Number(electricOld),
-        electric_new:  Number(electricNew),
-        water_old:     isWaterMeter ? Number(waterOld) : 0,
-        water_new:     isWaterMeter ? Number(waterNew) : 0,
-      };
-
-      if (existingUtilityId) await api.put(`/utility/${existingUtilityId}`, utilityPayload); 
-      else await api.post("/utility", utilityPayload);
-
       const res = await api.post("/bills/generate", {
         contract_id:        contract.id,
         billing_month:      billingMonth,
+        end_contract: true,
+        end_reason: reason.trim() || null,
+        readings: {
+          electric_old: Number(electricOld),
+          electric_new: Number(electricNew),
+          water_old: isWaterMeter ? Number(waterOld) : 0,
+          water_new: isWaterMeter ? Number(waterNew) : 0,
+        },
         rent_amount:        rentAmount ? Number(rentAmount) : 0,
         fixed_water_amount: !isWaterMeter ? (fixedWaterAmount ? Number(fixedWaterAmount) : 0) : undefined,
         service_fee:        serviceFee ? Number(serviceFee) : 0,
@@ -398,12 +391,7 @@ export default function EndContractModal({ room, contract, roomNumber, onClose, 
         electric_total_consumed: contract?.electric_calc_method === "split_ratio" ? Number(electricTotalConsumed) : null,
         electric_total_cost: contract?.electric_calc_method === "split_ratio" ? Number(electricTotalCost) : null,
       });
-      
-      await api.patch(`/contracts/${contract.id}`, {
-        status: "ended",
-        ...(reason.trim() && { end_reason: reason.trim() }),
-      });
-      
+
       setPreview({ ...res.data, mode: "checkout" });
     } catch (err) {
       const detail = err.response?.data?.detail;

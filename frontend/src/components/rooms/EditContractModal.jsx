@@ -164,9 +164,12 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState("");
   const [submitStep, setSubmitStep] = useState("");
-  const [utilityId, setUtilityId] = useState(null);
-  const initialUtilityRef = useRef(null); // Mốc chỉ số đã tải, để không PUT khi không sửa
-  const [utilityForm, setUtilityForm] = useState({ electric_reading: "", water_reading: "" });
+  const initialElectric = contract?.initial_electric_reading ?? contract?.initial_utility?.electric_old;
+  const initialWater = contract?.initial_water_reading ?? contract?.initial_utility?.water_old;
+  const [utilityForm, setUtilityForm] = useState(() => ({
+    electric_reading: initialElectric ?? "",
+    water_reading: initialWater ?? "",
+  }));
   const isWaterMeter = room?.is_water_meter ?? contract?.room?.is_water_meter;
 
   const [tenant, setTenant] = useState({ full_name: "", phone: "", email: ""});
@@ -187,16 +190,16 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
   const [selectedRateBillId, setSelectedRateBillId] = useState("");
 
   useEffect(() => {
-    if (!rateForm.updateRate || !contract?.room_id) return;
+    if (!rateForm.updateRate || !contract?.id) return;
 
     let active = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRateBillsLoading(true);
-    api.get("/bills/missing-electric-price", { params: { room_id: contract.room_id } })
+    api.get("/bills/missing-electric-price", { params: { contract_id: contract.id } })
       .then((res) => {
         if (!active) return;
         const bills = [...(res.data || [])].sort((a, b) =>
-          String(b.billing_month).localeCompare(String(a.billing_month))
+          (b.service_month || b.billing_month).localeCompare(a.service_month || a.billing_month)
         );
         setRateBills(bills);
         const editableBill = bills.find((bill) => ["pending", "sent"].includes(bill.status));
@@ -219,41 +222,16 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
       });
 
     return () => { active = false; };
-  }, [rateForm.updateRate, contract?.room_id]);
+  }, [rateForm.updateRate, contract?.id]);
 
   useEffect(() => {
     if (!rateForm.updateRate || rateApplyMode !== "future" || !rateBills[0]) return;
-    const nextMonth = nextBillingMonth(rateBills[0].billing_month);
+    const nextMonth = nextBillingMonth(rateBills[0].service_month || rateBills[0].billing_month);
     if (nextMonth) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRateForm((form) => ({ ...form, effective_from: firstDayOfBillingMonth(nextMonth) }));
     }
   }, [rateForm.updateRate, rateApplyMode, rateBills]);
-
-  useEffect(() => {
-    const fetchInitialUtility = () => {
-      if (!contract?.start_date || !contract?.room_id) return;
-      const startMonth = contract.start_date.slice(0, 7);
-      
-      api.get(`/utility?room_id=${contract.room_id}`).then((res) => {
-        const initialUtil = res.data.find(u => u.billing_month === startMonth);
-        if (initialUtil) {
-          const initial = {
-            electric_reading: initialUtil.electric_old ?? "",
-            water_reading: initialUtil.water_old ?? "",
-          };
-          initialUtilityRef.current = { id: initialUtil.id, ...initial };
-          setUtilityId(initialUtil.id);
-          setUtilityForm(initial);
-        } else {
-          initialUtilityRef.current = null;
-          setUtilityId(null);
-        }
-      }).catch(err => console.error(err));
-    };
-
-    Promise.resolve().then(fetchInitialUtility);
-  }, [contract?.id, contract?.start_date, contract?.room_id]);
 
   function handleUtilityChange(e) {
     const { name, value } = e.target;
@@ -415,20 +393,18 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         if (Object.keys(ratePayload).length === 2) ratePayload = null;
       }
 
-      // 4A.3: kiểm tra thay đổi chỉ số trước mọi API PATCH/POST.
-      // So sánh theo giá trị số để "100" và 100 được xem là bằng nhau.
-      const initialUtility = initialUtilityRef.current;
-      const utilityChanged = Boolean(
-        utilityId && initialUtility && initialUtility.id === utilityId && (
-          Number(utilityForm.electric_reading) !== Number(initialUtility.electric_reading) ||
-          (isWaterMeter && Number(utilityForm.water_reading) !== Number(initialUtility.water_reading))
-        )
-      );
-      if (utilityChanged && (
-        String(utilityForm.electric_reading).trim() === "" ||
-        (isWaterMeter && String(utilityForm.water_reading).trim() === "")
-      )) {
-        throw new Error("Vui lòng nhập đầy đủ chỉ số điện/nước ban đầu khi chỉnh sửa.");
+      const readingChanges = {};
+      const electricValue = String(utilityForm.electric_reading).trim();
+      const waterValue = String(utilityForm.water_reading).trim();
+      if (electricValue !== "" && Number(electricValue) !== initialElectric) {
+        readingChanges.initial_electric_reading = Number(electricValue);
+      }
+      if (isWaterMeter && waterValue !== "" && Number(waterValue) !== initialWater) {
+        readingChanges.initial_water_reading = Number(waterValue);
+      }
+      if ((initialElectric != null && electricValue === "") ||
+          (isWaterMeter && initialWater != null && waterValue === "")) {
+        throw new Error("Vui lòng nhập chỉ số điện/nước ban đầu khi chỉnh sửa.");
       }
 
       const tenantPayload = {};
@@ -479,7 +455,7 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         notes: contractForm.notes?.trim() || null,
         end_date: endDate,
       };
-      const contractPayload = {};
+      const contractPayload = { ...readingChanges };
       const moneyFields = new Set(["monthly_rent", "service_fee", "cleaning_fee", "internet_fee", "deposit"]);
       for (const [key, value] of Object.entries(currentContract)) {
         const previous = contract[key];
@@ -522,17 +498,8 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
         }
         await api.post("/utility-rates", {
           ...ratePayload,
+          contract_id: contract.id,
           ...(repairBillId ? { repair_bill_id: repairBillId } : {}),
-        });
-      }
-
-      // Chỉ PUT khi Owner thực sự sửa mốc ban đầu; không chạm dữ liệu đã có Bill nếu không đổi.
-      if (utilityChanged) {
-        setSubmitStep("Đang cập nhật số điện/nước ban đầu...");
-        await api.put(`/utility/${utilityId}`, {
-          electric_old: Number(utilityForm.electric_reading),
-          electric_new: Number(utilityForm.electric_reading),
-          ...(isWaterMeter ? { water_old: Number(utilityForm.water_reading), water_new: Number(utilityForm.water_reading) } : {})
         });
       }
 
@@ -706,15 +673,13 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
             
           </Section>
 
-          {utilityId && (
-            <Section title="Số điện / nước ban đầu">
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Số điện ban đầu (kWh)"><NumericInput name="electric_reading" min={0} value={utilityForm.electric_reading} onChange={handleUtilityChange} className={INPUT} /></Field>
-                {isWaterMeter && <Field label="Số nước ban đầu (m³)"><NumericInput name="water_reading" min={0} value={utilityForm.water_reading} onChange={handleUtilityChange} className={INPUT} /></Field>}
-              </div>
-              <p className="text-xs text-gray-400">Chỉ số này ghi nhận mốc bắt đầu của hợp đồng. Cần sửa nếu số điện/nước ban đầu bị nhập sai.</p>
-            </Section>
-          )}
+          <Section title="Số điện / nước ban đầu">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Số điện ban đầu (kWh)"><NumericInput name="electric_reading" min={0} value={utilityForm.electric_reading} onChange={handleUtilityChange} className={INPUT} /></Field>
+              {isWaterMeter && <Field label="Số nước ban đầu (m³)"><NumericInput name="water_reading" min={0} value={utilityForm.water_reading} onChange={handleUtilityChange} className={INPUT} /></Field>}
+            </div>
+            <p className="text-xs text-gray-400">Chỉ số này ghi nhận mốc bàn giao của hợp đồng.</p>
+          </Section>
 
           <Section title="Đơn giá điện / nước">
             {/* Lựa chọn phương thức tính tiền điện */}
@@ -777,7 +742,7 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
                 <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-3">
                   <p className="text-sm font-semibold text-gray-700">Phạm vi áp dụng đơn giá mới</p>
                   {rateBillsLoading ? (
-                    <p className="text-xs text-gray-500">Đang kiểm tra các bill của phòng...</p>
+                    <p className="text-xs text-gray-500">Đang kiểm tra hóa đơn của hợp đồng...</p>
                   ) : (
                     <>
                       {rateBills.some((bill) => ["pending", "sent"].includes(bill.status)) && (
@@ -823,7 +788,7 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
                           <span>
                             <span className="block text-sm font-medium text-gray-800">Áp dụng cho kỳ chưa có hóa đơn</span>
                             <span className="block text-xs text-gray-500 mt-1">Không thay đổi các hóa đơn hiện tại. Đơn giá sẽ được dùng khi tạo kỳ chưa có hóa đơn gần nhất.</span>
-                            <span className="block text-xs text-blue-700 font-medium mt-1">{"Hóa đơn gần nhất: " + (rateBills[0] ? formatBillingMonth(rateBills[0].billing_month) : "chưa có") + " · Kỳ dự kiến tiếp theo: " + (rateBills[0] ? formatBillingMonth(nextBillingMonth(rateBills[0].billing_month)) : "chưa xác định")}</span>
+                            <span className="block text-xs text-blue-700 font-medium mt-1">{"Hóa đơn gần nhất: " + (rateBills[0] ? formatBillingMonth(rateBills[0].billing_month) : "chưa có") + " · Kỳ dự kiến tiếp theo: " + (rateBills[0] ? formatBillingMonth(nextBillingMonth(rateBills[0].service_month || rateBills[0].billing_month)) : "chưa xác định")}</span>
                           </span>
                         </span>
                       </label>

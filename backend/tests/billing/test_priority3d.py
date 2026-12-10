@@ -14,8 +14,10 @@ from app.models.room import Room
 from app.models.tenant import Tenant
 from app.models.contract import Contract
 from app.models.utility_rate import UtilityRate
+from app.models.utility_reading import UtilityReading
 from app.models.bill import Bill
 from app.routers.contract_router import router as contract_router
+from app.routers.bill_router import router as bill_router
 from app.routers.utilityrate_router import router as utilityrate_router
 
 
@@ -23,6 +25,7 @@ from app.routers.utilityrate_router import router as utilityrate_router
 def contract_client(db, setup):
     app = FastAPI()
     app.include_router(contract_router)
+    app.include_router(bill_router)
     app.include_router(utilityrate_router)
 
     def override_db():
@@ -188,7 +191,7 @@ def test_3d09_missing_price_endpoint_and_non_selected_bill_are_isolated(contract
 
 
 def test_3d10_repair_updates_existing_zero_rate_instead_of_creating_duplicate(contract_client, db, setup):
-    row = setup["fixed"]
+    row = setup["no_meter"]
     broken_rate = UtilityRate(
         room_id=row["room"].id, electric_price=0, water_price=0,
         default_water_amount=120000, effective_from=date(2026, 11, 30),
@@ -208,7 +211,7 @@ def test_3d10_repair_updates_existing_zero_rate_instead_of_creating_duplicate(co
 
     res = contract_client.post("/utility-rates", json={
         "room_id": row["room"].id, "effective_from": "2026-11-30",
-        "electric_price": 3800, "water_price": 0,
+        "electric_price": 3800,
         "default_water_amount": 120000, "repair_bill_id": broken_bill.id,
     })
 
@@ -283,7 +286,7 @@ def test_3d12_partial_water_price_repair_keeps_electric_snapshot(contract_client
     assert float(bill.electric_amount) == 52500
     assert float(bill.water_unit_price) == 16000
     assert float(bill.water_amount) == 80000
-    assert float(bill.total_amount) == 5172500
+    assert float(bill.total_amount) == 5000000 + 52500 + 80000
     assert bill.status == "paid"
 
 
@@ -329,3 +332,88 @@ def test_3d07_existing_contract_and_rate_unmodified_by_house_reference(db, setup
     db.refresh(row["rate"])
     assert (row["rate"].electric_price, row["rate"].water_price) == original_rate
     assert row["contract"].id == contract_id
+
+
+def test_rate_update_from_new_contract_cannot_repair_previous_contract_bill(contract_client, db, setup, generate):
+    row = setup["fixed"]
+    result = generate()
+    assert result.status_code == 201, result.text
+    historical = result.json()
+    row["contract"].status = "ended"
+    current = Contract(room_id=row["room"].id, tenant_id=row["contract"].tenant_id,
+                       start_date=date(2026, 10, 20), monthly_rent=1000000, status="active")
+    db.add(current)
+    db.commit()
+    rate = {"room_id": row["room"].id, "contract_id": current.id, "electric_price": 4100,
+            "effective_from": "2026-10-20"}
+    rejected = contract_client.post("/utility-rates", json={**rate, "repair_bill_id": historical["id"]})
+    assert rejected.status_code == 404, rejected.text
+    next_rate = contract_client.post("/utility-rates", json=rate)
+    assert next_rate.status_code == 201, next_rate.text
+    assert contract_client.get(f'/bills/{historical["id"]}').json() == historical
+
+
+def test_contract_handover_reading_is_independent_of_previous_bill(contract_client, db, setup, generate):
+    previous = setup["fixed"]
+    bill = generate()
+    assert bill.status_code == 201, bill.text
+    old_contract = previous["contract"]
+    old_contract.status = "ended"
+    _, tenant = fresh_contract_entities(db, setup)
+
+    response = contract_client.post("/contracts", json={
+        "room_id": previous["room"].id,
+        "tenant_id": tenant.id,
+        "start_date": "2026-10-20",
+        "initial_electric_reading": 123,
+        "initial_water_reading": 57,
+    })
+    assert response.status_code == 201, response.text
+    contract_id = response.json()["id"]
+    assert response.json()["initial_electric_reading"] == 123
+    assert response.json()["initial_water_reading"] == 57
+
+    response = contract_client.patch(f"/contracts/{contract_id}", json={"initial_electric_reading": 124})
+    assert response.status_code == 200, response.text
+    loaded = contract_client.get(f"/contracts/{contract_id}").json()
+    assert loaded["initial_electric_reading"] == 124
+    assert loaded["initial_water_reading"] == 57
+
+    reading = previous["reading"]
+    db.refresh(reading)
+    assert (reading.electric_old, reading.electric_new, reading.water_old, reading.water_new) == (100, 120, 50, 55)
+    old_bill = db.get(Bill, bill.json()["id"])
+    assert old_bill.electric_consumed == 20
+    assert old_bill.water_consumed == 5
+    assert float(old_bill.total_amount) == bill.json()["total_amount"]
+    assert old_contract.initial_electric_reading is None
+
+
+def test_contract_reading_at_zero_seeds_month_for_existing_billing_flow(contract_client, db, setup):
+    room, tenant = fresh_contract_entities(db, setup)
+    response = contract_client.post("/contracts", json={
+        "room_id": room.id,
+        "tenant_id": tenant.id,
+        "start_date": "2026-12-01",
+        "initial_electric_reading": 0,
+        "initial_water_reading": 32.5,
+    })
+    assert response.status_code == 201, response.text
+    assert response.json()["initial_electric_reading"] == 0
+    reading = db.query(UtilityReading).filter_by(room_id=room.id, billing_month="2026-12").one()
+    assert (reading.electric_old, reading.electric_new, reading.water_old, reading.water_new) == (0, 0, 32.5, 32.5)
+
+
+@pytest.mark.parametrize(("user", "value", "status"), [
+    ("unknown", 12, 401),
+    ("staff", 12, 403),
+    ("cross", 12, 403),
+    ("owner", -1, 422),
+    ("owner", "NaN", 422),
+])
+def test_contract_reading_patch_requires_owner_and_valid_reading(contract_client, setup, user, value, status):
+    contract = setup["fixed"]["contract"]
+    response = contract_client.patch(f"/contracts/{contract.id}", headers={"x-test-user": user},
+                                     json={"initial_electric_reading": value})
+    assert response.status_code == status, response.text
+    assert contract.initial_electric_reading is None

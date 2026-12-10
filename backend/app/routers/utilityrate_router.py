@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import date
@@ -32,11 +33,13 @@ def _month_end(value: str) -> date:
     return date(year, month, calendar.monthrange(year, month)[1])
 
 
-def _billed_months_for_room(db: Session, room_id: int) -> list[str]:
-    rows = db.query(Bill.billing_month).join(
+def _billed_months_for_room(db: Session, room_id: int, contract_id: int | None = None) -> list[str]:
+    bills = db.query(func.coalesce(Bill.service_month, Bill.billing_month)).join(
         Contract, Bill.contract_id == Contract.id
-    ).filter(Contract.room_id == room_id).distinct().all()
-    return [row[0] for row in rows]
+    ).filter(Contract.room_id == room_id, Bill.rent_only.is_(False))
+    if contract_id is not None:
+        bills = bills.filter(Bill.contract_id == contract_id)
+    return [row[0] for row in bills.distinct().all()]
 
 
 def _rate_used_by_bill(db: Session, rate: UtilityRate) -> bool:
@@ -61,6 +64,9 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
         )
 
     _room_permission(db, payload.room_id, current_user, owner_only=True)
+    contract = db.get(Contract, payload.contract_id) if payload.contract_id is not None else None
+    if payload.contract_id is not None and (contract is None or contract.room_id != room.id):
+        raise HTTPException(status_code=404, detail="Không tìm thấy hợp đồng của phòng.")
     provided = payload.model_fields_set
     if not any(field in provided for field in ("electric_price", "water_price", "default_water_amount")):
         raise HTTPException(status_code=422, detail="Hãy nhập ít nhất một đơn giá hoặc tiền nước cần cập nhật.")
@@ -75,10 +81,12 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
         UtilityRate.effective_from == payload.effective_from,
     ).first()
     if payload.repair_bill_id is not None:
-        repair_bill = db.query(Bill).join(Contract, Bill.contract_id == Contract.id).filter(
-            Bill.id == payload.repair_bill_id,
-            Contract.room_id == payload.room_id,
-        ).first()
+        candidates = db.query(Bill).join(Contract, Bill.contract_id == Contract.id).filter(
+            Bill.id == payload.repair_bill_id, Contract.room_id == room.id, Bill.rent_only.is_(False),
+        )
+        if contract is not None:
+            candidates = candidates.filter(Bill.contract_id == contract.id, Bill.status.in_(("pending", "sent")))
+        repair_bill = candidates.first()
         if repair_bill is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy bill cần sửa của phòng này.")
         if repair_bill.electric_calc_method != "fixed_price" and "electric_price" in provided:
@@ -114,7 +122,9 @@ def create_utility_rate(payload: UtilityRateCreate, db: Session = Depends(get_db
             )
 
     # Không cho hồi tố chung; ngoại lệ chỉ dành cho đúng bill lỗi đã được Owner chọn.
-    if repair_bill is None and any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, payload.room_id)):
+    if repair_bill is None and contract and (contract.status != "active" or payload.effective_from < contract.start_date):
+        raise HTTPException(status_code=409, detail="Ngày hiệu lực phải thuộc hợp đồng đang thuê.")
+    if repair_bill is None and any(payload.effective_from <= _month_end(m) for m in _billed_months_for_room(db, room.id, payload.contract_id)):
         raise HTTPException(
             status_code=409,
             detail="Ngày hiệu lực trùng hoặc trước kỳ đã phát hành hóa đơn. Không thể thêm đơn giá hồi tố.",

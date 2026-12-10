@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, Numeric, UniqueConstraint, Float, Date
+from sqlalchemy import Boolean, Date, Float, ForeignKey, Numeric, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import TYPE_CHECKING
 from datetime import date
@@ -10,9 +10,6 @@ if TYPE_CHECKING:
 
 class Bill(Base):
     __tablename__ = "bills"
-    # __table_args__ = (
-    #     UniqueConstraint("contract_id", "billing_month", name="uq_contract_month"),
-    # )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
@@ -21,6 +18,14 @@ class Bill(Base):
     )
 
     billing_month: Mapped[str] = mapped_column(String(7), nullable=False)
+
+    service_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # Historical records from the retired rent-only workflow.
+    rent_only: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    electric_old: Mapped[float | None] = mapped_column(Float, nullable=True)
+    electric_new: Mapped[float | None] = mapped_column(Float, nullable=True)
+    water_old: Mapped[float | None] = mapped_column(Float, nullable=True)
+    water_new: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     rent_amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     discount_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0)

@@ -1,9 +1,20 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 from datetime import date
+from .utility_schema import UtilityUpdate
+
+
+class BillMeterReadings(UtilityUpdate):
+    electric_old: float = Field(ge=0, allow_inf_nan=False)
+    electric_new: float = Field(ge=0, allow_inf_nan=False)
+    water_old: float = Field(default=0, ge=0, allow_inf_nan=False)
+    water_new: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
 class BillGenerateRequest(BaseModel):
     contract_id: int
+    readings: BillMeterReadings | None = None
+    end_contract: bool = False
+    end_reason: str | None = Field(default=None, max_length=500)
     billing_month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$") 
     due_date: date | None = None
     rent_amount: float | None = Field(default=None, ge=0)
@@ -25,6 +36,14 @@ class BillGenerateRequest(BaseModel):
     electric_total_cost: float | None = Field(default=None, ge=0)
 
 
+    @model_validator(mode="before")
+    @classmethod
+    def reject_retired_rent_only(cls, values):
+        if isinstance(values, dict) and values.get("rent_only") is True:
+            raise ValueError("Phiên bản này sử dụng hóa đơn thông thường. Vui lòng tải lại trang.")
+        return values
+
+
 class BillUpdate(BaseModel):
     status: str | None = None
 
@@ -36,8 +55,8 @@ class BillEditRequest(BaseModel):
     water_unit_price: float | None = Field(default=None, ge=0)
     due_date: date | None = None
     rent_amount: float | None = Field(default=None, ge=0)
-    electric_new: float | None = None
-    water_new: float | None = None
+    electric_new: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    water_new: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     default_water_amount: float | None = None
     service_fee: float | None = None
     cleaning_fee: float | None = None
@@ -55,6 +74,8 @@ class BillEditRequest(BaseModel):
 class BillResponse(BaseModel):
     id: int
     contract_id: int
+    service_month: str | None = None
+    rent_only: bool = False
     billing_month: str
     due_date: date | None = None
     rent_amount: float

@@ -217,15 +217,10 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
     let isMounted = true; 
     const fetchUtilityData = () => {
       setLoadingUtility(true);
-      api.get(`/utility?room_id=${room.id}`)
+      api.get("/bills/reading-defaults", { params: { room_id: room.id } })
         .then((res) => {
           if (!isMounted) return;
-          if (res.data && res.data.length > 0) {
-            const latestUtility = res.data.sort((a, b) => b.billing_month.localeCompare(a.billing_month))[0];
-            setForm((prev) => ({ ...prev, electric_reading: latestUtility.electric_new, water_reading: latestUtility.water_new }));
-          } else {
-            setForm((prev) => ({ ...prev, electric_reading: 0, water_reading: 0 }));
-          }
+          setForm((prev) => ({ ...prev, electric_reading: res.data.electric_old, water_reading: res.data.water_old }));
         })
         .catch(() => { if (isMounted) console.error("Không thể tải lịch sử điện nước"); })
         .finally(() => { if (isMounted) setLoadingUtility(false); });
@@ -317,32 +312,29 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         return;
       }
 
-      // Preflight trước khi tạo Tenant/Contract: tránh tạo dở dang vì giá/chỉ số trùng.
+      // Kiểm tra đơn giá trước khi tạo người thuê hoặc hợp đồng.
       if (priceLoading || priceLoadError) {
         setError(priceLoadError || "Đang tải lịch sử đơn giá. Vui lòng thử lại sau.");
         return;
       }
-      setSubmitStep("Đang kiểm tra đơn giá và chỉ số hiện có...");
-      const [ratesRes, readingsRes] = await Promise.all([
-        api.get(`/utility-rates?room_id=${room.id}`),
-        api.get(`/utility?room_id=${room.id}`),
-      ]);
-      const rates = ratesRes.data;
-      const readings = readingsRes.data;
+      setSubmitStep("Đang kiểm tra đơn giá hiện có...");
+      const { data: rates } = await api.get(`/utility-rates?room_id=${room.id}`);
       const selectedElectricPrice = form.electric_calc_method === "fixed_price"
         ? (Number(form.electric_price) || 0) : 0;
       const intendedRate = {
         room_id: room.id,
         electric_price: selectedElectricPrice,
-        water_price: room.is_water_meter ? (Number(form.water_price) || 0) : 0,
-        default_water_amount: room.is_water_meter ? null : (Number(form.default_water_amount) || 0),
+        ...(room.is_water_meter
+          ? { water_price: Number(form.water_price) || 0 }
+          : { default_water_amount: Number(form.default_water_amount) || 0 }),
         effective_from: contractStartDate,
       };
       const sameMoney = (a, b) => Number(a ?? 0) === Number(b ?? 0);
       const sameRate = (a) =>
         sameMoney(a.electric_price, intendedRate.electric_price) &&
-        sameMoney(a.water_price, intendedRate.water_price) &&
-        sameMoney(a.default_water_amount, intendedRate.default_water_amount);
+        (room.is_water_meter
+          ? sameMoney(a.water_price, intendedRate.water_price)
+          : sameMoney(a.default_water_amount, intendedRate.default_water_amount));
       const sameDayRate = rates.find((r) => r.effective_from === contractStartDate);
       if (sameDayRate && !sameRate(sameDayRate)) {
         setError("Phòng đã có đơn giá khác vào đúng ngày bắt đầu hợp đồng. Không thể ghi đè; hãy chọn ngày khác hoặc xử lý lịch sử đơn giá trước khi tạo hợp đồng.");
@@ -352,16 +344,6 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         .filter((r) => r.effective_from <= contractStartDate)
         .sort((a, b) => b.effective_from.localeCompare(a.effective_from) || b.id - a.id)[0];
       const shouldCreateRate = !sameDayRate && (!currentRate || !sameRate(currentRate));
-      const startMonth = contractStartDate.slice(0, 7);
-      const sameMonthReading = readings.find((r) => r.billing_month === startMonth);
-      if (sameMonthReading && (
-        !sameMoney(sameMonthReading.electric_new, form.electric_reading) ||
-        (room.is_water_meter && !sameMoney(sameMonthReading.water_new, form.water_reading))
-      )) {
-        setError(`Tháng ${startMonth} đã có chỉ số điện/nước của phòng và khác số ban đầu bạn nhập. Hãy kiểm tra lại lịch sử chỉ số trước khi tạo hợp đồng.`);
-        return;
-      }
-      // Nếu tháng đã có reading phù hợp, giữ nguyên; không POST trùng.
       // Nếu giá đang áp dụng giống giá xác nhận, không POST thêm UtilityRate.
 
       setSubmitStep("Đang kiểm tra thông tin người thuê...");
@@ -402,6 +384,8 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         room_id:            room.id,
         tenant_id:          tenantId,
         start_date:         contractStartDate,
+        initial_electric_reading: Number(form.electric_reading),
+        initial_water_reading: room.is_water_meter ? Number(form.water_reading) : null,
         monthly_rent:       Number(form.monthly_rent) || 0,
         service_fee:        form.service_fee ? Number(form.service_fee) : 0,
         cleaning_fee:       form.cleaning_fee ? Number(form.cleaning_fee) : 0,
@@ -433,19 +417,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
 
       if (shouldCreateRate) {
         setSubmitStep("Đang lưu đơn giá điện/nước...");
-        await api.post("/utility-rates", intendedRate);
-      }
-
-      if (!sameMonthReading) {
-        setSubmitStep("Đang lưu số điện/nước ban đầu...");
-        await api.post("/utility", {
-          room_id: room.id,
-          billing_month: startMonth,
-          electric_old: Number(form.electric_reading),
-          electric_new: Number(form.electric_reading),
-          water_old: room.is_water_meter ? Number(form.water_reading) : 0,
-          water_new: room.is_water_meter ? Number(form.water_reading) : 0,
-        });
+        await api.post("/utility-rates", { ...intendedRate, contract_id: newContractId });
       }
 
       if (confirm("Tạo hợp đồng thành công! Bạn có muốn tải bản Word về máy để in không?")) {
@@ -453,9 +425,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
         try {
           const exportParams = {
             electric_price: form.electric_price || 0,
-            water_price: room.is_water_meter ? form.water_price : (form.default_water_amount || 0),
-            electric_reading: form.electric_reading || 0,
-            water_reading: room.is_water_meter ? form.water_reading : 0
+            water_price: room.is_water_meter ? form.water_price : (form.default_water_amount || 0)
           };
           const fileRes = await api.get(`/contracts/${newContractId}/export-word`, { params: exportParams, responseType: "blob" });
           const fileName = getDownloadFilename(

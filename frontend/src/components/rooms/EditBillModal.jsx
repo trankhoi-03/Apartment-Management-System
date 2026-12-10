@@ -228,15 +228,15 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
         setReadingLoaded(false);
         setError("");
         initialFormRef.current = null;
-        // eslint-disable-next-line no-useless-assignment
         let initialElectric = "";
-        // eslint-disable-next-line no-useless-assignment
         let initialWater = "";
         
         try {
+          if (!bill.rent_only) {
             const res = await api.get(`/bills/${bill.id}/utility-reading`);
             initialElectric = res.data.electric_new;
             initialWater = res.data.water_new;
+          }
         } catch (error) {
             console.error("Không lấy được số điện nước cũ", error);
             const detail = error.response?.data?.detail;
@@ -265,8 +265,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
           additional_fee_reason: bill.additional_fee_reason ?? "",
           discount_amount: bill.discount_amount ?? 0,
           discount_reason: bill.discount_reason ?? "",
-          // Hợp đồng là nguồn chuẩn của phương thức tính; bill cũ chỉ là fallback.
-          electric_calc_method: bill.computed_contract?.electric_calc_method || bill.electric_calc_method || "fixed_price",
+          electric_calc_method: bill.electric_calc_method || bill.computed_contract?.electric_calc_method || "fixed_price",
           electric_total_consumed: bill.electric_total_consumed ? String(bill.electric_total_consumed) : "",
           electric_total_cost: bill.electric_total_cost ? String(bill.electric_total_cost) : "",
           due_date: bill.due_date ? bill.due_date.slice(0, 10) : "",
@@ -362,41 +361,43 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
       for (const key of ["additional_fee_reason", "discount_reason"]) {
         if (modified(key)) payload[key] = form[key].trim() || null;
       }
-      if (modified("electric_calc_method")) payload.electric_calc_method = form.electric_calc_method;
-      putNumber("electric_new");
-      if (isWaterMeter) putNumber("water_new");
-      else putNumber("default_water_amount");
+      if (!bill.rent_only) {
+        if (modified("electric_calc_method")) payload.electric_calc_method = form.electric_calc_method;
+        putNumber("electric_new");
+        if (isWaterMeter) putNumber("water_new");
+        else putNumber("default_water_amount");
 
-      const electricTouched = ["electric_new", "electric_calc_method"].some(k => k in payload);
-      const waterTouched = isWaterMeter ? "water_new" in payload : "default_water_amount" in payload;
+        const electricTouched = ["electric_new", "electric_calc_method"].some(k => k in payload);
+        const waterTouched = isWaterMeter ? "water_new" in payload : "default_water_amount" in payload;
 
-      if (form.electric_calc_method === "split_ratio") {
-        putNumber("electric_total_consumed");
-        putNumber("electric_total_cost");
-        if (electricTouched || "electric_total_consumed" in payload || "electric_total_cost" in payload) {
-          if (Number(form.electric_total_consumed) <= 0 || form.electric_total_consumed === "") {
-            throw new Error("Tổng kWh điện phải lớn hơn 0.");
-          }
-          if (form.electric_total_cost === "" || Number(form.electric_total_cost) < 0) {
-            throw new Error("Tổng tiền điện không hợp lệ.");
+        if (form.electric_calc_method === "split_ratio") {
+          putNumber("electric_total_consumed");
+          putNumber("electric_total_cost");
+          if (electricTouched || "electric_total_consumed" in payload || "electric_total_cost" in payload) {
+            if (Number(form.electric_total_consumed) <= 0 || form.electric_total_consumed === "") {
+              throw new Error("Tổng kWh điện phải lớn hơn 0.");
+            }
+            if (form.electric_total_cost === "" || Number(form.electric_total_cost) < 0) {
+              throw new Error("Tổng tiền điện không hợp lệ.");
+            }
           }
         }
-      }
-      // Giá lịch sử chỉ được xác nhận khi cần tính lại điện/nước, không bắt ép khi sửa phí khác.
-      if (form.electric_calc_method === "fixed_price" && bill.electric_unit_price == null && electricTouched) {
-        if (form.electric_unit_price === "") throw new Error("Vui lòng xác nhận đơn giá điện lịch sử.");
-        payload.electric_unit_price = Number(form.electric_unit_price);
-      }
-      if (isWaterMeter && bill.water_unit_price == null && waterTouched) {
-        if (form.water_unit_price === "") throw new Error("Vui lòng xác nhận đơn giá nước lịch sử.");
-        payload.water_unit_price = Number(form.water_unit_price);
-      }
-      // Cho phép xác nhận giá lịch sử dù chỉ số không đổi, nếu người dùng thực sự nhập giá.
-      if (form.electric_calc_method === "fixed_price" && bill.electric_unit_price == null && modified("electric_unit_price")) {
-        payload.electric_unit_price = Number(form.electric_unit_price);
-      }
-      if (isWaterMeter && bill.water_unit_price == null && modified("water_unit_price")) {
-        payload.water_unit_price = Number(form.water_unit_price);
+        // Giá lịch sử chỉ được xác nhận khi cần tính lại điện/nước, không bắt ép khi sửa phí khác.
+        if (form.electric_calc_method === "fixed_price" && bill.electric_unit_price == null && electricTouched) {
+          if (form.electric_unit_price === "") throw new Error("Vui lòng xác nhận đơn giá điện lịch sử.");
+          payload.electric_unit_price = Number(form.electric_unit_price);
+        }
+        if (isWaterMeter && bill.water_unit_price == null && waterTouched) {
+          if (form.water_unit_price === "") throw new Error("Vui lòng xác nhận đơn giá nước lịch sử.");
+          payload.water_unit_price = Number(form.water_unit_price);
+        }
+        // Cho phép xác nhận giá lịch sử dù chỉ số không đổi, nếu người dùng thực sự nhập giá.
+        if (form.electric_calc_method === "fixed_price" && bill.electric_unit_price == null && modified("electric_unit_price")) {
+          payload.electric_unit_price = Number(form.electric_unit_price);
+        }
+        if (isWaterMeter && bill.water_unit_price == null && modified("water_unit_price")) {
+          payload.water_unit_price = Number(form.water_unit_price);
+        }
       }
       if (Object.keys(payload).length === 0) {
         onClose();
@@ -421,7 +422,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] px-4 py-6 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col my-auto">
         <div className="p-6 border-b border-gray-100 flex-shrink-0">
-          <h2 className="text-xl font-bold text-gray-800 mb-1">Sửa hóa đơn</h2>
+          <h2 className="text-xl font-bold text-gray-800 mb-1">{bill.rent_only ? "Sửa hóa đơn thu trước tiền phòng" : "Sửa hóa đơn"}</h2>
           <p className="text-sm text-gray-500">
             Tháng {formatBillingMonth(billingMonth)} — {bill.computed_room?.room_number ? `Phòng ${bill.computed_room.room_number}` : `HĐ #${bill.contract_id}`}
           </p>
@@ -432,13 +433,16 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
           {/* 0. Tháng xuất bill */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tháng xuất hóa đơn <span className="text-red-500"></span>
+              Tháng ghi nhận hóa đơn
             </label>
             <VietnameseMonthPicker 
               value={billingMonth} 
-              onChange={setBillingMonth} 
+              onChange={setBillingMonth}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white hover:border-blue-400"
             />
+            {bill.service_month && (
+              <p className="text-xs text-gray-500 mt-1">Kỳ sử dụng {formatBillingMonth(bill.service_month)}. Đổi tháng sẽ chuyển hóa đơn sang tháng báo cáo được chọn.</p>
+            )}
           </div>
 
           <div>
@@ -523,6 +527,7 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
             </div>
           </div>
 
+          {!bill.rent_only && <>
           {/* 2. Điện / Nước */}
           <div className="space-y-4 pt-2 border-t border-gray-100">
             {/* Header Điện kèm Tab chuyển đổi phương thức tính */}
@@ -685,6 +690,8 @@ export default function EditBillModal({ bill, onClose, onSaved }) {
               />
             </div>
           </div>
+
+          </>}
 
           {/* 4. Giảm trừ */}
           <div className="mt-5 pt-3 border-t border-gray-100">

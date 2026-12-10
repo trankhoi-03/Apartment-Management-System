@@ -5,6 +5,7 @@ from urllib.parse import quote
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import require_owner, get_current_user, verify_house_access, verify_house_owner
@@ -17,6 +18,7 @@ from app.models.contract import Contract
 from app.models.room import Room
 from app.models.tenant import Tenant
 from app.models.bill import Bill
+from app.models.utility_reading import UtilityReading
 from app.schemas.contract_schema import ContractCreate, ContractUpdate, ContractResponse
 
 
@@ -131,6 +133,20 @@ def create_contract(payload: ContractCreate, db: Session = Depends(get_db), curr
     new_contract = Contract(**payload.model_dump(exclude={"co_tenants"}), status="active")
     db.add(new_contract)
     db.flush()
+
+    if payload.initial_electric_reading is not None:
+        # Seed the current billing flow only when this room/month has no reading yet.
+        water = payload.initial_water_reading if room.is_water_meter else None
+        db.execute(
+            insert(UtilityReading).values(
+                room_id=room.id,
+                billing_month=new_contract.start_date.strftime("%Y-%m"),
+                electric_old=payload.initial_electric_reading,
+                electric_new=payload.initial_electric_reading,
+                water_old=water if water is not None else 0,
+                water_new=water if water is not None else 0,
+            ).on_conflict_do_nothing(index_elements=["room_id", "billing_month"])
+        )
 
     if payload.num_tenants > 1 and payload.co_tenants:
         for ct in payload.co_tenants:
@@ -297,6 +313,13 @@ def export_contract_word(
         co_tenants_text = "Không có"
 
     # Tạo từ điển dữ liệu thay thế an toàn
+    initial_electric = contract.initial_electric_reading
+    if initial_electric is None:
+        initial_electric = electric_reading
+    initial_water = contract.initial_water_reading
+    if initial_water is None:
+        initial_water = water_reading
+
     replacements = {
         "[NGAY_TAO]": datetime.now().strftime("%d/%m/%Y"),
         "[TEN_NHA]": getattr(house, "name", ""),
@@ -315,8 +338,8 @@ def export_contract_word(
         # Sử dụng params truyền từ React lên
         "[GIA_DIEN]": f"{int(electric_price):,} VNĐ",
         "[GIA_NUOC]": f"{int(water_price):,} VNĐ",
-        "[CHI_SO_DIEN]": str(electric_reading),
-        "[CHI_SO_NUOC]": str(water_reading),
+        "[CHI_SO_DIEN]": str(initial_electric),
+        "[CHI_SO_NUOC]": str(initial_water),
         
         "[NGAY_BAT_DAU]": contract.start_date.strftime("%d/%m/%Y") if contract.start_date else "...",
         "[NGAY_KET_THUC]": contract.end_date.strftime("%d/%m/%Y") if contract.end_date else "...",

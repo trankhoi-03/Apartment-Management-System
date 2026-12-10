@@ -8,9 +8,12 @@ const page=read('pages/BillPage.jsx');
 const utility=read('components/rooms/UtilityFormModal.jsx');
 const axios=read('api/axios.js');
 const base='BILL FRONTEND CONTRACT: ';
-test(base+'generate writes utility then generates bill',()=>assert.match(gen,/await api\.(?:put|post)\("\/utility[\s\S]*?await api\.post\("\/bills\/generate"/));
+test(base+'generate sends readings atomically with the bill', () => {
+  assert.match(gen, /await api\.post\("\/bills\/generate", \{[\s\S]*?readings: \{/);
+  assert.doesNotMatch(gen, /await api\.(?:put|post)\(["\x60]\/utility(?:\/|["\x60])/);
+});
 test(base+'generate sends electric method and split totals',()=>{for(const k of ['electric_calc_method:   electricCalcMethod','electric_total_consumed:','electric_total_cost:'])assert.ok(gen.includes(k),k)});
-test(base+'generate sends new readings in utility payload',()=>{for(const k of ['electric_new:  Number(electricNew)','water_new:     room.is_water_meter ? Number(waterNew) : 0'])assert.ok(gen.includes(k))});
+test(base+'generate sends new readings in utility payload',()=>{for(const k of ['electric_new: Number(electricNew)','water_new: room?.is_water_meter ? Number(waterNew) : 0'])assert.ok(gen.includes(k))});
 test(base+'edit sends only changed electric/water readings',()=>{assert.ok(edit.includes('putNumber("electric_new")'));assert.ok(edit.includes('if (isWaterMeter) putNumber("water_new")'))});
 test(base+'edit supports both electrical methods',()=>{assert.ok(edit.includes('form.electric_calc_method === "split_ratio"'));assert.ok(edit.includes('form.electric_calc_method === "fixed_price"'))});
 test(base+'edit explicitly confirms legacy prices',()=>{assert.ok(edit.includes('payload.electric_unit_price = Number(form.electric_unit_price)'));assert.ok(edit.includes('payload.water_unit_price = Number(form.water_unit_price)'))});
@@ -20,6 +23,12 @@ test(base+'create displays API errors',()=>{assert.ok(gen.includes('err.response
 test(base+'owner-only edit controls and refresh after save',()=>{assert.match(page,/userRole === "owner"/);assert.ok(page.includes('loadBills();'))});
 test(base+'utility direct creation displays API errors',()=>{assert.ok(utility.includes('await api.post("/utility", payload)'));assert.ok(utility.includes('err.response?.data?.detail'))});
 test(base+'401 clears session; 403 retains display handling',()=>{assert.ok(axios.includes('status === 401'));assert.ok(!axios.includes('status === 403'))});
-test(base+'fixed water input is honored by backend schema (KNOWN GAP)',()=>{assert.ok(gen.includes('fixed_water_amount:')); // API contract from supplied BillGenerateRequest has no such field
-assert.fail('BillGenerateRequest has no fixed_water_amount field; backend uses UtilityRate.default_water_amount')});
-test(base+'failed reading fetch blocks editing (KNOWN GAP)',()=>{assert.match(edit,/catch \(error\) \{\s*console\.error\("Không lấy được số điện nước cũ", error\);\s*return;/)});
+test(base+'generate submits an ordinary invoice with explicit meter readings', () => {
+  assert.doesNotMatch(gen, /rent_only:|Thu trước tiền phòng, chốt điện\/nước sau/);
+  assert.match(gen, /readings: \{\s*electric_old: Number\(electricOld\)/);
+});
+
+test(base+'invoice scheduling prefers service month after financial move', () => {
+  assert.match(gen, /const latestPeriod = latest.service_month \|\| latest.billing_month/);
+  assert.match(gen, /getNextMonth\(latestPeriod\)/);
+});

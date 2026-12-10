@@ -169,7 +169,7 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
                 </span>
               )}
               <p className="text-xs text-gray-400 mb-0.5">
-                Tháng {formatBillingMonth(bill.billing_month)}
+                {bill.rent_only ? "Thu trước tiền phòng tháng" : "Tháng"} {formatBillingMonth(bill.billing_month)}
               </p>
               <h3 className="font-bold text-gray-800">
                 {roomNumber ? `Phòng ${roomNumber}` : `HĐ #${bill.contract_id}`}
