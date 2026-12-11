@@ -825,7 +825,7 @@ export default function EditContractModal({ contract, room, onClose, onSaved }) 
                     />
                   </Field>
                 ) : (
-                  <Field label="Tiền nước cố định mới (đ/tháng)">
+                  <Field label="Tiền nước cố định mới (đ/người/tháng)">
                     <FormattedNumberInput
                       name="default_water_amount"
                       value={rateForm.default_water_amount}

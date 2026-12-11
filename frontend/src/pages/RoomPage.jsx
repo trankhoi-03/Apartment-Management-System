@@ -382,7 +382,7 @@ export default function RoomsPage() {
               ["Giá điện (theo đồng hồ)", activeHouse.electric_unit_price, "đ/kWh", "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
               ["Giá điện (chia hóa đơn tổng)", "Theo mức tiêu thụ", null, "M13 2 3 14h8l-1 8 11-12h-8l1-8Z"],
               ["Giá nước (theo đồng hồ)", activeHouse.water_unit_price, "đ/m³", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
-              ["Giá nước (theo tháng)", activeHouse.water_fixed_fee, "đ/người", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
+              ["Giá nước (theo tháng)", activeHouse.water_fixed_fee, "đ/người/tháng", "M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"],
             ].map(([label, value, unit, iconPath], index) => (
               <div key={label} className={`min-w-0 ${index > 0 ? "lg:pl-4" : ""}`}>
                 <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">

@@ -134,7 +134,7 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
             Nước {hasWaterMeter ? `(${bill.water_consumed} m³)` : "(cố định)"}{" "}
             {waterUnitPrice != null && (
               <span className="text-xs text-gray-400">
-                {Number(waterUnitPrice).toLocaleString("vi-VN")}đ/{hasWaterMeter ? "m³" : "người"}
+                {Number(waterUnitPrice).toLocaleString("vi-VN")}đ/{hasWaterMeter ? "m³" : "người/tháng"}
               </span>
             )}
           </span>
