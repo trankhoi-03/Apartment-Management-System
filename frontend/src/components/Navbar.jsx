@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 const NAV_ITEMS = [
@@ -8,7 +7,8 @@ const NAV_ITEMS = [
   { to: "/bills",   label: "Hoá đơn",    icon: "🧾" },
   { to: "/incidents", label: "Sự cố",    icon: "⚠️" },
   { to: "/staffs",  label: "Nhân viên",  icon: "👨‍💼", ownerOnly: true },
-  { to: "/finance", label: "Tài chính",  icon: "💰", ownerOnly: true }
+  { to: "/transactions", label: "Giao dịch", icon: "💳", ownerOnly: true },
+  { to: "/finance", label: "Tài chính",  icon: "💰", ownerOnly: true },
 ];
 
 export default function Navbar() {
@@ -19,37 +19,12 @@ export default function Navbar() {
   // Lấy tên người dùng từ localStorage, nếu chưa có thì hiển thị mặc định
   const userName = localStorage.getItem("full_name") || (isOwner ? "Chủ trọ" : "Nhân viên");
 
-  const [showModal, setShowModal] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState("premium_monthly");
 
   function handleLogout() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user_role");
     localStorage.removeItem("full_name"); // Xoá tên khi đăng xuất
     navigate("/login");
-  }
-
-  async function handlePayment() {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`/subscriptions/create-vietqr-payment?plan_key=${selectedPlan}`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Tạo giao dịch thất bại");
-      
-      window.location.href = data.checkoutUrl;
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setLoading(false);
-    }
   }
 
   return (
@@ -86,17 +61,8 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Cụm Bên phải: Nút Gia hạn + Lời chào ngang + Đăng xuất */}
           <div className="flex items-center gap-4 shrink-0 ml-auto pl-4">
             
-            {/* Nút Gia hạn/Nâng cấp */}
-            {/* <button
-              onClick={() => setShowModal(true)}
-              className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm"
-            >
-              ⭐ Gia hạn/ Nâng cấp
-            </button> */}
-
             {/* Đường phân cách mờ */}
             <div className="h-5 w-px bg-gray-200"></div>
 
@@ -134,12 +100,6 @@ export default function Navbar() {
         </div>
         
         <div className="flex items-center gap-1">
-          {/* <button
-            onClick={() => setShowModal(true)}
-            className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg whitespace-nowrap"
-          >
-            ⭐ Gia hạn
-          </button> */}
           <button
             onClick={handleLogout}
             className="text-sm text-gray-500 hover:text-red-500 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap"
@@ -181,71 +141,6 @@ export default function Navbar() {
           })}
         </div>
       </nav>
-
-      {/* MODAL CHỌN GÓI & THANH TOÁN VIETQR (giữ nguyên) */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100">
-            <h3 className="text-xl font-bold text-gray-900 text-center mb-1">
-              Nâng cấp / Gia hạn tài khoản
-            </h3>
-            <p className="text-xs text-gray-500 text-center mb-5">
-              Mở khóa không giới hạn phòng và tính năng quản lý chuyên nghiệp
-            </p>
-
-            <div className="space-y-3 mb-6">
-              <label
-                onClick={() => setSelectedPlan("premium_monthly")}
-                className={`flex items-center justify-between p-4 border-2 rounded-xl cursor-pointer transition ${
-                  selectedPlan === "premium_monthly"
-                    ? "border-blue-600 bg-blue-50/40"
-                    : "border-gray-200 hover:border-gray-300"
-                }`}
-              >
-                <div>
-                  <p className="font-bold text-gray-800">Gói 1 Tháng</p>
-                  <p className="text-xs text-gray-500">Mở rộng không giới hạn phòng</p>
-                </div>
-                <span className="font-bold text-blue-600">99.000đ</span>
-              </label>
-
-              <label
-                onClick={() => setSelectedPlan("premium_yearly")}
-                className={`flex items-center justify-between p-4 border-2 rounded-xl cursor-pointer transition relative ${
-                  selectedPlan === "premium_yearly"
-                    ? "border-blue-600 bg-blue-50/40"
-                    : "border-gray-200 hover:border-gray-300"
-                }`}
-              >
-                <span className="absolute -top-2.5 right-3 bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
-                  Tiết kiệm 17%
-                </span>
-                <div>
-                  <p className="font-bold text-gray-800">Gói 1 Năm (12 Tháng)</p>
-                  <p className="text-xs text-gray-500">Thanh toán trọn gói cả năm</p>
-                </div>
-                <span className="font-bold text-blue-600">990.000đ</span>
-              </label>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowModal(false)}
-                className="flex-1 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition"
-              >
-                Đóng
-              </button>
-              <button
-                onClick={handlePayment}
-                disabled={loading}
-                className="flex-1 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition disabled:opacity-50"
-              >
-                {loading ? "Đang tạo mã..." : "Quét mã VietQR"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

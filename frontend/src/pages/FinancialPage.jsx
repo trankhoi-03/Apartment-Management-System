@@ -72,7 +72,9 @@ const CATEGORY_COLORS = {
   'Phí dịch vụ':        '#84cc16', 
   'Phí phát sinh':      '#f43f5e',  
   'Phí vệ sinh':        '#06b6d4',  
-  'Phí internet':       '#a855f7', 
+  'Phí internet':       '#a855f7',
+  'Thu khác (Giao dịch)': '#16a34a',
+  'Chi khác (Giao dịch)': '#e11d48', 
 };
 
 function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
@@ -233,6 +235,8 @@ export default function FinancialPage() {
   const [rooms, setRooms] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [bills, setBills] = useState([]);
+  const [manualTransactions, setManualTransactions] = useState([]);
+  const [transactionError, setTransactionError] = useState('');
   // eslint-disable-next-line no-unused-vars
   const [tenants, setTenants] = useState([]);
 
@@ -249,7 +253,7 @@ export default function FinancialPage() {
   const [viewMode, setViewMode] = useState('overview');
 
   const [openTabs, setOpenTabs] = useState({
-    rent: true, electric_rev: false, water_rev: false, service_rev: false, additional_rev: false, cleaning_rev: false, internet_rev: false,
+    manual_rev: false, manual_cost: false, rent: true, electric_rev: false, water_rev: false, service_rev: false, additional_rev: false, cleaning_rev: false, internet_rev: false,
     electric_cost: true, water_cost: true, maintenance: false, base_cost: false, management: false, other_costs: false, internet_cost: false, discount: false
   });
   const toggleTab = (tab) => setOpenTabs(prev => ({ ...prev, [tab]: !prev[tab] }));
@@ -265,13 +269,20 @@ export default function FinancialPage() {
 
   const loadInitialData = useCallback(async () => {
     try {
-      const [housesRes, roomsRes, contractsRes, billsRes] = await Promise.all([
+      const [housesRes, roomsRes, contractsRes, billsRes, transactionRes] = await Promise.all([
         api.get("/houses").catch(() => ({ data: [] })),
         api.get("/rooms").catch(() => ({ data: [] })),
         api.get("/contracts").catch(() => ({ data: [] })),
-        api.get("/bills").catch(() => ({ data: [] }))
+        api.get("/bills").catch(() => ({ data: [] })),
+        api.get("/transactions").then(res => {
+          setTransactionError('');
+          return res;
+        }).catch(() => {
+          setTransactionError('Không thể tải giao dịch thủ công. Số liệu tài chính đang thiếu khoản Thu/Chi từ trang Giao dịch.');
+          return { data: [] };
+        })
       ]);
-      setHouses(housesRes.data); setRooms(roomsRes.data); setContracts(contractsRes.data); setBills(billsRes.data);
+      setHouses(housesRes.data); setRooms(roomsRes.data); setContracts(contractsRes.data); setBills(billsRes.data); setManualTransactions(transactionRes.data);
       if (housesRes.data.length > 0) setSelectedHouse(housesRes.data[0].id.toString()); 
     } catch (error) { console.error("Lỗi tải dữ liệu cơ sở:", error); }
   }, []);
@@ -458,8 +469,31 @@ export default function FinancialPage() {
     const internetCostTotal = reportData.internet_cost_tab?.total || 0;
     const discountTotal = sum(discountDetails, "amount");
 
-    const totalRev = rentTotal + electricRevTotal + waterRevTotal + serviceRevTotal + additionalRevTotal + cleaningRevTotal + internetRevTotal;
-    const totalCost = electricCostTotal + waterCostTotal + maintTotal + baseCostTotal + mgmtTotal + otherCostTotal + internetCostTotal + discountTotal;
+    
+    const manualDetails = manualTransactions
+      .filter(t => t.status === 'completed' && t.transaction_date?.slice(0, 7) === selectedMonth)
+      .filter(t => selectedHouse === 'all' || String(t.house_id) === String(selectedHouse))
+      .filter(t => selectedRoom === 'all' || String(t.room_id) === String(selectedRoom))
+      .map(t => {
+        const room = t.room_id ? rooms.find(r => String(r.id) === String(t.room_id)) : null;
+        const house = houses.find(h => String(h.id) === String(t.house_id));
+        return {
+          id: t.id,
+          item: t.description,
+          room_name: room ? `Phòng ${room.room_number}` : 'Toàn nhà',
+          house_name: house?.name || 'Nhà trọ',
+          amount: Number(t.amount) || 0,
+          direction: t.direction,
+          transaction_date: t.transaction_date,
+        };
+      });
+    const manualRevenueDetails = manualDetails.filter(t => t.direction === 'income');
+    const manualCostDetails = manualDetails.filter(t => t.direction === 'expense');
+    const manualRevTotal = sum(manualRevenueDetails, 'amount');
+    const manualCostTotal = sum(manualCostDetails, 'amount');
+
+    const totalRev = rentTotal + electricRevTotal + waterRevTotal + serviceRevTotal + additionalRevTotal + cleaningRevTotal + internetRevTotal + manualRevTotal;
+    const totalCost = electricCostTotal + waterCostTotal + maintTotal + baseCostTotal + mgmtTotal + otherCostTotal + internetCostTotal + discountTotal + manualCostTotal;
 
     const barThuChiData = [{ name: `Tháng ${selectedMonth.split('-')[1]}`, "Thu nhập": totalRev, "Chi tiêu": totalCost }];
 
@@ -473,6 +507,7 @@ export default function FinancialPage() {
     if (otherCostTotal > 0) costArray.push({ name: 'Chi phí khác', value: otherCostTotal });
     if (internetCostTotal > 0) costArray.push({ name: 'Chi phí Internet', value: internetCostTotal });
     if (discountTotal > 0) costArray.push({ name: 'Giảm trừ', value: discountTotal });
+    if (manualCostTotal > 0) costArray.push({ name: 'Chi khác (Giao dịch)', value: manualCostTotal });
 
     const pieCostData = costArray.filter(d => d.value > 0).map(item => ({
       ...item, fill: CATEGORY_COLORS[item.name] || '#9ca3af' 
@@ -485,7 +520,8 @@ export default function FinancialPage() {
       { name: 'Phí dịch vụ', value: serviceRevTotal },
       { name: 'Phí phát sinh', value: additionalRevTotal },
       { name: 'Phí vệ sinh', value: cleaningRevTotal },
-      { name: 'Phí internet', value: internetRevTotal }
+      { name: 'Phí internet', value: internetRevTotal },
+      { name: 'Thu khác (Giao dịch)', value: manualRevTotal }
     ].filter(d => d.value > 0).map(item => ({
       ...item, fill: CATEGORY_COLORS[item.name] || '#9ca3af' 
     }));
@@ -512,9 +548,11 @@ export default function FinancialPage() {
         details: internetCostDetails 
       },
       discount_tab: { total: discountTotal, details: discountDetails },
+      manual_rev_tab: { total: manualRevTotal, details: manualRevenueDetails },
+      manual_cost_tab: { total: manualCostTotal, details: manualCostDetails },
       charts: { barThuChiData, pieCostData, pieRevData }
     };
-  }, [reportData, selectedRoom, rooms, selectedHouse, bills, contracts, tenants, selectedMonth]); 
+  }, [reportData, selectedRoom, rooms, selectedHouse, bills, contracts, tenants, selectedMonth, manualTransactions, houses]); 
 
   const handleOtherCostChange = (index, field, value) => {
     const newInputs = [...otherCostInputs];
@@ -815,6 +853,27 @@ export default function FinancialPage() {
   );
 
 
+  const renderManualTransactionDetails = (items, title, colorTheme) => (
+    <DetailPanel title={title} colorTheme={colorTheme}>
+      {items.length === 0 ? <p className="text-gray-500 italic text-sm py-2">Chưa có giao dịch đã hoàn tất.</p> : (
+        <table className="w-full text-left min-w-[520px]">
+          <thead><tr>
+            <th className={tableHeaderStyle}>Ngày</th>
+            <th className={tableHeaderStyle}>Nhà / Phòng</th>
+            <th className={tableHeaderStyle}>Nội dung</th>
+            <th className={`${tableHeaderStyle} text-right`}>Số tiền</th>
+          </tr></thead>
+          <tbody>{items.map(t => <tr key={t.id}>
+            <td className={tableRowStyle}>{t.transaction_date}</td>
+            <td className={tableRowStyle}>{t.house_name} · {t.room_name}</td>
+            <td className={tableRowStyle}>{t.item}</td>
+            <td className={`${tableRowStyle} text-right font-bold`}>{formatVND(t.amount)} đ</td>
+          </tr>)}</tbody>
+        </table>
+      )}
+    </DetailPanel>
+  );
+
   const renderElectricCostContent = () => (
     <DetailPanel title="Chi tiết Tiền điện" colorTheme="blue">
       {displayData.electric_cost_tab.details.length === 0 ? <p className="text-gray-500 italic text-sm py-2">Chưa có dữ liệu.</p> : (
@@ -1079,6 +1138,10 @@ export default function FinancialPage() {
               <AccordionCard icon="🌐" title="Phí internet" colorTheme="purple" summaryAmount={displayData.internet_rev_tab.total} isOpen={openTabs.internet_rev} onToggle={() => toggleTab('internet_rev')} />
               {openTabs.internet_rev && <div className="mt-2 lg:mt-0">{renderInternetRevContent()}</div>}
             </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-start">
+              <AccordionCard icon="💸" title="Thu khác (Giao dịch)" colorTheme="green" summaryAmount={displayData.manual_rev_tab.total} isOpen={openTabs.manual_rev} onToggle={() => toggleTab('manual_rev')} />
+              {openTabs.manual_rev && <div className="mt-2 lg:mt-0">{renderManualTransactionDetails(displayData.manual_rev_tab.details, 'Chi tiết Thu khác (Giao dịch)', 'green')}</div>}
+            </div>
           </div>
         </div>
       )}
@@ -1144,6 +1207,11 @@ export default function FinancialPage() {
               {openTabs.internet_cost && <div className="mt-2 lg:mt-0">{renderInternetCostContent()}</div>}
             </div>
             
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-start">
+              <AccordionCard icon="💳" title="Chi khác (Giao dịch)" colorTheme="rose" summaryAmount={-displayData.manual_cost_tab.total} isOpen={openTabs.manual_cost} onToggle={() => toggleTab('manual_cost')} />
+              {openTabs.manual_cost && <div className="mt-2 lg:mt-0">{renderManualTransactionDetails(displayData.manual_cost_tab.details, 'Chi tiết Chi khác (Giao dịch)', 'rose')}</div>}
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-start">
               <AccordionCard icon="🏷️" title="Giảm trừ" colorTheme="rose" summaryAmount={-displayData.discount_tab.total} isOpen={openTabs.discount} onToggle={() => toggleTab('discount')} />
               {openTabs.discount && <div className="mt-2 lg:mt-0">{renderDiscountContent()}</div>}
@@ -1393,6 +1461,7 @@ export default function FinancialPage() {
         </div>
       </div>
 
+      {transactionError && <p role="alert" className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">{transactionError}</p>}
       {loading ? (
         <div className="flex items-center justify-center min-h-[40vh]"><p className="text-gray-400 text-lg">Đang tổng hợp dữ liệu...</p></div>
       ) : !displayData ? (

@@ -9,6 +9,7 @@ import TenantsPage from "./pages/TenantPage";
 import BillsPage from "./pages/BillPage";
 import IncidentsPage from "./pages/IncidentPage";
 import StaffPage from "./pages/StaffPage";
+import TransactionPage from "./pages/TransactionPage";
 import FinancialPage from "./pages/FinancialPage";
 
 function ProtectedRoute({ children }) {
@@ -17,6 +18,10 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+
+// function OwnerRoute({ children }) {
+//   return <ProtectedRoute>{localStorage.getItem("user_role") === "owner" ? children : <Navigate to="/" replace />}</ProtectedRoute>;
+// }
 
 function AppLayout({ children }) {
   return (
@@ -76,6 +81,12 @@ export default function App() {
         <Route path="/staffs" element={
           <ProtectedRoute>
             <AppLayout><StaffPage /></AppLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/transactions" element={
+          <ProtectedRoute>
+            <AppLayout><TransactionPage /></AppLayout>
           </ProtectedRoute>
         } />
 

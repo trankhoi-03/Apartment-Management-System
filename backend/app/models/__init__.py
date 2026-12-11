@@ -1,3 +1,4 @@
+
 from .base import Base
 from .user import User
 from .room import Room
@@ -11,6 +12,7 @@ from .incident import Incident
 from .monthly_house_cost import MonthlyHouseCost
 from .co_tenant import CoTenant
 from .tags import Tag
+from .transaction import Transaction
 
 
-__all__ = ["Base", "User", "Room", "Tenant", "Contract", "UtilityReading", "UtilityRate", "Bill", "House", "Incident", "MonthlyHouseCost", "CoTenant", "Tag"]
+__all__ = ["Base", "User", "Room", "Tenant", "Contract", "UtilityReading", "UtilityRate", "Bill", "House", "Incident", "MonthlyHouseCost", "CoTenant", "Tag", "Transaction",]
