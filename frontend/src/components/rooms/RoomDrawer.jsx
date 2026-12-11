@@ -665,7 +665,7 @@ export default function RoomDrawer({ room, onClose, onEdit, onDuplicate, onDelet
                     {room.is_water_meter ? (
                       <Row label="Giá nước" value={`${Number(contract.current_rate.water_price).toLocaleString("vi-VN")}đ/m³`} />
                     ) : (
-                      <Row label="Nước cố định" value={`${Number(contract.current_rate.default_water_amount).toLocaleString("vi-VN")}đ/tháng`} />
+                      <Row label="Nước cố định" value={`${Number(contract.current_rate.default_water_amount).toLocaleString("vi-VN")}đ/người`} />
                     )}
                   </>
                 )}

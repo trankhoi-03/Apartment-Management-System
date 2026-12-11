@@ -353,20 +353,26 @@ export default function GenerateBillModal({ room, contract, onClose, onGenerated
       if (contract.internet_fee) setInternetFee(contract.internet_fee);
 
       if (!room?.is_water_meter) {
-        if (contract.current_rate?.default_water_amount !== undefined) {
-          setFixedWaterAmount(String(contract.current_rate.default_water_amount));
+        const numTenants = contract.num_tenants ?? 1;
+        const fillFixedWaterAmount = (pricePerPerson) => {
+          if (pricePerPerson != null) {
+            setFixedWaterAmount(String(Number(pricePerPerson) * numTenants));
+          }
+        };
+        const currentPrice = contract.current_rate?.default_water_amount;
+        if (currentPrice != null) {
+          fillFixedWaterAmount(currentPrice);
         } else if (room?.id) {
+          let active = true;
           api.get(`/utility-rates?room_id=${room.id}`)
             .then((res) => {
-              if (res.data && res.data.length > 0) {
+              if (active && res.data?.length) {
                 const sortedRates = res.data.sort((a, b) => new Date(b.effective_from) - new Date(a.effective_from));
-                const current = sortedRates[0];
-                if (current?.default_water_amount !== undefined) {
-                  setFixedWaterAmount(String(current.default_water_amount));
-                }
+                fillFixedWaterAmount(sortedRates[0].default_water_amount);
               }
             })
             .catch(() => {});
+          return () => { active = false; };
         }
       }
     }

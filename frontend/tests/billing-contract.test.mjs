@@ -32,3 +32,31 @@ test(base+'invoice scheduling prefers service month after financial move', () =>
   assert.match(gen, /const latestPeriod = latest.service_month \|\| latest.billing_month/);
   assert.match(gen, /getNextMonth\(latestPeriod\)/);
 });
+
+test(base+'generate prefills and submits the fixed water total for all tenants', () => {
+  for (const expression of [
+    'const numTenants = contract.num_tenants ?? 1;',
+    'setFixedWaterAmount(String(Number(pricePerPerson) * numTenants))',
+    'fillFixedWaterAmount(currentPrice)',
+    'fillFixedWaterAmount(sortedRates[0].default_water_amount)',
+    'value={fixedWaterAmount}',
+    'fixed_water_amount: !room?.is_water_meter && fixedWaterAmount !== "" ? Number(fixedWaterAmount) : null',
+  ]) assert.ok(gen.includes(expression), expression);
+});
+
+test(base+'bill card uses the period rate for fixed water and displays the saved total separately', () => {
+  assert.ok(page.includes('api.get("/utility-rates")'));
+  const start = page.indexOf("const serviceMonth = bill");
+  const end = page.indexOf("    );", start);
+  const lookup = page.slice(start, end + 6);
+  const findRate = new Function('bill', 'room', 'utilityRates', lookup + '\nreturn rate?.default_water_amount;');
+  const rates = [
+    { room_id: 1, effective_from: '2026-12-01', default_water_amount: 150000 },
+    { room_id: 2, effective_from: '2026-11-01', default_water_amount: 180000 },
+    { room_id: 1, effective_from: '2026-11-15', default_water_amount: 130000 },
+  ];
+  assert.equal(findRate({ billing_month: '2026-12', service_month: '2026-11' }, { id: 1 }, rates), 130000);
+  assert.equal(findRate({ billing_month: '2026-10' }, { id: 1 }, rates), undefined);
+  assert.ok(page.includes('hasWaterMeter ? bill.water_unit_price : bill.computed_fixed_water_price'));
+  assert.ok(page.includes('Number(bill.water_amount).toLocaleString("vi-VN")'));
+});

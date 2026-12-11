@@ -715,7 +715,7 @@ export default function ContractFormModal({ room, onClose, onSaved }) {
                   />
                 </Field>
               ) : (
-                <Field label="Tiền nước cố định (đ/tháng)" hint="Phòng không có đồng hồ">
+                <Field label="Tiền nước cố định (đ/người/tháng)" hint="Phòng không có đồng hồ">
                   <FormattedNumberInput
                     name="default_water_amount"
                     value={form.default_water_amount}

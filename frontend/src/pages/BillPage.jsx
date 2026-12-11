@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import api from "../api/axios";
 import EditBillModal from "../components/rooms/EditBillModal";
+import VietnameseMonthPicker from "../components/VietnameseMonthPicker";
 
 const STATUS_CONFIG = {
   pending: { label: "Chưa gửi",       color: "bg-orange-100 text-orange-700" },
@@ -51,84 +52,6 @@ function formatBillingMonth(monthStr) {
   return monthStr;
 }
 
-function VietnameseMonthPicker({ value, onChange, className }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef(null);
-
-  const currentYear = value ? parseInt(value.split('-')[0], 10) : new Date().getFullYear();
-  const currentMonth = value ? parseInt(value.split('-')[1], 10) : new Date().getMonth() + 1;
-  
-  const [viewYear, setViewYear] = useState(currentYear);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleMonthSelect = (month) => {
-    const monthStr = String(month).padStart(2, "0");
-    onChange(`${viewYear}-${monthStr}`);
-    setIsOpen(false); 
-  };
-
-  return (
-    <div className="relative inline-block w-full sm:w-auto text-left" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => {
-          setViewYear(currentYear); 
-          setIsOpen(!isOpen);
-        }}
-        className={`${className} flex items-center justify-between gap-3 min-w-[200px] hover:border-blue-400 transition-colors`}
-      >
-        <span>📅 Tháng {String(currentMonth).padStart(2, "0")} năm {currentYear}</span>
-        <svg className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-      </button>
-
-      {isOpen && (
-        <div className="absolute z-50 mt-2 w-[280px] p-4 bg-white border border-gray-200 rounded-2xl shadow-xl left-0 origin-top animate-fade-in">
-          
-          <div className="flex items-center justify-between mb-4 bg-gray-50 rounded-xl p-1 border border-gray-100">
-            <button type="button" onClick={() => setViewYear(viewYear - 1)} className="p-2 hover:bg-white hover:shadow-sm rounded-lg text-gray-600 transition">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-            </button>
-            <span className="font-bold text-gray-800 text-sm tracking-wide">NĂM {viewYear}</span>
-            <button type="button" onClick={() => setViewYear(viewYear + 1)} className="p-2 hover:bg-white hover:shadow-sm rounded-lg text-gray-600 transition">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {[...Array(12)].map((_, index) => {
-              const monthNum = index + 1;
-              const isSelected = currentYear === viewYear && currentMonth === monthNum;
-              return (
-                <button
-                  key={monthNum}
-                  type="button"
-                  onClick={() => handleMonthSelect(monthNum)}
-                  className={`py-2.5 text-sm font-semibold rounded-xl transition-all
-                    ${isSelected 
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-200 ring-2 ring-blue-600 ring-offset-1' 
-                      : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-700 border border-gray-100 hover:border-blue-200'
-                    }`}
-                >
-                  Tháng {monthNum}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }) {
   const cfg = STATUS_CONFIG[bill.status] ?? STATUS_CONFIG.pending;
   const [showDiscountReason, setShowDiscountReason] = useState(false);
@@ -136,6 +59,8 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
   const roomNumber = bill.computed_room?.room_number;
   const tenantName = bill.computed_tenant?.full_name;
   const houseName = bill.computed_house?.name;
+  const hasWaterMeter = bill.water_unit_price != null || bill.water_consumed > 0 || bill.computed_room?.is_water_meter;
+  const waterUnitPrice = hasWaterMeter ? bill.water_unit_price : bill.computed_fixed_water_price;
 
   let daysInfo = "";
   const contractRent = bill.computed_contract?.monthly_rent;
@@ -206,10 +131,12 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
         </div>
         <div className="flex items-center justify-between gap-2">
           <span>
-            Nước {bill.water_consumed > 0 ? `(${bill.water_consumed} m³)` : "(cố định)"}{" "}
-            <span className="text-xs text-gray-400">
-              {bill.water_unit_price != null ? Number(bill.water_unit_price).toLocaleString("vi-VN") + "đ/m³" : Number(bill.water_amount).toLocaleString("vi-VN") + "đ/tháng"}
-            </span>
+            Nước {hasWaterMeter ? `(${bill.water_consumed} m³)` : "(cố định)"}{" "}
+            {waterUnitPrice != null && (
+              <span className="text-xs text-gray-400">
+                {Number(waterUnitPrice).toLocaleString("vi-VN")}đ/{hasWaterMeter ? "m³" : "người"}
+              </span>
+            )}
           </span>
           <span className="shrink-0">{Number(bill.water_amount).toLocaleString("vi-VN")}đ</span>
         </div>
@@ -381,7 +308,8 @@ function BillCard({ bill, onMarkPaid, onSendEmail, sendingId, onEdit, userRole }
 export default function BillsPage() {
   const [bills, setBills]         = useState([]);
   const [houses, setHouses]       = useState([]); 
-  const [rooms, setRooms]         = useState([]); 
+  const [rooms, setRooms]         = useState([]);
+  const [utilityRates, setUtilityRates] = useState([]);
   const [contracts, setContracts] = useState([]); 
   const [tenants, setTenants]     = useState([]); 
   
@@ -399,18 +327,20 @@ export default function BillsPage() {
   const loadBills = useCallback(async () => {
     setLoading(true);
     try {
-      const [housesRes, billsRes, roomsRes, contractsRes, tenantsRes] = await Promise.all([
+      const [housesRes, billsRes, roomsRes, contractsRes, tenantsRes, utilityRatesRes] = await Promise.all([
         api.get("/houses").catch(() => ({ data: [] })),
         api.get("/bills").catch(() => ({ data: [] })),
         api.get("/rooms").catch(() => ({ data: [] })),
         api.get("/contracts").catch(() => ({ data: [] })),
-        api.get("/tenants").catch(() => ({ data: [] }))
+        api.get("/tenants").catch(() => ({ data: [] })),
+        api.get("/utility-rates").catch(() => ({ data: [] }))
       ]);
       setHouses(housesRes.data);
       setBills(billsRes.data);
       setRooms(roomsRes.data);
       setContracts(contractsRes.data);
       setTenants(tenantsRes.data);
+      setUtilityRates(utilityRatesRes.data);
     } finally {
       setLoading(false);
     }
@@ -428,6 +358,10 @@ export default function BillsPage() {
     const room = rooms.find(r => r.id === contract?.room_id) || contract?.room;
     const tenant = tenants.find(t => t.id === contract?.tenant_id) || contract?.tenant;
     const house = houses.find(h => h.id === room?.house_id);
+    const serviceMonth = bill.service_month || bill.billing_month;
+    const rate = utilityRates.find(item =>
+      item.room_id === room?.id && item.effective_from.slice(0, 7) <= serviceMonth
+    );
 
     // Xác định xem đây có phải là hóa đơn cuối cùng của hợp đồng đã kết thúc hay không
     const isEnded = contract?.status === "ended" || contract?.status === "terminated";
@@ -440,6 +374,7 @@ export default function BillsPage() {
       computed_room: room,
       computed_tenant: tenant,
       computed_house: house,
+      computed_fixed_water_price: rate?.default_water_amount,
       isFinalBill
     };
   });
@@ -551,8 +486,7 @@ export default function BillsPage() {
             <select
               value={selectedHouse}
               onChange={(e) => setSelectedHouse(e.target.value)}
-              className="w-full sm:w-auto px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm font-medium text-gray-700"
-            >
+              >
               <option value="all">🏢 Tất cả nhà trọ</option>
               {houses.map((h) => (
                 <option key={h.id} value={h.id}>
