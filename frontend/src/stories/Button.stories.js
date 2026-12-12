@@ -25,7 +25,7 @@ const meta = preview.meta({
 export const Primary = meta.story({
   args: {
     primary: true,
-    label: 'Button',
+    label: "Auto Deployment Test",
   },
 });
 
