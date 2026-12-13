@@ -110,7 +110,7 @@ export default function TransactionPage() {
         id: `bill-${b.id}`, kind: 'bill', rawId: b.id,
         direction: 'income', date: b.due_date || `${b.billing_month}-01`,
         description: `Thu tiền phòng tháng ${monthVN(b.billing_month)}`,
-        subtitle: `Hóa đơn #${b.id} · ${house?.name || 'Nhà không xác định'}${tenant ? ` · ${tenant.full_name}` : ''}`,
+        subtitle: `Hóa đơn ${house?.name || 'Nhà không xác định'}${tenant ? ` · ${tenant.full_name}` : ''}`,
         location: room ? `Phòng ${room.room_number}` : `HĐ #${b.contract_id}`,
         roomId: room?.id ?? null,
         roomName: room?.room_number,

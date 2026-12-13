@@ -483,17 +483,20 @@ export default function BillsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
           <h1 className="text-2xl font-bold text-gray-800">Hoá đơn</h1>
           {houses.length > 0 && (
-            <select
-              value={selectedHouse}
-              onChange={(e) => setSelectedHouse(e.target.value)}
+            <div className="w-full sm:flex-1 min-w-0 sm:max-w-[450px]">
+              <select
+                value={selectedHouse}
+                onChange={(e) => setSelectedHouse(e.target.value)}
+                className="w-full block px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm font-medium text-gray-700 truncate"
               >
-              <option value="all">🏢 Tất cả nhà trọ</option>
-              {houses.map((h) => (
-                <option key={h.id} value={h.id}>
-                  🏠 {h.name} {h.address ? `- ${h.address}` : ""}
-                </option>
-              ))}
-            </select>
+                <option value="all">🏢 Tất cả nhà trọ</option>
+                {houses.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    🏠 {h.name} {h.address ? `- ${h.address}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
           <VietnameseMonthPicker 
             value={selectedMonth} 
