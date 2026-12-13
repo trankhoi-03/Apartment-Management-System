@@ -372,7 +372,7 @@ export default function TransactionPage() {
 
   return <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-10" >
     <header className="flex flex-wrap justify-between gap-4 items-start mb-7">
-      <div><p className="text-blue-600 font-semibold text-xs mb-1">Tài chính</p><h1 className="text-3xl font-bold text-slate-900">Giao dịch</h1><p className="text-slate-500 text-sm mt-2">Theo dõi và quản lý khoản thu, chi.</p></div>
+      <div><h1 className="text-3xl font-bold text-slate-900">Giao dịch</h1><p className="text-slate-500 text-sm mt-2">Theo dõi và quản lý khoản thu, chi.</p></div>
       <button onClick={() => setModal({})} className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-white bg-blue-600 hover:bg-blue-700 font-semibold"><Plus size={18}/> Thêm giao dịch</button>
     </header>
     {error && <p className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg mb-5" role="alert">{error}</p>}
