@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import { sortHousesByName } from "../utils/sortHousesByName";
 import StaffFormModal from "../components/staffs/StaffFormModal"; 
 
 function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
@@ -180,7 +181,7 @@ export default function StaffPage() {
               className="w-full sm:w-auto px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm font-medium text-gray-700"
             >
               <option value="all">🏢 Tất cả nhà trọ</option>
-              {houses.map((h) => (
+              {sortHousesByName(houses).map((h) => (
                 <option key={h.id} value={h.id}>
                   🏠 {h.name} {h.address ? `- ${h.address}` : ""}
                 </option>

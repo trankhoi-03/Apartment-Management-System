@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import api from "../api/axios";
+import { sortHousesByName } from "../utils/sortHousesByName";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie } from 'recharts';
 
 const formatYAxis = (tickItem) => new Intl.NumberFormat('vi-VN', { notation: "compact", compactDisplay: "short" }).format(tickItem);
@@ -864,7 +865,7 @@ export default function FinancialPage() {
             <th className={`${tableHeaderStyle} text-right`}>Số tiền</th>
           </tr></thead>
           <tbody>{items.map(t => <tr key={t.id}>
-            <td className={tableRowStyle}>{t.transaction_date}</td>
+            <td className={tableRowStyle}>{t.transaction_date?.split('-').reverse().join('/')}</td>
             <td className={tableRowStyle}>{t.house_name} · {t.room_name}</td>
             <td className={tableRowStyle}>{t.item}</td>
             <td className={`${tableRowStyle} text-right font-bold`}>{formatVND(t.amount)} đ</td>
@@ -1427,7 +1428,7 @@ export default function FinancialPage() {
             {houses.length > 0 && (
               <select value={selectedHouse} onChange={(e) => { setSelectedHouse(e.target.value); setSelectedRoom("all"); }} className="w-full sm:w-auto px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm font-medium text-gray-700">
                 <option value="all">🏢 Tất cả nhà trọ</option>
-                {houses.map((h) => <option key={h.id} value={h.id}>🏠 {h.name} {h.address ? `- ${h.address}` : ""}</option>)}
+                {sortHousesByName(houses).map((h) => <option key={h.id} value={h.id}>🏠 {h.name} {h.address ? `- ${h.address}` : ""}</option>)}
               </select>
             )}
 
