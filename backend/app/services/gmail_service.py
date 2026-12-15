@@ -13,6 +13,8 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 
+from app.core.config import settings
+
 SCOPES = ['https://www.googleapis.com/auth/gmail.send']
 
 RENDER_CREDENTIALS = "/etc/secrets/credentials.json"
@@ -25,7 +27,7 @@ LOCAL_TOKEN = os.path.join(BASE_DIR, 'token.json')
 
 CREDENTIALS_PATH = RENDER_CREDENTIALS if os.path.exists(RENDER_CREDENTIALS) else LOCAL_CREDENTIALS
 
-if os.path.exists(RENDER_TOKEN):
+if settings.EMAIL_ENABLED and os.path.exists(RENDER_TOKEN):
     if not os.path.exists(WRITABLE_RENDER_TOKEN):
         os.makedirs(os.path.dirname(WRITABLE_RENDER_TOKEN), exist_ok=True)
         shutil.copyfile(RENDER_TOKEN, WRITABLE_RENDER_TOKEN)
@@ -35,6 +37,11 @@ else:
 
 def get_gmail_service():
     """Hàm xử lý xác thực và trả về Gmail API service"""
+    if not settings.EMAIL_ENABLED:
+        raise RuntimeError(
+            "Email sending is disabled in this environment."
+        )
+
     creds = None
     
     if os.path.exists(TOKEN_PATH):

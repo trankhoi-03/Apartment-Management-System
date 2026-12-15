@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.dependencies import require_owner, get_current_user, verify_house_access, verify_house_owner
+from app.core.config import settings
 from app.models.contract import Contract
 from app.models.utility_reading import UtilityReading
 from app.models.utility_rate import UtilityRate
@@ -572,6 +573,13 @@ def send_bill(bill_id: int, db: Session = Depends(get_db), current_user: User = 
             detail=f"Không tìm thấy bill có id={bill_id}",
         )
     _check_bill_access(db, bill, current_user)
+
+    if not settings.EMAIL_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Chức năng gửi email đã được tắt trong môi trường này.",
+        )
+    
     if bill.status not in ["pending", "sent", "paid"]:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

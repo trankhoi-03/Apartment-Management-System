@@ -15,6 +15,15 @@ class Settings(BaseSettings):
     GMAIL_APP_PASSWORD: str = ""
     GMAIL_SENDER_NAME: str = "Quản lý phòng trọ"
 
+
+    # CORS
+    CORS_ORIGINS: str = (
+        "http://localhost:5173,"
+        "https://apartment-management-system-mu.vercel.app"
+    )
+
+    EMAIL_ENABLED: bool = True
+
     class Config:
         env_file = ".env",
         extra="ignore"

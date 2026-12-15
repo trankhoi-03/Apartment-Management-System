@@ -1,5 +1,6 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
 
 from app.routers import auth, room_router, tenant_router, contract_router, utility_router, utilityrate_router, bill_router, house_router, incident_router, data_router, staff_router, report_router, tag_router, transaction_router
 from app.core.dependencies import get_current_user
@@ -12,8 +13,9 @@ app = FastAPI(
 )
 
 origins = [
-    "http://localhost:5173",
-    "https://apartment-management-system-mu.vercel.app",
+    origin.strip()
+    for origin in settings.CORS_ORIGINS.split(",")
+    if origin.strip()
 ]
 
 app.add_middleware(
