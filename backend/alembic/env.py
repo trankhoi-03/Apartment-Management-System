@@ -27,6 +27,24 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+MIGRATION_MANAGED_TABLES = {
+    "tenant_owner_backfill_audit_20261026",
+}
+
+
+def include_object(object_, name, type_, reflected, compare_to):
+    if (
+        type_ == "table"
+        and name in MIGRATION_MANAGED_TABLES
+        and reflected
+        and compare_to is None
+        and object_.schema in (None, "public")
+    ):
+        return False
+
+    return True
+
+
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
@@ -46,7 +64,12 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
+
         with context.begin_transaction():
             context.run_migrations()
 

@@ -26,7 +26,8 @@ def upgrade() -> None:
             """
             DO $$
             BEGIN
-                IF NOT EXISTS (SELECT 1 FROM users) THEN
+                IF EXISTS (SELECT 1 FROM tags)
+                   AND NOT EXISTS (SELECT 1 FROM users) THEN
                     RAISE EXCEPTION
                         'Cannot migrate tags: users table is empty';
                 END IF;
