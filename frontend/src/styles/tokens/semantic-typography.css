@@ -116,6 +116,9 @@
   --type-metric-sm-letter-spacing: var(--primitive-type-letter-spacing-tight);
   --type-metric-sm-variant: tabular-nums;
 
+  /* FC-002: action/control semibold weight; does not override input body weight. */
+  --type-control-weight: var(--primitive-type-font-weight-semibold);
+
   /* numeric */
   --type-numeric-family: var(--primitive-type-font-family-body);
   --type-numeric-size: var(--primitive-type-font-size-sm);

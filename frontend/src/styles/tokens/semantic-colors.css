@@ -13,6 +13,8 @@
   --color-text-secondary: var(--primitive-color-neutral-600);
   --color-text-placeholder: var(--primitive-color-neutral-600);
   --color-text-disabled: var(--primitive-color-neutral-400);
+  /* FC-001: form validation text and icon. */
+  --color-text-error: var(--primitive-color-danger-400);
   --color-text-inverse: var(--primitive-color-neutral-white);
   --color-text-on-accent: var(--primitive-color-neutral-white);
   --color-text-on-status-solid: var(--primitive-color-neutral-white);
@@ -52,4 +54,7 @@
   --color-info-solid: var(--primitive-color-info-400);
   --color-danger-solid-hover: var(--primitive-color-danger-500);
   --color-danger-solid-pressed: var(--primitive-color-danger-600);
+  /* FC-003: selective Badge background roles; independent of interaction/text roles. */
+  --color-badge-primary-light-bg: var(--primitive-color-brand-100);
+  --color-badge-neutral-strong-bg: var(--primitive-color-neutral-600);
 }

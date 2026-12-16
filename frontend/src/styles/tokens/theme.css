@@ -14,6 +14,7 @@
   --color-gk-text-secondary: var(--color-text-secondary);
   --color-gk-text-placeholder: var(--color-text-placeholder);
   --color-gk-text-disabled: var(--color-text-disabled);
+  --color-gk-text-error: var(--color-text-error);
   --color-gk-text-inverse: var(--color-text-inverse);
   --color-gk-text-on-accent: var(--color-text-on-accent);
   --color-gk-text-on-status-solid: var(--color-text-on-status-solid);
@@ -53,4 +54,6 @@
   --color-gk-info-solid: var(--color-info-solid);
   --color-gk-danger-solid-hover: var(--color-danger-solid-hover);
   --color-gk-danger-solid-pressed: var(--color-danger-solid-pressed);
+  --color-gk-badge-primary-light-bg: var(--color-badge-primary-light-bg);
+  --color-gk-badge-neutral-strong-bg: var(--color-badge-neutral-strong-bg);
 }
