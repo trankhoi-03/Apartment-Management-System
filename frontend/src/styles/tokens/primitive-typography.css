@@ -1,0 +1,28 @@
+/* GK Rentkit | Approved typography primitives. Merge into existing primitives.css; do not replace other foundations. Font loading is separate. */
+:root {
+  --primitive-type-font-family-heading: "Space Grotesk", sans-serif;
+  --primitive-type-font-family-body: "Plus Jakarta Sans", sans-serif;
+  --primitive-type-font-weight-regular: 400;
+  --primitive-type-font-weight-medium: 500;
+  --primitive-type-font-weight-semibold: 600;
+  --primitive-type-font-weight-bold: 700;
+  --primitive-type-font-weight-extrabold: 800;
+  --primitive-type-font-size-xs: 12px;
+  --primitive-type-line-height-xs: 18px;
+  --primitive-type-font-size-sm: 14px;
+  --primitive-type-line-height-sm: 20px;
+  --primitive-type-font-size-md: 16px;
+  --primitive-type-line-height-md: 24px;
+  --primitive-type-font-size-lg: 20px;
+  --primitive-type-line-height-lg: 30px;
+  --primitive-type-font-size-xl: 24px;
+  --primitive-type-line-height-xl: 32px;
+  --primitive-type-font-size-2xl: 30px;
+  --primitive-type-line-height-2xl: 38px;
+  --primitive-type-font-size-3xl: 36px;
+  --primitive-type-line-height-3xl: 44px;
+  --primitive-type-letter-spacing-tighter: -0.5px;
+  --primitive-type-letter-spacing-tight: -0.25px;
+  --primitive-type-letter-spacing-normal: 0px;
+  --primitive-type-letter-spacing-wide: 0.5px;
+}

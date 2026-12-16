@@ -1,0 +1,22 @@
+/* GK Rentkit | Approved Motion Foundation. Requires existing primitive scale. */
+:root {
+  --primitive-motion-duration-0: 0ms;
+  --primitive-motion-duration-100: 100ms;
+  --primitive-motion-duration-150: 150ms;
+  --primitive-motion-duration-200: 200ms;
+  --primitive-motion-duration-250: 250ms;
+  --primitive-motion-duration-350: 350ms;
+  --primitive-motion-duration-450: 450ms;
+  --primitive-motion-ease-linear: linear;
+  --primitive-motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --primitive-motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --primitive-motion-distance-4: var(--primitive-scale-1);
+  --primitive-motion-distance-8: var(--primitive-scale-2);
+  --primitive-motion-distance-12: var(--primitive-scale-3);
+  --primitive-motion-scale-96: 0.96;
+  --primitive-motion-scale-97: 0.97;
+  --primitive-motion-scale-98: 0.98;
+  --primitive-motion-scale-99: 0.99;
+  --primitive-motion-duration-800: 800ms;
+  --primitive-motion-duration-1600: 1600ms;
+}

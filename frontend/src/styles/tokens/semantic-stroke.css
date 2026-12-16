@@ -1,16 +1,35 @@
+/* GK Rentkit - Stroke & Focus Foundation
+ * Approved tokens. Requires existing primitives.css and semantic-colors.css.
+ * Preserve legacy names; all dimensional values resolve to px.
+ */
 :root {
-  /* Figma: Stroke/0 -> Scale/0 */
+  /* Legacy compatibility */
   --semantic-stroke-0: var(--primitive-scale-0);
-  /* Figma: Stroke/1 -> Scale/1 */
-  --semantic-stroke-1: var(--primitive-scale-1);
-  /* Figma: Stroke/0,125 -> Scale/0,125 */
   --semantic-stroke-0-125: var(--primitive-scale-0-125);
-  /* Figma: Stroke/0,25 -> Scale/0,25 */
   --semantic-stroke-0-25: var(--primitive-scale-0-25);
-  /* Figma: Stroke/0,375 -> Scale/0,375 */
   --semantic-stroke-0-375: var(--primitive-scale-0-375);
-  /* Figma: Stroke/0,5 -> Scale/0,5 */
   --semantic-stroke-0-5: var(--primitive-scale-0-5);
-  /* Figma: Stroke/0,75 -> Scale/0,75 */
   --semantic-stroke-0-75: var(--primitive-scale-0-75);
+  --semantic-stroke-1: var(--primitive-scale-1);
+
+  /* Stroke widths */
+  --stroke-width-none: var(--primitive-scale-0);
+  --stroke-width-hairline: var(--primitive-scale-0-125);
+  --stroke-width-default: var(--primitive-scale-0-25);
+  --stroke-width-medium: var(--primitive-scale-0-375);
+  --stroke-width-strong: var(--primitive-scale-0-5);
+  --stroke-width-heavy: var(--primitive-scale-0-75);
+  --stroke-width-extra-heavy: var(--primitive-scale-1);
+
+  /* Semantic roles */
+  --border-width-default: var(--stroke-width-default);
+  --separator-width: var(--stroke-width-default);
+  --focus-ring-width: var(--stroke-width-strong);
+  --focus-ring-offset: var(--primitive-scale-0-5);
 }
+
+/* Usage: outline: var(--focus-ring-width) solid var(--color-focus-ring);
+ * outline-offset: var(--focus-ring-offset);
+ * Apply on :focus-visible; preserve error and selected indicators.
+ * Verify contrast, clipping, keyboard navigation and forced colors.
+ */

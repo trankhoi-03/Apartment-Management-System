@@ -1,0 +1,46 @@
+/* GK Rentkit | Approved semantic motion tokens. Import after primitive-motion.css. */
+:root {
+  --motion-duration-instant: var(--primitive-motion-duration-0);
+  --motion-duration-interaction: var(--primitive-motion-duration-100);
+  --motion-duration-press: var(--primitive-motion-duration-150);
+  --motion-duration-state: var(--primitive-motion-duration-150);
+  --motion-duration-enter: var(--primitive-motion-duration-250);
+  --motion-duration-exit: var(--primitive-motion-duration-150);
+  --motion-duration-panel-enter: var(--primitive-motion-duration-350);
+  --motion-duration-panel-exit: var(--primitive-motion-duration-200);
+  --motion-duration-drawer-enter: var(--primitive-motion-duration-450);
+  --motion-duration-spinner: var(--primitive-motion-duration-800);
+  --motion-duration-skeleton: var(--primitive-motion-duration-1600);
+  --motion-ease-default: var(--primitive-motion-ease-out);
+  --motion-ease-continuous: var(--primitive-motion-ease-linear);
+  --motion-distance-small: var(--primitive-motion-distance-4);
+  --motion-distance-default: var(--primitive-motion-distance-8);
+  --motion-distance-large: var(--primitive-motion-distance-12);
+  --motion-scale-press: var(--primitive-motion-scale-96);
+  --motion-scale-popup-enter: var(--primitive-motion-scale-97);
+  --motion-scale-dialog-enter: var(--primitive-motion-scale-98);
+  --motion-scale-exit: var(--primitive-motion-scale-99);
+}
+
+/* Components must also stop continuous loading animation and suppress travel,
+   including percentage-based drawer movement, under reduced motion.
+   Keep static loading text and state feedback. Never use zero-duration infinite loops. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-interaction: 0ms;
+    --motion-duration-press: 0ms;
+    --motion-duration-state: 0ms;
+    --motion-duration-enter: 100ms;
+    --motion-duration-exit: 0ms;
+    --motion-duration-panel-enter: 100ms;
+    --motion-duration-panel-exit: 0ms;
+    --motion-duration-drawer-enter: 100ms;
+    --motion-distance-small: 0px;
+    --motion-distance-default: 0px;
+    --motion-distance-large: 0px;
+    --motion-scale-press: 1;
+    --motion-scale-popup-enter: 1;
+    --motion-scale-dialog-enter: 1;
+    --motion-scale-exit: 1;
+  }
+}

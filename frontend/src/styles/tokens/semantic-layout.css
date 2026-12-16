@@ -1,0 +1,28 @@
+/* GK Rentkit - approved Responsive Foundation. */
+/* Tokens only; component and App Shell behavior require implementation. */
+:root {
+  --layout-columns-mobile: 4;
+  --layout-columns-tablet: 8;
+  --layout-columns-desktop: 12;
+  --layout-margin-mobile: var(--primitive-scale-4);
+  --layout-margin-tablet: var(--primitive-scale-6);
+  --layout-margin-desktop: var(--primitive-scale-10);
+  --layout-gutter-mobile: var(--primitive-scale-3);
+  --layout-gutter-tablet: var(--primitive-scale-4);
+  --layout-gutter-desktop: var(--primitive-scale-5);
+  --layout-card-gap-mobile: var(--primitive-scale-3);
+  --layout-card-gap-tablet: var(--primitive-scale-4);
+  --layout-card-gap-desktop: var(--primitive-scale-5);
+  --layout-section-gap-mobile: var(--primitive-scale-6);
+  --layout-section-gap-tablet: var(--primitive-scale-6);
+  --layout-section-gap-desktop: var(--primitive-scale-8);
+  --layout-sidebar-expanded: 240px;
+  --layout-sidebar-collapsed: var(--primitive-scale-16);
+  --layout-mobile-header-height: 56px;
+  --layout-drawer-max-width: var(--primitive-scale-80);
+  --layout-container-form: var(--primitive-scale-192);
+  --layout-container-reading: var(--primitive-scale-160);
+}
+
+/* Fluid container: no max-width. Drawer must also fit the viewport. */
+/* Use media queries for page layout and container queries for components. */

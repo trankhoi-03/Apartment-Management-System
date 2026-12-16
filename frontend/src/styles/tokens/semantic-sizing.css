@@ -1,0 +1,43 @@
+/* GK Rentkit | Approved foundation export
+Requires primitive scale, primitive typography and semantic radius.
+Use nominal height as min-block-size for text controls; allow growth.
+Input/Select override generic size typography: desktop 14px / 20px, mobile 16px / 24px. Generic font-size tokens apply to Button and suitable controls.
+No 48px control variant. Breakpoint implementation pending.
+ */
+:root {
+  --size-control-xs: var(--primitive-scale-8);
+  --size-control-xs-font-size: var(--primitive-type-font-size-xs);
+  --size-control-xs-line-height: var(--primitive-type-line-height-xs);
+  --size-control-xs-icon-size: var(--primitive-scale-4);
+  --size-control-xs-icon-gap: var(--primitive-scale-2);
+  --size-control-xs-button-padding-inline: var(--primitive-scale-3);
+  --size-control-xs-input-padding-inline: var(--primitive-scale-3);
+  --size-control-xs-radius: var(--radius-control-compact);
+  --size-control-sm: var(--primitive-scale-9);
+  --size-control-sm-font-size: var(--primitive-type-font-size-sm);
+  --size-control-sm-line-height: var(--primitive-type-line-height-sm);
+  --size-control-sm-icon-size: var(--primitive-scale-4);
+  --size-control-sm-icon-gap: var(--primitive-scale-2);
+  --size-control-sm-button-padding-inline: var(--primitive-scale-3);
+  --size-control-sm-input-padding-inline: var(--primitive-scale-3);
+  --size-control-sm-radius: var(--radius-control);
+  --size-control-md: var(--primitive-scale-10);
+  --size-control-md-font-size: var(--primitive-type-font-size-sm);
+  --size-control-md-line-height: var(--primitive-type-line-height-sm);
+  --size-control-md-icon-size: var(--primitive-scale-5);
+  --size-control-md-icon-gap: var(--primitive-scale-2);
+  --size-control-md-button-padding-inline: var(--primitive-scale-4);
+  --size-control-md-input-padding-inline: var(--primitive-scale-3);
+  --size-control-md-radius: var(--radius-control);
+  --size-control-lg: var(--primitive-scale-11);
+  --size-control-lg-font-size: var(--primitive-type-font-size-md);
+  --size-control-lg-line-height: var(--primitive-type-line-height-md);
+  --size-control-lg-icon-size: var(--primitive-scale-5);
+  --size-control-lg-icon-gap: var(--primitive-scale-2);
+  --size-control-lg-button-padding-inline: var(--primitive-scale-4);
+  --size-control-lg-input-padding-inline: var(--primitive-scale-4);
+  --size-control-lg-radius: var(--radius-control);
+  --size-control-default-desktop: var(--size-control-md);
+  --size-control-default-mobile: var(--size-control-lg);
+  --size-control-touch-target: var(--size-control-lg);
+}

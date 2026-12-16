@@ -1,0 +1,126 @@
+/* GK Rentkit | Approved semantic typography. Load after primitive typography.
+ * Button: label-md with semibold weight. Input/Select: body-md desktop, body-lg mobile.
+ * Mobile breakpoint is pending; no media query is defined here.
+ * Numeric table cells: numeric role, right aligned; metrics use metric roles.
+ * Verify actual font support for tabular numerals and Vietnamese glyphs.
+ * Section titles use body-family heading-3/4 where appropriate; heading-2 uses Space Grotesk.
+ * HTML heading level follows document structure, not visual role.
+ */
+:root {
+
+  /* display */
+  --type-display-family: var(--primitive-type-font-family-heading);
+  --type-display-size: var(--primitive-type-font-size-3xl);
+  --type-display-line-height: var(--primitive-type-line-height-3xl);
+  --type-display-weight: var(--primitive-type-font-weight-semibold);
+  --type-display-letter-spacing: var(--primitive-type-letter-spacing-tighter);
+
+  /* heading-1 */
+  --type-heading-1-family: var(--primitive-type-font-family-heading);
+  --type-heading-1-size: var(--primitive-type-font-size-2xl);
+  --type-heading-1-line-height: var(--primitive-type-line-height-2xl);
+  --type-heading-1-weight: var(--primitive-type-font-weight-semibold);
+  --type-heading-1-letter-spacing: var(--primitive-type-letter-spacing-tighter);
+
+  /* heading-2 */
+  --type-heading-2-family: var(--primitive-type-font-family-heading);
+  --type-heading-2-size: var(--primitive-type-font-size-xl);
+  --type-heading-2-line-height: var(--primitive-type-line-height-xl);
+  --type-heading-2-weight: var(--primitive-type-font-weight-semibold);
+  --type-heading-2-letter-spacing: var(--primitive-type-letter-spacing-tight);
+
+  /* heading-3 */
+  --type-heading-3-family: var(--primitive-type-font-family-body);
+  --type-heading-3-size: var(--primitive-type-font-size-lg);
+  --type-heading-3-line-height: var(--primitive-type-line-height-lg);
+  --type-heading-3-weight: var(--primitive-type-font-weight-semibold);
+  --type-heading-3-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* heading-4 */
+  --type-heading-4-family: var(--primitive-type-font-family-body);
+  --type-heading-4-size: var(--primitive-type-font-size-md);
+  --type-heading-4-line-height: var(--primitive-type-line-height-md);
+  --type-heading-4-weight: var(--primitive-type-font-weight-semibold);
+  --type-heading-4-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* body-lg */
+  --type-body-lg-family: var(--primitive-type-font-family-body);
+  --type-body-lg-size: var(--primitive-type-font-size-md);
+  --type-body-lg-line-height: var(--primitive-type-line-height-md);
+  --type-body-lg-weight: var(--primitive-type-font-weight-regular);
+  --type-body-lg-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* body-md */
+  --type-body-md-family: var(--primitive-type-font-family-body);
+  --type-body-md-size: var(--primitive-type-font-size-sm);
+  --type-body-md-line-height: var(--primitive-type-line-height-sm);
+  --type-body-md-weight: var(--primitive-type-font-weight-regular);
+  --type-body-md-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* body-sm */
+  --type-body-sm-family: var(--primitive-type-font-family-body);
+  --type-body-sm-size: var(--primitive-type-font-size-xs);
+  --type-body-sm-line-height: var(--primitive-type-line-height-xs);
+  --type-body-sm-weight: var(--primitive-type-font-weight-regular);
+  --type-body-sm-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* label-lg */
+  --type-label-lg-family: var(--primitive-type-font-family-body);
+  --type-label-lg-size: var(--primitive-type-font-size-md);
+  --type-label-lg-line-height: var(--primitive-type-line-height-md);
+  --type-label-lg-weight: var(--primitive-type-font-weight-medium);
+  --type-label-lg-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* label-md */
+  --type-label-md-family: var(--primitive-type-font-family-body);
+  --type-label-md-size: var(--primitive-type-font-size-sm);
+  --type-label-md-line-height: var(--primitive-type-line-height-sm);
+  --type-label-md-weight: var(--primitive-type-font-weight-medium);
+  --type-label-md-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* label-sm */
+  --type-label-sm-family: var(--primitive-type-font-family-body);
+  --type-label-sm-size: var(--primitive-type-font-size-xs);
+  --type-label-sm-line-height: var(--primitive-type-line-height-xs);
+  --type-label-sm-weight: var(--primitive-type-font-weight-medium);
+  --type-label-sm-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* caption */
+  --type-caption-family: var(--primitive-type-font-family-body);
+  --type-caption-size: var(--primitive-type-font-size-xs);
+  --type-caption-line-height: var(--primitive-type-line-height-xs);
+  --type-caption-weight: var(--primitive-type-font-weight-regular);
+  --type-caption-letter-spacing: var(--primitive-type-letter-spacing-normal);
+
+  /* metric-lg */
+  --type-metric-lg-family: var(--primitive-type-font-family-heading);
+  --type-metric-lg-size: var(--primitive-type-font-size-3xl);
+  --type-metric-lg-line-height: var(--primitive-type-line-height-3xl);
+  --type-metric-lg-weight: var(--primitive-type-font-weight-semibold);
+  --type-metric-lg-letter-spacing: var(--primitive-type-letter-spacing-tighter);
+  --type-metric-lg-variant: tabular-nums;
+
+  /* metric-md */
+  --type-metric-md-family: var(--primitive-type-font-family-heading);
+  --type-metric-md-size: var(--primitive-type-font-size-2xl);
+  --type-metric-md-line-height: var(--primitive-type-line-height-2xl);
+  --type-metric-md-weight: var(--primitive-type-font-weight-semibold);
+  --type-metric-md-letter-spacing: var(--primitive-type-letter-spacing-tighter);
+  --type-metric-md-variant: tabular-nums;
+
+  /* metric-sm */
+  --type-metric-sm-family: var(--primitive-type-font-family-heading);
+  --type-metric-sm-size: var(--primitive-type-font-size-xl);
+  --type-metric-sm-line-height: var(--primitive-type-line-height-xl);
+  --type-metric-sm-weight: var(--primitive-type-font-weight-semibold);
+  --type-metric-sm-letter-spacing: var(--primitive-type-letter-spacing-tight);
+  --type-metric-sm-variant: tabular-nums;
+
+  /* numeric */
+  --type-numeric-family: var(--primitive-type-font-family-body);
+  --type-numeric-size: var(--primitive-type-font-size-sm);
+  --type-numeric-line-height: var(--primitive-type-line-height-sm);
+  --type-numeric-weight: var(--primitive-type-font-weight-medium);
+  --type-numeric-letter-spacing: var(--primitive-type-letter-spacing-normal);
+  --type-numeric-variant: tabular-nums;
+}

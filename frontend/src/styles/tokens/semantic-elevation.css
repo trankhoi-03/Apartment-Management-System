@@ -1,0 +1,34 @@
+/* GK Rentkit - Elevation, Shadow & Layering Foundation
+ * Approved design tokens. Requires primitives.css and legacy alpha tokens.
+ * Flat-first: use shadows for elevation, not essential control boundaries.
+ * Preserve all 24 existing alpha tokens in the legacy color layer.
+ */
+:root {
+  --shadow-none: none;
+  --shadow-raised:
+    0px 2px 4px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 7%, transparent),
+    0px 4px 8px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 4%, transparent);
+  --shadow-floating:
+    0px 4px 8px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 8%, transparent),
+    0px 8px 16px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 6%, transparent);
+  --shadow-overlay:
+    0px 8px 16px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 10%, transparent),
+    0px 16px 32px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 8%, transparent);
+
+  /* Modal scrim only; no default backdrop blur. */
+  --color-overlay-scrim: var(--semantic-alpha-black-40);
+
+  /* Global layer order; nested overlays require local stacking management. */
+  --z-index-base: 0;
+  --z-index-sticky: 100;
+  --z-index-dropdown: 200;
+  --z-index-popover: 300;
+  --z-index-scrim: 400;
+  --z-index-modal: 500;
+  --z-index-toast: 600;
+  --z-index-tooltip: 700;
+}
+/* Integration: retain essential borders in forced-colors mode.
+ * Modal components must manage focus, inert background and focus restoration.
+ * Review portals, stacking contexts and browser top layer before production.
+ */

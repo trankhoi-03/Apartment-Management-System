@@ -1,0 +1,21 @@
+/* GK Rentkit - Approved Iconography Foundation.
+ * Regular weight by default; use currentColor for inherited states.
+ * Reuse spacing, control sizing, radius and focus tokens.
+ */
+:root {
+  /* Size: 16 / 20 / 24px */
+  --icon-size-sm: var(--primitive-scale-4);
+  --icon-size-md: var(--primitive-scale-5);
+  --icon-size-lg: var(--primitive-scale-6);
+
+  /* Semantic color aliases */
+  --icon-color-primary: var(--color-text-primary);
+  --icon-color-secondary: var(--color-text-secondary);
+  --icon-color-accent: var(--color-accent-text);
+  --icon-color-inverse: var(--color-text-inverse);
+  --icon-color-disabled: var(--color-text-disabled);
+  --icon-color-success: var(--color-success-text);
+  --icon-color-warning: var(--color-warning-text);
+  --icon-color-danger: var(--color-danger-text);
+  --icon-color-info: var(--color-info-text);
+}
