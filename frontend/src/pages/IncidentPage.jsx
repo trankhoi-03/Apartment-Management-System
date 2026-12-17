@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { sortHousesByName } from "../utils/sortHousesByName";
 import VietnameseMonthPicker from "../components/VietnameseMonthPicker";
+import IncidentReportFormModal from "../components/incidents/IncidentReportFormModal";
 
 const STATUS_CONFIG = {
   received:   { label: "Đã tiếp nhận", color: "bg-orange-100 text-orange-700" },
@@ -55,6 +56,18 @@ const getMonthStr = (dateString) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+function enrichIncident(incident, rooms, houses) {
+  const room = rooms.find((item) => item.id === incident.room_id);
+  const createdMonth = getMonthStr(incident.created_at);
+  return {
+    ...incident,
+    computed_room: room,
+    computed_house: houses.find((house) => house.id === room?.house_id),
+    created_month: createdMonth,
+    effective_month: incident.expense_month || createdMonth,
+  };
+}
+
 export default function IncidentsPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -66,6 +79,8 @@ export default function IncidentsPage() {
   const [rooms, setRooms] = useState([]);
   const [houses, setHouses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [locationsError, setLocationsError] = useState(false);
+  const [showReportForm, setShowReportForm] = useState(false);
 
   const [selectedHouse, setSelectedHouse] = useState("all");
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr()); // Mặc định là tháng hiện tại
@@ -137,12 +152,13 @@ export default function IncidentsPage() {
     setLoading(true);
     try {
       const [housesRes, roomsRes, incidentsRes] = await Promise.all([
-        api.get("/houses").catch(() => ({ data: [] })),
-        api.get("/rooms").catch(() => ({ data: [] })),
+        api.get("/houses").catch(() => null),
+        api.get("/rooms").catch(() => null),
         api.get("/incidents").catch(() => ({ data: [] }))
       ]);
-      setHouses(housesRes.data);
-      setRooms(roomsRes.data);
+      setLocationsError(!housesRes || !roomsRes);
+      setHouses(housesRes?.data ?? []);
+      setRooms(roomsRes?.data ?? []);
       setIncidents(incidentsRes.data);
     } finally {
       setLoading(false);
@@ -154,6 +170,13 @@ export default function IncidentsPage() {
       loadData();
     });
   }, [loadData]);
+
+  const showIncidentInFilters = useCallback((incident) => {
+    const room = rooms.find((item) => item.id === incident.room_id);
+    setSelectedHouse(room?.house_id != null ? String(room.house_id) : "all");
+    setSelectedMonth(getMonthStr(incident.created_at) || "all");
+    setSelectedTags([]);
+  }, [rooms]);
 
   // Khi dữ liệu đã tải xong: đưa bộ lọc về trạng thái hiển thị được sự cố cần tìm
   useEffect(() => {
@@ -167,15 +190,9 @@ export default function IncidentsPage() {
     const target = incidents.find((i) => i.id === incidentId);
     if (!target) return; // sự cố đã bị xoá hoặc không tồn tại
 
-    const room = rooms.find((r) => r.id === target.room_id);
-    // Danh sách lọc theo tháng tiếp nhận nên phải nhảy tới đúng tháng đó
-    const month = getMonthStr(target.created_at) || "all";
-
-    setSelectedHouse(room?.house_id != null ? String(room.house_id) : "all");
-    setSelectedMonth(month);
-    setSelectedTags([]);
+    showIncidentInFilters(target);
     setHighlightIncidentId(incidentId);
-  }, [loading, incidents, rooms, navigate, location.pathname]);
+  }, [loading, incidents, navigate, location.pathname, showIncidentInFilters]);
 
   // Cuộn tới card được highlight, rồi tắt highlight sau 3s
   useEffect(() => {
@@ -229,24 +246,7 @@ export default function IncidentsPage() {
     }
   }
 
-  const enrichedIncidents = incidents.map(incident => {
-    const room = rooms.find(r => r.id === incident.room_id);
-    const house = houses.find(h => h.id === room?.house_id);
-    
-    // Tháng tiếp nhận sự cố: dùng để lọc danh sách hiển thị
-    const createdMonth = getMonthStr(incident.created_at);
-
-    // Tháng hạch toán chi phí (nếu chưa có expense_month thì lấy theo tháng tiếp nhận): dùng để tính tổng chi phí
-    const effectiveMonth = incident.expense_month || createdMonth;
-    
-    return { 
-      ...incident, 
-      computed_room: room, 
-      computed_house: house,
-      created_month: createdMonth,
-      effective_month: effectiveMonth
-    };
-  });
+  const enrichedIncidents = incidents.map((incident) => enrichIncident(incident, rooms, houses));
 
   const uniqueHandlers = Array.from(
     new Set(
@@ -294,6 +294,15 @@ export default function IncidentsPage() {
     return isStatusMatch && isHandlerMatch;
   };
 
+  function handleIncidentReported(incident) {
+    setShowReportForm(false);
+    setIncidents((previous) => [incident, ...previous]);
+    if (!matchesFilters(enrichIncident(incident, rooms, houses), "created_month")) {
+      showIncidentInFilters(incident);
+    }
+    setHighlightIncidentId(incident.id);
+  }
+
   // Danh sách: sự cố hiển thị theo THÁNG TIẾP NHẬN
   const filteredIncidents = enrichedIncidents.filter((i) => matchesFilters(i, "created_month"));
   // Tổng chi phí: tính theo THÁNG HẠCH TOÁN (cùng bộ lọc nhà trọ / bên xử lý)
@@ -340,6 +349,13 @@ export default function IncidentsPage() {
             allowAll={true}
             allLabel="📅 Tất cả các tháng"
           />
+          <button
+            type="button"
+            onClick={() => setShowReportForm(true)}
+            className="self-start sm:self-auto shrink-0 whitespace-nowrap px-3 py-2 bg-red-50 text-red-600 border border-red-100 rounded-xl text-sm font-medium hover:bg-red-100 transition flex justify-center items-center gap-2"
+          >
+            ⚠️ Báo cáo sự cố
+          </button>
         </div>
       </div>
 
@@ -622,6 +638,17 @@ export default function IncidentsPage() {
             );
           })}
         </div>
+      )}
+
+      {showReportForm && (
+        <IncidentReportFormModal
+          houses={houses}
+          rooms={rooms}
+          initialHouseId={selectedHouse}
+          locationsError={locationsError}
+          onClose={() => setShowReportForm(false)}
+          onReported={handleIncidentReported}
+        />
       )}
 
       {/* POPUP HOÀN THÀNH SỰ CỐ - CÓ CHỌN THÁNG BẰNG VIETNAMESE MONTH PICKER */}
