@@ -161,7 +161,7 @@ export function Navigation({
   </aside>;
 }
 
-/** Mobile header and native modal drawer. The parent supplies the current page
+/** Mobile bottom bar and native modal drawer. The parent supplies the current page
  * and content; the browser handles focus containment and inert background. */
 export function MobileNavigation({ children, ...props }) {
   const dialog = useRef(null);
@@ -169,6 +169,8 @@ export function MobileNavigation({ children, ...props }) {
   const [open, setOpen] = useState(false);
   const [closeSignal, setCloseSignal] = useState(0);
   const dialogId = useId();
+  const accountTooltip = useCollapsedTooltip(false);
+  const currentLabel = props.items.find(item => item.id === props.activeId)?.label ?? props.brand ?? 'GK Rentkit';
   const show = () => {
     dialog.current?.showModal();
     setOpen(true);
@@ -181,15 +183,16 @@ export function MobileNavigation({ children, ...props }) {
     trigger.current?.focus();
   };
   return <div className="gk-navigation-mobile" lang="vi" data-appearance={props.appearance ?? 'white'}>
-    <header className="gk-navigation-mobile__header">
-      <HouseIcon weight="regular" size={24} aria-hidden="true" />
-      <strong>{props.brand ?? 'GK Rentkit'}</strong>
-      <button ref={trigger} className="gk-navigation__toggle" type="button" aria-label="Mở menu"
+    <div className="gk-navigation-mobile__content">{children}</div>
+    <footer className="gk-navigation-mobile__footer">
+      <button ref={trigger} className="gk-navigation-mobile__menu-trigger" type="button" aria-label="Mở menu"
         aria-haspopup="dialog" aria-expanded={open} aria-controls={dialogId} onClick={show}>
         <ListIcon weight="regular" size={20} aria-hidden="true" />
+        <span title={currentLabel}>{currentLabel}</span>
       </button>
-    </header>
-    {children}
+      {props.account && <Account collapsed account={props.account} onSettings={props.onSettings}
+        onSignOut={props.onSignOut} tooltip={accountTooltip} />}
+    </footer>
     <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer" aria-label="Menu điều hướng"
       onClick={(event) => { if (event.target === dialog.current) close(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
