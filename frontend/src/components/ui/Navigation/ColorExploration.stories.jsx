@@ -34,7 +34,7 @@ function Exploration() {
             <div style={{marginInline:20,borderTop:'1px solid currentColor',opacity:.2,marginBottom:24}}/>
             <div role="group" aria-label={name+' — chọn trang'}>
               {items.map(([label,Icon],i)=><button key={label} type="button" aria-pressed={active===i} onClick={()=>setActive(i)} style={{width:'100%',display:'flex',alignItems:'center',gap:8,minHeight:44,padding:'12px 20px',position:'relative',textAlign:'left',fontFamily:'inherit',fontSize:14,lineHeight:1.5,fontWeight:active===i?600:500,color:palette(active===i?selected:fg),background:active===i?activeBg:'transparent',border:0,cursor:'pointer'}}>
-                <Icon size={20} weight={active===i?'fill':'regular'} aria-hidden="true" style={{flexShrink:0}}/><span style={{overflowWrap:'anywhere'}}>{label}</span>
+                <Icon size={20} weight={active===i?'bold':'regular'} aria-hidden="true" style={{flexShrink:0}}/><span style={{overflowWrap:'anywhere'}}>{label}</span>
                 {active===i&&<span aria-hidden="true" style={{position:'absolute',right:0,top:'50%',transform:'translateY(-50%)',width:3,height:24,borderRadius:2,background:'currentColor'}}/>}
               </button>)}
             </div>
