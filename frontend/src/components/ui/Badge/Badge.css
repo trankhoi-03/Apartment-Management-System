@@ -1,0 +1,78 @@
+.gk-badge {
+  --badge-subtle: var(--color-bg-subtle);
+  --badge-text: var(--color-text-secondary);
+  --badge-solid: var(--color-text-secondary);
+  --badge-block: var(--semantic-spacing-0-5);
+
+  display: inline-flex;
+  box-sizing: border-box;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  gap: var(--semantic-spacing-1);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: calc(var(--type-label-sm-line-height) + 2 * (var(--badge-block) + var(--border-width-default)));
+  padding-block: var(--badge-block);
+  padding-inline: var(--semantic-spacing-2);
+  border: var(--border-width-default) solid transparent;
+  border-radius: var(--radius-full);
+  background-color: var(--badge-subtle);
+  color: var(--badge-text);
+  font: var(--type-label-sm-weight) var(--type-label-sm-size)/1.5 var(--type-label-sm-family);
+  letter-spacing: var(--type-label-sm-letter-spacing);
+  white-space: normal;
+}
+.gk-badge__label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+.gk-badge__icon {
+  display: flex;
+  flex: none;
+}
+.gk-badge__icon svg {
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+  fill: currentColor;
+}
+.gk-badge[data-variant="primary"] {
+  --badge-subtle: var(--color-badge-primary-light-bg);
+  --badge-text: var(--color-accent-text);
+  --badge-solid: var(--color-accent-solid);
+}
+.gk-badge[data-variant="error"] {
+  --badge-subtle: var(--color-danger-subtle);
+  --badge-text: var(--color-danger-text);
+  --badge-solid: var(--color-danger-solid);
+}
+.gk-badge[data-variant="info"] {
+  --badge-subtle: var(--color-info-subtle);
+  --badge-text: var(--color-info-text);
+  --badge-solid: var(--color-info-solid);
+}
+.gk-badge[data-variant="success"] {
+  --badge-subtle: var(--color-success-subtle);
+  --badge-text: var(--color-success-text);
+  --badge-solid: var(--color-success-solid);
+}
+.gk-badge[data-variant="warning"] {
+  --badge-subtle: var(--color-warning-subtle);
+  --badge-text: var(--color-warning-text);
+  --badge-solid: var(--color-warning-solid);
+}
+.gk-badge[data-appearance="strong"] {
+  background-color: var(--badge-solid);
+  color: var(--color-text-on-status-solid);
+}
+.gk-badge[data-variant="neutral"][data-appearance="strong"] {
+  background-color: var(--color-badge-neutral-strong-bg);
+}
+.gk-badge[data-appearance="outline"] {
+  background-color: transparent;
+  color: var(--badge-solid);
+  border-color: currentColor;
+}

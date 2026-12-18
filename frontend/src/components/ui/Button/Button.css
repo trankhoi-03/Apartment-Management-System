@@ -1,0 +1,154 @@
+.gk-button {
+  --btn-height: var(--size-control-md);
+  --btn-size: var(--size-control-md-font-size);
+  --btn-line: var(--size-control-md-line-height);
+  --btn-icon: var(--size-control-md-icon-size);
+  --btn-inset: var(--size-control-md-button-padding-inline);
+  --btn-bg: var(--color-accent-solid);
+  --btn-fg: var(--color-text-on-accent);
+  --btn-hover: var(--color-accent-solid-hover);
+  --btn-down: var(--color-accent-solid-pressed);
+  --btn-change: var(--motion-duration-interaction) var(--motion-ease-default);
+
+  --btn-ratio: calc(20 / 14);
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  vertical-align: middle;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--btn-height);
+  padding-inline: var(--btn-inset);
+  padding-block: calc((var(--btn-height) - var(--btn-line)) / 2 - var(--border-width-default));
+  border: var(--border-width-default) solid var(--btn-border, var(--btn-bg));
+  border-radius: var(--radius-control);
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+  font: var(--type-control-weight) var(--btn-size)/var(--btn-ratio) var(--type-label-md-family);
+  letter-spacing: var(--type-label-md-letter-spacing);
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color var(--btn-change), border-color var(--btn-change),
+    transform var(--motion-duration-press) var(--motion-ease-default);
+}
+.gk-button[hidden] { display: none; }
+.gk-button[data-fluid] { inline-size: 100%; }
+.gk-button[data-square] {
+  inline-size: var(--btn-height);
+  min-inline-size: var(--btn-height);
+  padding: 0;
+}
+.gk-button__content {
+  grid-area: 1 / 1;
+}
+.gk-button__content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-icon-gap);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.gk-button__label { min-inline-size: 0; overflow-wrap: anywhere; }
+.gk-button__content > [aria-hidden] { display: flex; flex: none; }
+.gk-button svg {
+  inline-size: var(--btn-icon);
+  block-size: var(--btn-icon);
+  fill: currentColor;
+}
+.gk-button[data-size="xs"] {
+  --btn-height: var(--size-control-xs);
+  --btn-size: var(--size-control-xs-font-size);
+  --btn-line: var(--size-control-xs-line-height);
+  --btn-icon: var(--size-control-xs-icon-size);
+  --btn-inset: var(--size-control-xs-button-padding-inline);
+}
+.gk-button[data-size="sm"] {
+  --btn-height: var(--size-control-sm);
+  --btn-size: var(--size-control-sm-font-size);
+  --btn-line: var(--size-control-sm-line-height);
+  --btn-icon: var(--size-control-sm-icon-size);
+  --btn-inset: var(--size-control-sm-button-padding-inline);
+}
+.gk-button[data-size="lg"] {
+  --btn-height: var(--size-control-lg);
+  --btn-size: var(--size-control-lg-font-size);
+  --btn-line: var(--size-control-lg-line-height);
+  --btn-icon: var(--size-control-lg-icon-size);
+  --btn-inset: var(--size-control-lg-button-padding-inline);
+}
+.gk-button[data-variant="danger"] {
+  --btn-bg: var(--color-danger-solid);
+  --btn-fg: var(--color-text-on-status-solid);
+  --btn-hover: var(--color-danger-solid-hover);
+  --btn-down: var(--color-danger-solid-pressed);
+}
+.gk-button[data-variant^="outline-"] { --btn-bg: var(--color-bg-surface); }
+.gk-button[data-variant="outline-brand"] {
+  --btn-fg: var(--color-accent-text);
+  --btn-border: var(--color-accent-border);
+  --btn-hover: var(--color-accent-subtle-hover);
+  --btn-down: var(--color-accent-subtle-pressed);
+}
+.gk-button[data-variant="outline-neutral"] {
+  --btn-fg: var(--color-text-primary);
+  --btn-border: var(--color-border-control);
+  --btn-hover: var(--color-bg-surface-hover);
+  --btn-down: var(--color-bg-surface-pressed);
+}
+.gk-button[data-variant="outline-danger"] {
+  --btn-fg: var(--color-danger-text);
+  --btn-border: var(--color-danger-border);
+  --btn-hover: var(--color-danger-subtle);
+  --btn-down: var(--color-danger-subtle);
+  --btn-down-border: var(--color-danger-solid-pressed);
+}
+/* Fall back to the approved line/size ratios without CSS typed division. */
+.gk-button:is([data-size="xs"], [data-size="lg"]) { --btn-ratio: 1.5; }
+@supports (line-height: calc(1px / 1px)) {
+  .gk-button[data-size] { --btn-ratio: calc(var(--btn-line) / var(--btn-size)); }
+}
+@media (hover: hover) {
+  .gk-button:enabled:not([aria-disabled="true"]):hover {
+    --btn-bg: var(--btn-hover);
+    border-color: var(--btn-border, var(--btn-hover));
+  }
+  .gk-button[data-variant="outline-neutral"]:enabled:not([aria-disabled="true"]):hover {
+    border-color: var(--color-border-control-hover);
+  }
+}
+.gk-button:enabled:not([aria-disabled="true"]):active {
+  --btn-bg: var(--btn-down);
+  border-color: var(--btn-down-border, var(--btn-border, var(--btn-down)));
+  transform: scale(var(--motion-scale-press));
+}
+.gk-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.gk-button:disabled {
+  cursor: not-allowed;
+  transition: none;
+}
+.gk-button:disabled:not([aria-busy="true"]) {
+  color: var(--color-text-disabled);
+  background-color: var(--color-bg-disabled);
+  border-color: var(--color-border-control-disabled);
+}
+.gk-button[aria-busy="true"] { cursor: progress; }
+/* Split one icon slot across both sides so the idle label stays centered. */
+.gk-button[data-reserved] .gk-button__content {
+  box-sizing: border-box;
+  padding-inline: calc((var(--btn-icon) + var(--spacing-icon-gap)) / 2);
+}
+.gk-button__spinner {
+  animation: gk-button-spin var(--motion-duration-spinner) var(--motion-ease-continuous) infinite;
+}
+@keyframes gk-button-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .gk-button:enabled:not([aria-disabled="true"]):active { transform: none; }
+  .gk-button__spinner { animation: none; }
+}
