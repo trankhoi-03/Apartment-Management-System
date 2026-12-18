@@ -29,10 +29,10 @@ Navigation là điều hướng cấp chính của ứng dụng. Chọn mục t�
 | Viewport | Mặc định |
 | --- | --- |
 | ≥ 1280px | Expanded 240px |
-| 1024–1279px | Collapsed 64px; toggle bên ngoài, căn lề nội dung |
+| 1024–1279px | Collapsed 64px; toggle bên ngoài, cùng hàng heading |
 | Dưới 1024px | Header 56px + sidebar trái 240px |
 
-Desktop/tablet cho phép tự đổi trạng thái thu gọn. Dưới 1024px, Header phía trên chỉ hiển thị nút List, căn lề với nội dung; tên trang chỉ xuất hiện ở heading; sidebar mở bên trái với chiều rộng cố định 240px, tài khoản nằm trong sidebar. Nội dung cuộn riêng. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
+Desktop/tablet cho phép tự đổi trạng thái thu gọn. Khi tích hợp ResponsiveNavigation, vùng heading dùng padding-inline-start: var(--nav-heading-inset, 0px) để dành chỗ cho nút List khi Collapsed. Dưới 1024px, Header phía trên chỉ hiển thị nút List, căn lề với nội dung; tên trang chỉ xuất hiện ở heading; sidebar mở bên trái với chiều rộng cố định 240px, tài khoản nằm trong sidebar. Nội dung cuộn riêng. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
 
 ### API và accessibility
 
@@ -139,6 +139,7 @@ const responsivePreviewStyles = `
   }
   .gk-responsive-demo__header {
     margin-bottom: var(--preview-section-gap);
+    padding-inline-start: var(--nav-heading-inset, 0px);
   }
   .gk-responsive-demo__header h1 {
     font-family: var(--type-heading-1-family);

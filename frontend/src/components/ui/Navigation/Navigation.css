@@ -210,19 +210,20 @@
   .gk-navigation-shell {
     --nav-content-inset: var(--layout-margin-desktop);
     --nav-content-top: var(--layout-margin-tablet);
+    --nav-toggle-center-offset: 2px;
   }
 }
 .gk-navigation-shell { display: flex; min-height: 100dvh; min-width: 0; }
 .gk-navigation-shell__sidebar { flex: 0 0 240px; height: 100dvh; position: sticky; top: 0; }
-/* The collapsed rail stays 64px. The external toggle occupies a dedicated
-   content row, aligned to the same margin as the page heading and cards. */
+/* The collapsed rail stays 64px. The external toggle sits on the page
+   heading row; the heading reserves its 32px width plus a 12px gap. */
 .gk-navigation-shell__sidebar[data-collapsed="true"] { flex-basis: 64px; }
 .gk-navigation-shell__sidebar[data-collapsed="true"] > .gk-navigation { position: static; }
 .gk-navigation-shell__sidebar[data-collapsed="true"] .gk-navigation__toggle {
   left: auto; inset-inline-start: calc(100% + var(--nav-content-inset));
-  top: var(--nav-content-top);
+  top: calc(var(--nav-content-top) + var(--nav-toggle-center-offset, 0px));
 }
 .gk-navigation-shell__sidebar[data-collapsed="true"] + .gk-navigation-shell__content {
-  padding-block-start: 44px;
+  --nav-heading-inset: 44px;
 }
 .gk-navigation-shell__content { flex: 1; min-width: 0; }
