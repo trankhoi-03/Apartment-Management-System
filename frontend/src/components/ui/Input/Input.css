@@ -69,7 +69,8 @@
 .gk-input__control {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
   gap: var(--semantic-spacing-1) var(--spacing-icon-gap);
   min-block-size: var(--input-height);
   padding-inline: var(--input-pad);
@@ -85,10 +86,18 @@
   .gk-input__control { line-height: calc(var(--input-line) / var(--input-size)); }
 }
 .gk-input__control > span { flex: none; max-inline-size: 100%; }
+.gk-input__control > span:not([aria-hidden]) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 25%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .gk-input__control [aria-hidden] { display: flex; flex: none; color: var(--icon-color-secondary); }
 .gk-input__control svg { width: var(--input-icon); height: var(--input-icon); fill: currentColor; }
 .gk-input__value {
-  flex: 1 1 4ch;
+  flex: 1 1 0;
   min-inline-size: 0;
   align-self: stretch;
   padding: 0;
@@ -98,6 +107,7 @@
   color: var(--color-text-primary);
   font: inherit;
 }
+.gk-input__value:not(:focus):not([type="number"]) { text-overflow: ellipsis; }
 .gk-input__value::placeholder { color: var(--color-text-placeholder); opacity: 1; }
 .gk-input__action {
   display: grid;
