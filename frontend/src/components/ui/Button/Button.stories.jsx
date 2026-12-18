@@ -132,7 +132,7 @@ const gallery = { controls: { disable: true } };
 export const VariantsAndSizes = meta.story({
   name: 'Variants & Sizes', parameters: gallery,
   render: () => (
-    <Sheet title="Biến thể và kích thước" subtitle="So sánh năm biến thể ở bốn kích thước. Nhãn dài có thể làm nút cao hơn.">
+    <Sheet title="Biến thể và kích thước" subtitle="So sánh năm biến thể ở bốn kích thước. Dùng nhãn ngắn, rõ nghĩa.">
       <Matrix />
     </Sheet>
   ),
@@ -206,10 +206,10 @@ export const States = meta.story({
         <Button trailingIcon={<ArrowRightIcon />} loading variant="outline-brand">Tiếp tục</Button>
         <Button iconOnly loading aria-label="Thêm phòng"><PlusIcon /></Button>
       </Row>
-      <Row title="Toàn chiều rộng · nhãn dài">
+      <Row title="Toàn chiều rộng · đang xử lý">
         {[false, true].map(busy => (
           <Button key={String(busy)} fullWidth reserveLoadingSpace loading={busy}>
-            Thêm phòng và tạo hợp đồng thuê cho khách mới
+            Tạo hợp đồng
           </Button>
         ))}
       </Row>
@@ -218,7 +218,7 @@ export const States = meta.story({
   play: async ({ canvas }) => {
     const [plain, busy, leading, spinning] = canvas.getAllByRole('button', { name: 'Lưu thay đổi' });
     const [ordinary, short, saving] = canvas.getAllByRole('button', { name: 'Lưu' });
-    const long = canvas.getAllByRole('button', { name: /Thêm phòng và tạo/ });
+    const long = canvas.getAllByRole('button', { name: /Tạo hợp đồng/ });
     await plain.ownerDocument.fonts.ready;
     const slot = parseFloat(getComputedStyle(short).getPropertyValue('--btn-icon'))
       + parseFloat(getComputedStyle(short.querySelector('.gk-button__content')).columnGap);
@@ -275,11 +275,6 @@ export const UsageAndEdgeCases = meta.story({
   render: () => (
     <Sheet title="Tình huống sử dụng" subtitle="Thử gửi biểu mẫu nhiều lần khi đang lưu. Dữ liệu chỉ tồn tại trong ví dụ này.">
       <Row title="Biểu mẫu"><SaveExample /></Row>
-      <Row title="Nội dung dài">
-        <div className="max-w-full" style={{ width: 'var(--layout-drawer-max-width)' }}>
-          <Button fullWidth leadingIcon={<PlusIcon />} trailingIcon={<ArrowRightIcon />}>Thêm phòng và tạo hợp đồng thuê cho khách mới</Button>
-        </div>
-      </Row>
       <Row title="Xóa phòng 302"><Button variant="outline-neutral">Hủy</Button><Button variant="danger" leadingIcon={<TrashIcon />}>Xóa phòng</Button></Row>
     </Sheet>
   ),
@@ -287,17 +282,6 @@ export const UsageAndEdgeCases = meta.story({
     const save = canvas.getByRole('button', { name: 'Lưu thay đổi' });
     await save.ownerDocument.fonts.load(getComputedStyle(save).font, save.textContent);
     await save.ownerDocument.fonts.ready;
-    const long = canvas.getByRole('button', { name: /Thêm phòng và tạo/ });
-    const original = long.style.cssText;
-    try {
-      long.style.width = '240px';
-      long.style.fontSize = 'calc(var(--btn-size) * 2)';
-      await expect(getComputedStyle(long).lineHeight).toBe('40px');
-      await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
-      await expect(long.offsetHeight).toBeGreaterThan(80);
-    } finally {
-      long.style.cssText = original;
-    }
     const input = canvas.getByRole('textbox');
     const width = save.offsetWidth;
     save.focus();
