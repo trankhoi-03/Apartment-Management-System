@@ -19,7 +19,7 @@ Navigation là điều hướng cấp chính của ứng dụng. Chọn mục t�
 
 ### Cấu tạo và quy chuẩn
 
-- **Header**: logo, tên sản phẩm, nút List mở rộng/thu gọn và divider phía dưới.
+- **Header (Responsive)**: logo, tên sản phẩm, SidebarSimple và divider. Compare/States giữ mẫu độc lập để so sánh màu và trạng thái.
 - **Body**: icon Phosphor 20px Regular ở mọi trạng thái, không Fill. Opacity icon 60% ở Expanded và 100% ở Collapsed. Text Plus Jakarta Sans 14/20px, weight 500 mặc định, 600 khi active. Label đầy đủ ở Expanded, tooltip khi rê chuột hoặc focus ở Collapsed.
 - **Active**: trang hiện tại (không phải trạng thái nhấn); viền, nền inset theo palette V2 và indicator 3×24px. Overlay mặc định 30%. Hover có viền nhẹ và icon lớn lên 10% chỉ ở mục chưa active; active giữ nguyên kích thước. Shadow khi hover toàn sidebar; chuyển indicator 180ms. Tôn trọng reduced motion.
 - **Footer**: avatar tròn, thông tin tài khoản, menu Cài đặt và Đăng xuất; viền nhẹ lúc hover/mở, không có divider ngăn với body. Chỉ body cuộn khi chiều cao hạn chế.
@@ -29,10 +29,10 @@ Navigation là điều hướng cấp chính của ứng dụng. Chọn mục t�
 | Viewport | Mặc định |
 | --- | --- |
 | ≥ 1280px | Expanded 240px |
-| 1024–1279px | Collapsed 64px; toggle bên ngoài, cùng hàng heading |
-| Dưới 1024px | Header 56px + sidebar trái 240px |
+| 768–1279px | Collapsed 64px; logo là vùng bấm, hover/focus hiện SidebarSimple |
+| Dưới 768px | App Header 56px (SidebarSimple + GK Rentkit), drawer trái 240px |
 
-Desktop/tablet cho phép tự đổi trạng thái thu gọn. Khi tích hợp ResponsiveNavigation, vùng heading dùng padding-inline-start: var(--nav-heading-inset, 0px) để dành chỗ cho nút List khi Collapsed. Dưới 1024px, Header phía trên chỉ hiển thị nút List, căn lề với nội dung; tên trang chỉ xuất hiện ở heading; sidebar mở bên trái với chiều rộng cố định 240px, tài khoản nằm trong sidebar. Nội dung cuộn riêng. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
+Desktop/tablet cho phép tự đổi trạng thái thu gọn, heading và content cùng lề. Expanded dùng SidebarSimple trong header (khung 36px); Collapsed hiển thị logo, hover/focus đổi sang SidebarSimple với fade 150ms; thiết bị cảm ứng hiển thị control trực tiếp, vùng bấm 44px. Mobile có App Header với SidebarSimple đứng cạnh tên sản phẩm, không lặp tên trang. Drawer cố định 240px, header 72px, logo, divider, body và footer đồng nhất với Expanded; nút X và SidebarSimple có khung hover 36px trong vùng bấm 44px. Drawer modal tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape; focus trở về nút mở. Chọn **Responsive** (White baseline) và đổi Viewport size để kiểm tra. Appearance độc lập với hành vi; phần responsive nhúng trong Compare cũng dùng shell này.
 
 ### API và accessibility
 
@@ -130,6 +130,7 @@ const responsivePreviewStyles = `
     flex-direction: column;
     min-width: 0;
     min-height: 100dvh;
+    container-type: inline-size;
   }
   .gk-responsive-demo__main {
     flex: 1;
@@ -139,7 +140,6 @@ const responsivePreviewStyles = `
   }
   .gk-responsive-demo__header {
     margin-bottom: var(--preview-section-gap);
-    padding-inline-start: var(--nav-heading-inset, 0px);
   }
   .gk-responsive-demo__header h1 {
     font-family: var(--type-heading-1-family);
@@ -216,6 +216,12 @@ const responsivePreviewStyles = `
     .gk-responsive-demo__card { grid-column: span 3; padding: 20px; }
     .gk-responsive-demo__card--panel { grid-column: span 6; }
   }
+  @container (max-width: 800px) {
+    .gk-responsive-demo__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .gk-responsive-demo__card { grid-column: span 2; }
+    .gk-responsive-demo__card--panel { grid-column: 1 / -1; }
+  }
+
 `;
 
 function ResponsiveContent({ activeId, notice }) {
@@ -296,9 +302,13 @@ export const MobileInteractions = meta.story({
   render: () => <MobilePreview />,
   play: async ({ canvas, userEvent }) => {
     const open = canvas.getByRole('button', { name: 'Mở menu' });
+    await expect(open.parentElement).toHaveTextContent('GK Rentkit');
+    await expect(open).toHaveStyle({ width: '44px', height: '44px' });
     await userEvent.click(open);
     await expect(canvas.getByRole('dialog')).toHaveAttribute('open');
     await expect(canvas.getByRole('dialog')).toHaveStyle({ width: '240px' });
+    await expect(canvas.getByRole('button', { name: 'Đóng menu' })).toHaveStyle({ width: '44px', height: '44px' });
+    await expect(canvas.getByRole('dialog').querySelector('.gk-navigation__brand')).toHaveStyle({ height: '72px' });
     await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
     await expect(canvas.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible();
     await waitFor(() => expect(open).toHaveFocus());
@@ -334,6 +344,34 @@ export const Interactions = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'Đăng xuất' }));
     await expect(canvas.getByRole('status')).toHaveTextContent('Đăng xuất — thao tác minh họa');
     await userEvent.click(canvas.getByRole('button', { name: 'Mở rộng sidebar' }));
+    await expect(canvas.getByRole('button', { name: 'Hóa đơn' })).toHaveAttribute('aria-current', 'page');
+  },
+});
+
+export const ResponsiveInteractions = meta.story({
+  tags: ['!dev', '!autodocs', 'test'],
+  render: () => <MobilePreview appearance="white" adaptive />,
+  play: async ({ canvas, userEvent }) => {
+    if (canvas.queryByRole('button', { name: 'Mở menu', exact: true })) {
+      await userEvent.click(canvas.getByRole('button', { name: 'Mở menu', exact: true }));
+      await expect(canvas.getByRole('dialog')).toHaveStyle({ width: '240px' });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(canvas.getByRole('button', { name: 'Mở menu', exact: true })).toHaveFocus());
+      return;
+    }
+    const expand = canvas.queryByRole('button', { name: 'Mở rộng sidebar' });
+    if (expand) await userEvent.click(expand);
+    const collapse = canvas.getByRole('button', { name: 'Thu gọn sidebar' });
+    await expect(collapse).toBeVisible();
+    await userEvent.click(collapse);
+    const open = canvas.getByRole('button', { name: 'Mở rộng sidebar' });
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await expect(open.querySelector('.gk-navigation__toggle-logo')).toBeInTheDocument();
+    await expect(open.querySelector('.gk-navigation__toggle-panel')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
+    await expect(canvas.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible();
+    await userEvent.click(open);
+    await expect(canvas.getByRole('button', { name: 'Thu gọn sidebar' })).toHaveFocus();
     await expect(canvas.getByRole('button', { name: 'Hóa đơn' })).toHaveAttribute('aria-current', 'page');
   },
 });

@@ -181,8 +181,6 @@
 }
 .gk-navigation-mobile__drawer::backdrop { background: var(--color-overlay-scrim); }
 .gk-navigation-mobile__drawer .gk-navigation { box-sizing: border-box; width: 240px; min-width: 240px; max-width: 240px; border-radius: 0 12px 12px 0; }
-.gk-navigation[data-mode="mobile"] .gk-navigation__brand { padding: 6px 16px; min-height: 56px; }
-.gk-navigation[data-mode="mobile"] .gk-navigation__divider { margin-bottom: 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .gk-navigation-mobile__drawer[open] { animation: gk-navigation-drawer-in var(--motion-duration-panel-enter) var(--motion-ease-default); }
   @keyframes gk-navigation-drawer-in { from { transform: translateX(-70%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
@@ -198,32 +196,118 @@
 /* Keep shell and page controls on the same foundation margin. */
 .gk-navigation-shell, .gk-navigation-mobile {
   --nav-content-inset: var(--layout-margin-mobile);
-  --nav-content-top: var(--layout-margin-mobile);
 }
 @media (min-width: 768px) {
   .gk-navigation-shell, .gk-navigation-mobile {
     --nav-content-inset: var(--layout-margin-tablet);
-    --nav-content-top: var(--layout-margin-tablet);
   }
 }
 @media (min-width: 1280px) {
   .gk-navigation-shell {
     --nav-content-inset: var(--layout-margin-desktop);
-    --nav-content-top: var(--layout-margin-tablet);
-    --nav-toggle-center-offset: 2px;
   }
 }
 .gk-navigation-shell { display: flex; min-height: 100dvh; min-width: 0; }
 .gk-navigation-shell__sidebar { flex: 0 0 240px; height: 100dvh; position: sticky; top: 0; }
-/* The collapsed rail stays 64px. The external toggle sits on the page
-   heading row; the heading reserves its 32px width plus a 12px gap. */
 .gk-navigation-shell__sidebar[data-collapsed="true"] { flex-basis: 64px; }
-.gk-navigation-shell__sidebar[data-collapsed="true"] > .gk-navigation { position: static; }
-.gk-navigation-shell__sidebar[data-collapsed="true"] .gk-navigation__toggle {
-  left: auto; inset-inline-start: calc(100% + var(--nav-content-inset));
-  top: calc(var(--nav-content-top) + var(--nav-toggle-center-offset, 0px));
-}
-.gk-navigation-shell__sidebar[data-collapsed="true"] + .gk-navigation-shell__content {
-  --nav-heading-inset: 44px;
-}
 .gk-navigation-shell__content { flex: 1; min-width: 0; }
+
+/* Approved responsive shell: classic standalone comparison cards stay unchanged. */
+.gk-navigation-shell__sidebar { z-index: var(--z-index-sticky); }
+.gk-navigation-shell .gk-navigation[data-mode="desktop"] { position: relative; }
+.gk-navigation-shell .gk-navigation[data-mode="desktop"] .gk-navigation__brand {
+  height: 72px; padding-block: 16px;
+}
+.gk-navigation-shell .gk-navigation[data-mode="desktop"] .gk-navigation__toggle {
+  width: 36px; height: 36px; opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gk-navigation-shell .gk-navigation[data-mode="desktop"] .gk-navigation__toggle:hover {
+    border-color: var(--nav-border); background: var(--nav-hover);
+  }
+}
+.gk-navigation-shell .gk-navigation[data-mode="desktop"] .gk-navigation__toggle:active {
+  border-color: var(--nav-border); background: var(--nav-hover);
+}
+
+/* Collapsed-only control: the GK house remains the default visual.
+   The same 36px button reveals the sidebar glyph on hover / keyboard focus. */
+.gk-navigation-shell .gk-navigation[data-layout="responsive"][data-collapsed="true"] .gk-navigation__toggle {
+  position: static; inset: auto; margin: 0;
+  border-color: transparent; background: transparent;
+}
+.gk-navigation__toggle-swap {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  pointer-events: none;
+}
+.gk-navigation__toggle-swap > svg {
+  grid-area: 1 / 1;
+  transition: opacity var(--motion-duration-state) var(--motion-ease-default);
+}
+.gk-navigation__toggle-logo { opacity: 1; }
+.gk-navigation__toggle-panel { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .gk-navigation__toggle:hover .gk-navigation__toggle-logo { opacity: 0; }
+  .gk-navigation__toggle:hover .gk-navigation__toggle-panel { opacity: 1; }
+  .gk-navigation-shell .gk-navigation[data-layout="responsive"][data-collapsed="true"] .gk-navigation__toggle:hover {
+    border-color: var(--nav-border); background: var(--nav-hover);
+  }
+}
+.gk-navigation__toggle:focus-visible .gk-navigation__toggle-logo,
+.gk-navigation__toggle:active .gk-navigation__toggle-logo { opacity: 0; }
+.gk-navigation__toggle:focus-visible .gk-navigation__toggle-panel,
+.gk-navigation__toggle:active .gk-navigation__toggle-panel { opacity: 1; }
+.gk-navigation-shell .gk-navigation[data-layout="responsive"][data-collapsed="true"] .gk-navigation__toggle:is(:focus-visible, :active) {
+  border-color: var(--nav-border); background: var(--nav-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-navigation__toggle-swap > svg { transition: none; }
+}
+
+
+/* Mobile product header: one leading group, not an isolated icon.
+   The icon's hit target stays 44x44; no default frame, hover/active retained. */
+.gk-navigation-mobile__header { justify-content: flex-start; gap: 8px; }
+.gk-navigation-mobile__product { font-size: 18px; font-weight: 600; line-height: 24px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Separate the visible frame (36px, desktop size) from the 44px touch area. */
+.gk-navigation-mobile__header .gk-navigation-mobile__menu-trigger,
+.gk-navigation[data-mode="mobile"] .gk-navigation__toggle {
+  position: relative; isolation: isolate; border-color: transparent; background: transparent;
+}
+.gk-navigation-mobile__header .gk-navigation-mobile__menu-trigger:is(:hover,:active,[aria-expanded="true"]),
+.gk-navigation[data-mode="mobile"] .gk-navigation__toggle:is(:hover,:active) {
+  border-color: transparent; background: transparent;
+}
+.gk-navigation-mobile__header .gk-navigation-mobile__menu-trigger::before,
+.gk-navigation[data-mode="mobile"] .gk-navigation__toggle::before {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 36px; height: 36px; box-sizing: border-box;
+  transform: translate(-50%, -50%); border: 1px solid var(--nav-border);
+  border-radius: 8px; background: var(--nav-hover);
+  z-index: -1; pointer-events: none; opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gk-navigation-mobile__header .gk-navigation-mobile__menu-trigger:hover::before,
+  .gk-navigation[data-mode="mobile"] .gk-navigation__toggle:hover::before { opacity: 1; }
+}
+.gk-navigation-mobile__header .gk-navigation-mobile__menu-trigger:is(:active,[aria-expanded="true"])::before,
+.gk-navigation[data-mode="mobile"] .gk-navigation__toggle:active::before { opacity: 1; }
+/* Touch has no hover. Keep a recognizable control visible on the tablet rail. */
+@media (hover: none), (pointer: coarse) {
+  .gk-navigation__toggle-swap .gk-navigation__toggle-logo { opacity: 0; }
+  .gk-navigation__toggle-swap .gk-navigation__toggle-panel { opacity: 1; }
+  .gk-navigation-shell .gk-navigation[data-layout="responsive"][data-collapsed="true"] .gk-navigation__toggle {
+    border-color: var(--nav-border); background: var(--nav-bg);
+  }
+  .gk-navigation-shell .gk-navigation[data-mode="desktop"] .gk-navigation__toggle { width: 44px; height: 44px; }
+}
+
+/* Match mobile drawer's expanded-panel rhythm to the approved desktop sidebar.
+   The 44px close hit target is centered on the desktop's 36px visual frame. */
+.gk-navigation[data-mode="mobile"] .gk-navigation__brand {
+  height: 72px; min-height: 72px;
+  padding: 14px 12px;
+}
+.gk-navigation[data-mode="mobile"] .gk-navigation__brand .gk-navigation__toggle {
+  margin-inline-end: -4px;
+}

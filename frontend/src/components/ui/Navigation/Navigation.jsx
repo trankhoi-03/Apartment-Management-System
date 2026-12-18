@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { CaretUpDownIcon, GearIcon, HouseIcon, ListIcon, SignOutIcon, UserIcon, XIcon } from '@phosphor-icons/react';
+import { CaretUpDownIcon, GearIcon, HouseIcon, ListIcon, SidebarSimpleIcon, SignOutIcon, UserIcon, XIcon } from '@phosphor-icons/react';
 import './Navigation.css';
 
 // Labels are already accessible names. The visual tooltip duplicates those labels
@@ -101,13 +101,18 @@ function Account({ collapsed, account, onSettings, onSignOut, tooltip }) {
 export function Navigation({
   items, activeId, onSelect, collapsed = false, onToggle, appearance = 'white',
   account, onSettings, onSignOut, brand = 'GK Rentkit', label = 'Điều hướng chính',
-  mode = 'desktop', closeSignal = 0, activeOpacity = 30,
+  mode = 'desktop', closeSignal = 0, activeOpacity = 30, layout = 'classic',
 }) {
   const group = useRef(null);
   const indicator = useRef(null);
   const navId = useId();
   const tooltip = useCollapsedTooltip(collapsed);
   const mobile = mode === 'mobile';
+  const responsiveLayout = layout === 'responsive';
+  const logoToggle = responsiveLayout && collapsed && !mobile && Boolean(onToggle);
+  const toggleLabel = mobile ? 'Đóng menu' : collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar';
+  const toggleTip = useCollapsedTooltip(responsiveLayout && !mobile);
+  const ToggleIcon = mobile ? XIcon : responsiveLayout ? SidebarSimpleIcon : ListIcon;
   useLayoutEffect(() => {
     const list = group.current;
     const marker = indicator.current;
@@ -126,17 +131,21 @@ export function Navigation({
   }, [activeId, collapsed, items]);
 
   return <aside lang="vi" className="gk-navigation" data-appearance={appearance}
-    data-collapsed={collapsed} data-mode={mode}
+    data-collapsed={collapsed} data-mode={mode} data-layout={layout}
     style={{ '--nav-active-opacity': `${activeOpacity}%` }}>
     <div className="gk-navigation__brand">
-      <HouseIcon size={28} weight="regular" aria-hidden="true" />
+      {!logoToggle && <HouseIcon size={28} weight="regular" aria-hidden="true" />}
       {!collapsed && <span>{brand}</span>}
       {onToggle && <button type="button" className="gk-navigation__toggle"
-        aria-label={mobile ? 'Đóng menu' : collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+        aria-label={toggleLabel}
         aria-expanded={mobile ? undefined : !collapsed} aria-controls={mobile ? undefined : navId}
-        title={mobile ? 'Đóng menu' : undefined}
-        onClick={() => { tooltip.hide(); onToggle(); }}>
-        {mobile ? <XIcon size={20} weight="regular" aria-hidden="true" /> : <ListIcon size={20} weight="regular" aria-hidden="true" />}
+        title={mobile ? toggleLabel : undefined}
+        {...(responsiveLayout && !mobile ? toggleTip.bindings(toggleLabel) : {})}
+        onClick={() => { tooltip.hide(); toggleTip.hide(); onToggle(); }}>
+        {logoToggle ? <span className="gk-navigation__toggle-swap" aria-hidden="true">
+          <HouseIcon className="gk-navigation__toggle-logo" size={28} weight="regular" />
+          <SidebarSimpleIcon className="gk-navigation__toggle-panel" size={20} weight="regular" />
+        </span> : <ToggleIcon size={20} weight="regular" aria-hidden="true" />}
       </button>}
     </div>
     <div className="gk-navigation__divider" />
@@ -158,6 +167,7 @@ export function Navigation({
     {account && <Account key={`${collapsed}-${closeSignal}`} collapsed={collapsed} account={account} onSettings={onSettings}
       onSignOut={onSignOut} tooltip={tooltip} />}
     {tooltip.tooltip}
+    {toggleTip.tooltip}
   </aside>;
 }
 
@@ -184,8 +194,9 @@ export function MobileNavigation({ children, ...props }) {
     <header className="gk-navigation-mobile__header">
       <button ref={trigger} className="gk-navigation-mobile__menu-trigger" type="button" aria-label="Mở menu"
         aria-haspopup="dialog" aria-expanded={open} aria-controls={dialogId} onClick={show}>
-        <ListIcon weight="regular" size={20} aria-hidden="true" />
+        <SidebarSimpleIcon weight="regular" size={20} aria-hidden="true" />
       </button>
+      <span className="gk-navigation-mobile__product">{props.brand ?? 'GK Rentkit'}</span>
     </header>
     <div className="gk-navigation-mobile__content">{children}</div>
     <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer" aria-label="Menu điều hướng"
@@ -198,18 +209,18 @@ export function MobileNavigation({ children, ...props }) {
         }
       }}
       onClose={() => { if (!dialog.current?.open) setOpen(false); }}>
-      <Navigation {...props} mode="mobile" collapsed={false} onToggle={close} closeSignal={closeSignal}
+      <Navigation {...props} layout="responsive" mode="mobile" collapsed={false} onToggle={close} closeSignal={closeSignal}
         onSelect={(id) => { props.onSelect?.(id); close(); }} />
     </dialog>
   </div>;
 }
 
-// Responsive shell: the confirmed breakpoints are 1024px and 1280px.
+// Responsive shell: the confirmed breakpoints are 768px and 1280px.
 // Keep user overrides per desktop/tablet mode when crossing a breakpoint.
 const getViewport = () => window.matchMedia('(min-width: 1280px)').matches ? 'desktop'
-  : window.matchMedia('(min-width: 1024px)').matches ? 'tablet' : 'mobile';
+  : window.matchMedia('(min-width: 768px)').matches ? 'tablet' : 'mobile';
 function subscribeToViewport(callback) {
-  const queries = ['(min-width: 1280px)', '(min-width: 1024px)'].map(query => window.matchMedia(query));
+  const queries = ['(min-width: 1280px)', '(min-width: 768px)'].map(query => window.matchMedia(query));
   queries.forEach(query => query.addEventListener('change', callback));
   return () => queries.forEach(query => query.removeEventListener('change', callback));
 }
@@ -221,7 +232,7 @@ export function ResponsiveNavigation({ children, ...props }) {
   if (viewport === 'mobile') return <MobileNavigation {...props}>{children}</MobileNavigation>;
   return <div className="gk-navigation-shell">
     <div className="gk-navigation-shell__sidebar" data-collapsed={collapsed}>
-      <Navigation {...props} collapsed={collapsed}
+      <Navigation {...props} layout="responsive" collapsed={collapsed}
         onToggle={() => setOverrides(previous => ({ ...previous, [viewport]: !collapsed }))} />
     </div>
     <div className="gk-navigation-shell__content">{children}</div>
