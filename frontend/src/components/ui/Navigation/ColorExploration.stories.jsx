@@ -141,14 +141,14 @@ export const MobileInteractions = meta.story({
   play: async ({ canvas, userEvent }) => {
     const open = canvas.getByRole('button', { name: 'Mở menu' });
     await userEvent.click(open);
-    await expect(canvas.getByRole('dialog')).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
     await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
     await expect(canvas.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible();
-    await expect(open).toHaveFocus();
+    await waitFor(() => expect(open).toHaveFocus());
     await userEvent.click(open);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveAttribute('aria-expanded', 'false'));
-    await expect(open).toHaveFocus();
+    await waitFor(() => expect(open).toHaveFocus());
   },
 });
 export const Interactions = meta.story({
