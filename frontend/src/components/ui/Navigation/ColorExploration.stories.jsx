@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect } from 'react';
-import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon } from '@phosphor-icons/react';
+import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import preview from '../../../../.storybook/preview';
 
 const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', parameters: { layout: 'fullscreen', controls: { disable: true } } });
@@ -16,7 +16,8 @@ const items = [
   ['Nhân viên', UserIcon], ['Giao dịch', ArrowsLeftRightIcon], ['Phân tích tài chính', ChartBarIcon],
 ];
 // Story-local palette mappings for exploration only; no shared token changes.
-function CompareSidebar({collapsed,active,onSelect,theme,opacity}) {
+function CompareSidebar({collapsed:initialCollapsed,active,onSelect,theme,opacity}) {
+  const [collapsed,setCollapsed]=useState(initialCollapsed);
   const [name,bg,fg,selected,overlay]=theme;
   const light=name==="White"||name==="Light Neutral";
   const [open,setOpen]=useState(false);
@@ -31,9 +32,9 @@ function CompareSidebar({collapsed,active,onSelect,theme,opacity}) {
     measure();
     const observer=new ResizeObserver(measure);observer.observe(el);
     return ()=>observer.disconnect();
-  },[active]);
+  },[active,collapsed]);
   return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--color-text-primary)":palette(selected),"--nav-hover-shadow":light?"0 4px 16px rgb(0 0 0 / .08)":"0 8px 24px rgb(0 0 0 / .32), 0 2px 8px rgb(0 0 0 / .20)"}}>
-    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&'GK Rentkit'}</div>
+    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}>{collapsed?<CaretRightIcon size={20} weight="regular" aria-hidden="true"/>:<CaretLeftIcon size={20} weight="regular" aria-hidden="true"/>}</button></div>
     <div className="gk-nav-divider"/>
     <div className="gk-nav-items" ref={group} role="group" aria-label={name+(collapsed?' Collapsed':' Expanded')}>
       {items.map(([label,Icon],i)=><button key={label} type="button" className="gk-nav-item" aria-label={label} title={collapsed?label:undefined} aria-pressed={active===i} onClick={()=>onSelect(i)}>
@@ -63,7 +64,7 @@ function Exploration() {
       .gk-nav-study{position:relative;display:flex;flex-direction:column;min-height:600px;max-width:100%;background:var(--nav-bg);border:1px solid var(--nav-border);border-radius:12px;isolation:isolate}
       .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--nav-hover-shadow);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
       .gk-nav-brand{display:flex;align-items:center;gap:12px;padding:20px;color:var(--nav-selected);font-size:18px;font-weight:600}
-      .gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
+      .gk-nav-brand>svg{flex-shrink:0}.gk-nav-brand>span{flex:1;white-space:nowrap}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--nav-selected);cursor:pointer}.gk-nav-study[data-collapsed=true] .gk-nav-brand{flex-direction:column;gap:8px;padding-block:8px}.gk-nav-study:not([data-collapsed=true]) .gk-nav-brand{gap:8px;padding-inline:12px}.gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
       .gk-nav-items{position:relative}
       .gk-nav-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:12px 20px;text-align:left;font:inherit;font-size:14px;line-height:20px;font-weight:500;color:var(--nav-fg);border:0;background:transparent;cursor:pointer;position:relative;isolation:isolate}
       .gk-nav-item:before{content:"";position:absolute;inset:2px 8px;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-hover);opacity:0;transition:opacity 150ms ease;z-index:-1}
@@ -84,7 +85,7 @@ function Exploration() {
       .gk-nav-study[data-collapsed=true] .gk-nav-icon{opacity:1}
       .gk-nav-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       @keyframes gk-nav-enter{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-      @media(hover:hover) and (pointer:fine){.gk-nav-study:hover:before{opacity:1}.gk-nav-item:not([aria-pressed=true]):hover:before{opacity:1}.gk-nav-item:not([aria-pressed=true]):hover .gk-nav-icon{transform:scale(1.1)}.gk-nav-account-trigger:hover{border-color:var(--nav-border)}.gk-nav-account-panel button:hover{background:var(--nav-hover)}}
+      @media(hover:hover) and (pointer:fine){.gk-nav-study:hover:before{opacity:1}.gk-nav-toggle:hover{border-color:var(--nav-border);background:var(--nav-hover)}.gk-nav-item:not([aria-pressed=true]):hover:before{opacity:1}.gk-nav-item:not([aria-pressed=true]):hover .gk-nav-icon{transform:scale(1.1)}.gk-nav-account-trigger:hover{border-color:var(--nav-border)}.gk-nav-account-panel button:hover{background:var(--nav-hover)}}
       @media(prefers-reduced-motion:reduce){.gk-nav-study *, .gk-nav-study:before,.gk-nav-item:before{transition:none!important;animation:none!important}.gk-nav-icon{transform:none!important}}
     `}</style>
     <h2 style={{fontSize:24,fontWeight:600}}>Navigation — Color Exploration</h2>
