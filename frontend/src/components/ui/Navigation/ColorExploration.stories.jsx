@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect } from 'react';
-import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon, CaretLeftIcon, CaretRightIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon , SidebarSimpleIcon } from '@phosphor-icons/react';
 import preview from '../../../../.storybook/preview';
 
 const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', parameters: { layout: 'fullscreen', controls: { disable: true } } });
@@ -19,7 +19,6 @@ const items = [
 function CompareSidebar({collapsed:initialCollapsed,active,onSelect,theme,opacity}) {
   const [collapsed,setCollapsed]=useState(initialCollapsed);
   const [name,bg,fg,selected,overlay]=theme;
-  const [collapsed,setCollapsed]=useState(initialCollapsed);
   const light=name==="White"||name==="Light Neutral";
   const [open,setOpen]=useState(false);
   const [notice,setNotice]=useState('');
@@ -35,7 +34,7 @@ function CompareSidebar({collapsed:initialCollapsed,active,onSelect,theme,opacit
     return ()=>observer.disconnect();
   },[active,collapsed]);
   return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--color-text-primary)":palette(selected),"--nav-hover-shadow":light?"0 4px 16px rgb(0 0 0 / .08)":"0 8px 24px rgb(0 0 0 / .32), 0 2px 8px rgb(0 0 0 / .20)"}}>
-    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}>{collapsed?<CaretRightIcon size={20} weight="regular" aria-hidden="true"/>:<CaretLeftIcon size={20} weight="regular" aria-hidden="true"/>}</button></div>
+    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}><SidebarSimpleIcon size={20} weight="regular" aria-hidden="true"/></button></div>
     <div className="gk-nav-divider"/>
     <div className="gk-nav-items" ref={group} role="group" aria-label={name+(collapsed?' Collapsed':' Expanded')}>
       {items.map(([label,Icon],i)=><button key={label} type="button" className="gk-nav-item" aria-label={label} title={collapsed?label:undefined} aria-pressed={active===i} onClick={()=>onSelect(i)}>
@@ -65,8 +64,8 @@ function Exploration() {
       .gk-nav-study{position:relative;display:flex;flex-direction:column;min-height:600px;max-width:100%;background:var(--nav-bg);border:1px solid var(--nav-border);border-radius:12px;isolation:isolate}
       .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--nav-hover-shadow);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
       .gk-nav-brand{display:flex;align-items:center;gap:12px;padding:20px;color:var(--nav-selected);font-size:18px;font-weight:600}
-      .gk-nav-brand>svg{flex-shrink:0}.gk-nav-brand>span{flex:1;white-space:nowrap}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--nav-selected);cursor:pointer}.gk-nav-study[data-collapsed=true] .gk-nav-brand{flex-direction:column;gap:8px;padding-block:8px}.gk-nav-study:not([data-collapsed=true]) .gk-nav-brand{gap:8px;padding-inline:12px}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;margin-left:auto;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-bg);color:var(--nav-selected);cursor:pointer}
-      .gk-nav-study[data-collapsed=true] .gk-nav-toggle{position:absolute;left:calc(100% + 4px);top:18px;margin:0;z-index:4}
+      .gk-nav-brand>svg{flex-shrink:0}.gk-nav-brand>span{flex:1;white-space:nowrap}.gk-nav-study:not([data-collapsed=true]) .gk-nav-brand{gap:8px;padding-inline:12px}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;margin-left:auto;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-bg);color:var(--nav-selected);cursor:pointer}
+      .gk-nav-study[data-collapsed=true] .gk-nav-toggle{position:absolute;left:calc(100% + 8px);top:18px;margin:0;z-index:4}
       @media(hover:hover) and (pointer:fine){.gk-nav-toggle:hover{background:var(--nav-hover)}}
       .gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
       .gk-nav-items{position:relative}
@@ -95,7 +94,7 @@ function Exploration() {
     <h2 style={{fontSize:24,fontWeight:600}}>Navigation — Color Exploration</h2>
     <p style={{marginBlock:'8px 24px'}}>Expanded 60% · Collapsed 100% · Tài khoản chỉ minh họa, không đăng xuất thật.</p>
     <label style={{display:'flex',alignItems:'center',gap:12,marginBlock:20}}>Active opacity: {opacity}% <input type="range" min="0" max="60" step="5" value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label>
-    <div style={{display:'flex',flexWrap:'wrap',gap:24,alignItems:'flex-start'}}>{themes.map(theme=><article key={theme[0]} style={{maxWidth:'100%'}}><h3 style={{fontSize:14,fontWeight:600,marginBottom:8}}>{theme[0]}</h3><div style={{display:'flex',flexWrap:'wrap',gap:44,alignItems:'flex-start'}}>{[false,true].map(collapsed=><CompareSidebar key={String(collapsed)} theme={theme} opacity={opacity} active={active} onSelect={setActive} collapsed={collapsed}/>)}</div></article>)}</div>
+    <div style={{display:'flex',flexWrap:'wrap',gap:24,alignItems:'flex-start'}}>{themes.map(theme=><article key={theme[0]} style={{maxWidth:'100%'}}><h3 style={{fontSize:14,fontWeight:600,marginBottom:8}}>{theme[0]}</h3><div style={{display:'flex',flexWrap:'wrap',gap:44,paddingRight:40,alignItems:'flex-start'}}>{[false,true].map(collapsed=><CompareSidebar key={String(collapsed)} theme={theme} opacity={opacity} active={active} onSelect={setActive} collapsed={collapsed}/>)}</div></article>)}</div>
   </section>;
 }
 export const Compare = meta.story({name:'Compare',render:()=> <Exploration/>});
