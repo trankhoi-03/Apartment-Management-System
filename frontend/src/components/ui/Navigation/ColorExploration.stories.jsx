@@ -4,8 +4,49 @@ import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { Navigation, MobileNavigation, ResponsiveNavigation, navigationAppearances } from './index';
 
-const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', component: Navigation,
-  parameters: { layout: 'fullscreen', controls: { disable: true } } });
+const meta = preview.meta({
+  title: 'Components/Navigation',
+  id: 'components-navigation-color-exploration', // Keep existing Compare review links.
+  component: Navigation,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    controls: { disable: true },
+    docs: { description: { component: `
+## Cách sử dụng
+
+Navigation là điều hướng cấp chính của ứng dụng. Chọn mục tương ứng trang hiện tại bằng **activeId**. White là baseline tạm thời. Chỉ đổi **appearance** (white, brand, dark, light) khi thay đổi màu; không thay đổi logic hay cấu trúc.
+
+### Cấu tạo và quy chuẩn
+
+- **Header**: logo, tên sản phẩm, nút List mở rộng/thu gọn và divider phía dưới.
+- **Body**: icon Phosphor 20px Regular ở mọi trạng thái, không Fill. Opacity icon 60% ở Expanded và 100% ở Collapsed. Text Plus Jakarta Sans 14/20px, weight 500 mặc định, 600 khi active. Label đầy đủ ở Expanded, tooltip khi rê chuột hoặc focus ở Collapsed.
+- **Active**: trang hiện tại (không phải trạng thái nhấn); viền, nền inset theo palette V2 và indicator 3×24px. Overlay mặc định 30%. Hover có viền nhẹ và icon lớn lên 10% chỉ ở mục chưa active; active giữ nguyên kích thước. Shadow khi hover toàn sidebar; chuyển indicator 180ms. Tôn trọng reduced motion.
+- **Footer**: avatar tròn, thông tin tài khoản, menu Cài đặt và Đăng xuất; viền nhẹ lúc hover/mở, không có divider ngăn với body. Chỉ body cuộn khi chiều cao hạn chế.
+
+### Responsive
+
+| Viewport | Mặc định |
+| --- | --- |
+| ≥ 1280px | Expanded 240px |
+| 1024–1279px | Collapsed 64px; toggle bên ngoài |
+| Dưới 1024px | Header 56px + drawer tối đa 320px |
+
+Desktop/tablet cho phép tự đổi trạng thái thu gọn. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
+
+### API và accessibility
+
+- \`items\`: danh sách đối tượng \`{ id, label, Icon, href? }\`; ID duy nhất, label có nghĩa, Icon Phosphor Regular. Khi có href, mục là link; nếu không, dùng button trong prototype.
+- \`activeId\`, \`onSelect(id)\`: trang hiện tại và sự kiện chọn. Truyền activeId từ routing thực khi tích hợp; current-page dùng aria-current="page".
+- \`collapsed\`, \`onToggle()\`: điều khiển trạng thái desktop. Dùng **ResponsiveNavigation** cho shell responsive và cung cấp nội dung trang qua children.
+- \`account\`: thông tin name, organization (footer hiển thị khi truyền account). \`onSettings()\`, \`onSignOut()\`: callback do ứng dụng cung cấp; các story chỉ minh họa, không đăng xuất thật.
+- \`brand\`, \`label\`: tên sản phẩm và tên vùng điều hướng. \`activeOpacity\`: mặc định 30%; slider Compare chỉ phục vụ thử nghiệm, cần kiểm tra contrast nếu đổi.
+- Dùng Tab để điều hướng, có focus-visible và tên truy cập cho nút icon. Native dialog quản lý focus trong drawer.
+
+**Trạng thái:** White tạm thời, giữ 4 appearance cho team review. Chưa kết nối routing, phân quyền và xác thực production.
+` } },
+  },
+});
 
 const items = [
   { id: 'overview', label: 'Tổng quan vận hành', Icon: SquaresFourIcon },
@@ -38,6 +79,7 @@ function Example({ initialCollapsed = false, appearance = 'white', height = 600,
 function ComparePreview() {
   const [activeId, setActiveId] = useState('overview');
   const [opacity, setOpacity] = useState(30);
+  const [appearance, setAppearance] = useState('white');
   const [notice, setNotice] = useState('');
   return <section lang="vi" style={demoStyle}>
     <h2 style={{ fontSize: 24, fontWeight: 600 }}>Navigation — Color Exploration</h2>
@@ -54,15 +96,7 @@ function ComparePreview() {
       </article>)}
     </div>
     <p role="status" style={{ fontSize: 14, marginTop: 12 }}>{notice}</p>
-  </section>;
-}
-
-function PlaygroundPreview() {
-  const [activeId, setActiveId] = useState('overview');
-  const [appearance, setAppearance] = useState('white');
-  const [notice, setNotice] = useState('');
-  return <section lang="vi" style={{ ...demoStyle, padding: 16 }}>
-    <h2 style={{ fontSize: 24, fontWeight: 600 }}>Navigation</h2>
+    <h3 style={{ ...headingStyle, marginTop: 24 }}>Responsive mobile</h3>
     <label style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBlock: 16 }}>
       Appearance
       <select value={appearance} onChange={event => setAppearance(event.target.value)}
@@ -70,17 +104,8 @@ function PlaygroundPreview() {
         {navigationAppearances.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </label>
-    <div style={examplesStyle}>
-      {[false, true].map(collapsed => <div key={String(collapsed)} style={{ maxWidth: '100%' }}>
-        <h3 style={headingStyle}>{collapsed ? 'Collapsed' : 'Expanded'}</h3>
-        <Example initialCollapsed={collapsed} appearance={appearance} activeId={activeId} onSelect={setActiveId}
-          onNotice={setNotice} instanceLabel={collapsed ? 'Collapsed' : 'Expanded'} />
-      </div>)}
-    </div>
-    <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
-    <h3 style={{ ...headingStyle, marginTop: 24 }}>Responsive mobile</h3>
     <iframe title="Responsive mobile — Navigation" loading="lazy"
-      src={`./iframe.html?id=components-navigation-color-exploration--responsive-mobile&viewMode=story&args=appearance:${appearance}`}
+      src={`./iframe.html?id=components-navigation-color-exploration--responsive&viewMode=story&args=appearance:${appearance}`}
       style={{ display: 'block', width: 375, maxWidth: '100%', height: 640, border: '1px solid var(--color-border-subtle)', borderRadius: 12, background: 'var(--color-bg-canvas)' }} />
   </section>;
 }
@@ -130,13 +155,12 @@ function InteractionPreview() {
 }
 
 export const Compare = meta.story({ render: () => <ComparePreview /> });
-export const Playground = meta.story({ name: 'Playground — White baseline', render: () => <PlaygroundPreview /> });
 export const States = meta.story({ render: () => <StatePreview /> });
-export const ResponsiveMobile = meta.story({
-  name: 'Responsive mobile', args: { appearance: 'white' }, render: ({ appearance }) => <MobilePreview appearance={appearance} />,
+export const Responsive = meta.story({
+  args: { appearance: 'white' }, render: ({ appearance }) => <MobilePreview appearance={appearance} adaptive />,
 });
-export const AdaptiveViewport = meta.story({ render: () => <MobilePreview adaptive /> });
 export const MobileInteractions = meta.story({
+  tags: ['!dev', '!autodocs', 'test'],
   render: () => <MobilePreview />,
   play: async ({ canvas, userEvent }) => {
     const open = canvas.getByRole('button', { name: 'Mở menu' });
@@ -152,6 +176,7 @@ export const MobileInteractions = meta.story({
   },
 });
 export const Interactions = meta.story({
+  tags: ['!dev', '!autodocs', 'test'],
   render: () => <InteractionPreview />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
