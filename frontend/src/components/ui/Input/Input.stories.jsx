@@ -174,13 +174,18 @@ export const UsageAndEdgeCases = meta.story({
   name:'Usage & Edge Cases', parameters:gallery,
   render: () => <Sheet title="Biểu mẫu và nội dung dài" note="Dữ liệu thử nghiệm chỉ tồn tại trong ví dụ này.">
     <ExampleForm />
-    <div style={{ ...fields, maxWidth: '20rem', marginTop: 'var(--spacing-section-gap)' }}>
-      <Input label="Mã hợp đồng thuê phòng dành cho khách thuê dài hạn" prefix="HỢP-ĐỒNG-2026" suffix="Chi nhánh Hà Nội"
+    <div style={{ ...fields, maxWidth: '320px', marginTop: 'var(--spacing-section-gap)' }}>
+      <Input label="Mã hợp đồng thuê phòng dành cho khách thuê dài hạn" prefix="HĐ" suffix="2026"
         defaultValue="GK-RENTKIT-2026-NGUYỄN-THỊ-ÁNH-PHÒNG-302" error="Mã hợp đồng đã tồn tại. Kiểm tra lại mã và chi nhánh trước khi lưu." />
       <Input label="Diện tích" fullWidth={false} inputMode="decimal" suffix="m²" defaultValue="32" />
     </div>
   </Sheet>,
   play: async ({canvas,userEvent}) => {
+    const longValue = canvas.getByRole('textbox', {name: /Mã hợp đồng thuê phòng/});
+    const control = longValue.parentElement;
+    await expect(getComputedStyle(control).flexWrap).toBe('nowrap');
+    await expect(control.scrollWidth).toBeLessThanOrEqual(control.clientWidth + 1);
+    await expect(longValue).toHaveValue('GK-RENTKIT-2026-NGUYỄN-THỊ-ÁNH-PHÒNG-302');
     const room = canvas.getByRole('textbox',{name:/Tên phòng/});
     await expect(room).toBeRequired();
     await expect(room.form.checkValidity()).toBe(false);
