@@ -32,7 +32,7 @@ function CompareSidebar({collapsed,active,onSelect,theme,opacity}) {
     const observer=new ResizeObserver(measure);observer.observe(el);
     return ()=>observer.disconnect();
   },[active]);
-  return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--nav-primary)":palette(selected)}}>
+  return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--color-text-primary)":palette(selected),"--nav-hover-shadow":light?"0 4px 16px rgb(0 0 0 / .08)":"0 4px 16px rgb(0 0 0 / .18), 0 2px 4px rgb(0 0 0 / .08)"}}>
     <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&'GK Rentkit'}</div>
     <div className="gk-nav-divider"/>
     <div className="gk-nav-items" ref={group} role="group" aria-label={name+(collapsed?' Collapsed':' Expanded')}>
@@ -61,7 +61,7 @@ function Exploration() {
   return <section lang="vi" style={{padding:24,background:'var(--color-bg-canvas)',minHeight:'100vh',fontFamily:'var(--type-body-md-family)',color:'var(--color-text-primary)'}}>
     <style>{`
       .gk-nav-study{position:relative;display:flex;flex-direction:column;min-height:600px;max-width:100%;background:var(--nav-bg);border:1px solid var(--nav-border);border-radius:12px;isolation:isolate}
-      .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 4px 16px rgb(0 0 0 / .08);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
+      .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--nav-hover-shadow);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
       .gk-nav-brand{display:flex;align-items:center;gap:12px;padding:20px;color:var(--nav-selected);font-size:18px;font-weight:600}
       .gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
       .gk-nav-items{position:relative}
