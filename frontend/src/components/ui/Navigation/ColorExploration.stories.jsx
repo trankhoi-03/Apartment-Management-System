@@ -97,7 +97,7 @@ function WhiteMotion() {
       .gk-white-divider{border-top:1px solid var(--color-border-subtle);margin:0 20px 24px}
       .gk-white-items{position:relative}
       .gk-white-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:12px 20px;text-align:left;font:inherit;font-size:14px;line-height:20px;font-weight:500;color:var(--color-text-secondary);border:0;background:transparent;cursor:pointer;position:relative;isolation:isolate}
-      .gk-white-item:before{content:"";position:absolute;inset:0;background:var(--color-bg-surface-hover);opacity:0;transition:opacity 150ms ease;z-index:-1}
+      .gk-white-item:before{content:"";position:absolute;inset:2px 8px;border:1px solid var(--color-border-subtle);border-radius:8px;background:var(--color-bg-subtle);opacity:0;transition:opacity 150ms ease;z-index:-1}
       .gk-white-item[aria-pressed=true]{color:var(--color-accent-solid);font-weight:600}
       .gk-white-item[aria-pressed=true]:before{background:color-mix(in srgb,var(--primitive-color-brand-250) 30%,var(--color-bg-surface));opacity:1}
       .gk-white-icon{flex-shrink:0;opacity:.6;transition:transform 150ms ease}
