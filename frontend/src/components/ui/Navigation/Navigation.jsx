@@ -173,7 +173,13 @@ export function MobileNavigation({ children, ...props }) {
     dialog.current?.showModal();
     setOpen(true);
   };
-  const close = () => dialog.current?.close();
+  const close = () => {
+    if (!dialog.current?.open) return;
+    dialog.current.close();
+    setOpen(false);
+    setCloseSignal(value => value + 1);
+    trigger.current?.focus();
+  };
   return <div className="gk-navigation-mobile" lang="vi" data-appearance={props.appearance ?? 'white'}>
     <header className="gk-navigation-mobile__header">
       <HouseIcon weight="regular" size={24} aria-hidden="true" />
@@ -186,7 +192,14 @@ export function MobileNavigation({ children, ...props }) {
     {children}
     <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer" aria-label="Menu điều hướng"
       onClick={(event) => { if (event.target === dialog.current) close(); }}
-      onClose={() => { setOpen(false); setCloseSignal((value) => value + 1); trigger.current?.focus(); }}>
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          close();
+        }
+      }}
+      onClose={() => { if (!dialog.current?.open) setOpen(false); }}>
       <Navigation {...props} mode="mobile" collapsed={false} onToggle={close} closeSignal={closeSignal}
         onSelect={(id) => { props.onSelect?.(id); close(); }} />
     </dialog>
