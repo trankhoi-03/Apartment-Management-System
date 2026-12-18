@@ -115,7 +115,7 @@ function WhiteMotion() {
       .gk-white-study[data-collapsed=true] .gk-white-icon{opacity:1}
       .gk-white-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       @keyframes gk-white-enter{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-      @media(hover:hover) and (pointer:fine){.gk-white-study:hover:before{opacity:1}.gk-white-item:not([aria-pressed=true]):hover:before{opacity:1}.gk-white-item:not([aria-pressed=true]):hover .gk-white-icon{transform:scale(1.2)}.gk-white-account-trigger:hover{border-color:var(--color-border-subtle)}.gk-white-account-panel button:hover{background:var(--color-bg-surface-hover)}}
+      @media(hover:hover) and (pointer:fine){.gk-white-study:hover:before{opacity:1}.gk-white-item:not([aria-pressed=true]):hover:before{opacity:1}.gk-white-item:not([aria-pressed=true]):hover .gk-white-icon{transform:scale(1.1)}.gk-white-account-trigger:hover{border-color:var(--color-border-subtle)}.gk-white-account-panel button:hover{background:var(--color-bg-surface-hover)}}
       @media(prefers-reduced-motion:reduce){.gk-white-study *, .gk-white-study:before,.gk-white-item:before{transition:none!important;animation:none!important}.gk-white-icon{transform:none!important}}
     `}</style>
     <h2 style={{fontSize:24,fontWeight:600}}>White — Interaction study</h2>
