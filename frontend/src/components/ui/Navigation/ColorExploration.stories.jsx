@@ -65,6 +65,7 @@ function Exploration() {
       .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--nav-hover-shadow);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
       .gk-nav-brand{display:flex;align-items:center;gap:12px;padding:20px;color:var(--nav-selected);font-size:18px;font-weight:600}
       .gk-nav-brand>svg{flex-shrink:0}.gk-nav-brand>span{flex:1;white-space:nowrap}.gk-nav-study:not([data-collapsed=true]) .gk-nav-brand{gap:8px;padding-inline:12px}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;margin-left:auto;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-bg);color:var(--nav-selected);cursor:pointer}
+      .gk-nav-study[data-collapsed=false] .gk-nav-toggle:not(:hover):not(:active){border-color:transparent;background:transparent}
       .gk-nav-study[data-collapsed=true] .gk-nav-toggle{position:absolute;left:calc(100% + 8px);top:18px;margin:0;z-index:4}
       @media(hover:hover) and (pointer:fine){.gk-nav-toggle:hover{background:var(--nav-hover)}}
       .gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
