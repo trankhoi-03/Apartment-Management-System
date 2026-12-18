@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect } from 'react';
-import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon , SidebarSimpleIcon } from '@phosphor-icons/react';
+import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon , ListIcon } from '@phosphor-icons/react';
 import preview from '../../../../.storybook/preview';
 
 const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', parameters: { layout: 'fullscreen', controls: { disable: true } } });
@@ -34,7 +34,7 @@ function CompareSidebar({collapsed:initialCollapsed,active,onSelect,theme,opacit
     return ()=>observer.disconnect();
   },[active,collapsed]);
   return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--color-text-primary)":palette(selected),"--nav-hover-shadow":light?"0 4px 16px rgb(0 0 0 / .08)":"0 8px 24px rgb(0 0 0 / .32), 0 2px 8px rgb(0 0 0 / .20)"}}>
-    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}><SidebarSimpleIcon size={20} weight="regular" aria-hidden="true"/></button></div>
+    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}><ListIcon size={20} weight="regular" aria-hidden="true"/></button></div>
     <div className="gk-nav-divider"/>
     <div className="gk-nav-items" ref={group} role="group" aria-label={name+(collapsed?' Collapsed':' Expanded')}>
       {items.map(([label,Icon],i)=><button key={label} type="button" className="gk-nav-item" aria-label={label} title={collapsed?label:undefined} aria-pressed={active===i} onClick={()=>onSelect(i)}>
