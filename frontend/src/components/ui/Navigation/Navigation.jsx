@@ -169,7 +169,6 @@ export function MobileNavigation({ children, ...props }) {
   const [open, setOpen] = useState(false);
   const [closeSignal, setCloseSignal] = useState(0);
   const dialogId = useId();
-  const accountTooltip = useCollapsedTooltip(false);
   const currentLabel = props.items.find(item => item.id === props.activeId)?.label ?? props.brand ?? 'GK Rentkit';
   const show = () => {
     dialog.current?.showModal();
@@ -183,16 +182,14 @@ export function MobileNavigation({ children, ...props }) {
     trigger.current?.focus();
   };
   return <div className="gk-navigation-mobile" lang="vi" data-appearance={props.appearance ?? 'white'}>
-    <div className="gk-navigation-mobile__content">{children}</div>
-    <footer className="gk-navigation-mobile__footer">
+    <header className="gk-navigation-mobile__header">
       <button ref={trigger} className="gk-navigation-mobile__menu-trigger" type="button" aria-label="Mở menu"
         aria-haspopup="dialog" aria-expanded={open} aria-controls={dialogId} onClick={show}>
         <ListIcon weight="regular" size={20} aria-hidden="true" />
         <span title={currentLabel}>{currentLabel}</span>
       </button>
-      {props.account && <Account collapsed account={props.account} onSettings={props.onSettings}
-        onSignOut={props.onSignOut} tooltip={accountTooltip} />}
-    </footer>
+    </header>
+    <div className="gk-navigation-mobile__content">{children}</div>
     <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer" aria-label="Menu điều hướng"
       onClick={(event) => { if (event.target === dialog.current) close(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
