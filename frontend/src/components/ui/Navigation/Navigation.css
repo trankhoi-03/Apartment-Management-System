@@ -73,7 +73,7 @@
   position: absolute; left: calc(100% + 8px); top: 18px; margin: 0;
   z-index: var(--z-index-sticky); border-color: var(--nav-border); background: var(--nav-bg);
 }
-.gk-navigation__divider { flex-shrink: 0; border-bottom: 1px solid var(--nav-border); margin: 0 20px 24px; }
+.gk-navigation__divider { flex-shrink: 0; border-top: 1px solid var(--nav-border); margin: 0 20px 24px; }
 .gk-navigation__scroll { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .gk-navigation__items { position: relative; }
 .gk-navigation__item {
@@ -159,18 +159,15 @@
 }
 .gk-navigation-mobile__header {
   flex-shrink: 0; min-height: 56px; display: flex; gap: 8px; align-items: center;
-  padding: 5px max(12px, env(safe-area-inset-right, 0px)) 5px max(12px, env(safe-area-inset-left, 0px));
-  background: var(--nav-bg); color: var(--nav-selected); border-top: 1px solid var(--nav-border);
+  padding: 5px var(--nav-content-inset);
+  background: var(--nav-bg); color: var(--nav-selected); border-bottom: 1px solid var(--nav-border);
 }
 .gk-navigation-mobile__menu-trigger {
-  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px;
-  padding: 8px; border: 1px solid transparent; border-radius: 8px;
-  background: transparent; color: var(--nav-selected); font: inherit;
-  font-size: var(--type-body-md-size); font-weight: 600; text-align: left; cursor: pointer;
+  display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px;
+  padding: 0; border: 1px solid var(--nav-border); border-radius: 8px;
+  background: var(--nav-bg); color: var(--nav-selected); cursor: pointer;
   touch-action: manipulation;
 }
-.gk-navigation-mobile__menu-trigger > svg { flex-shrink: 0; }
-.gk-navigation-mobile__menu-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gk-navigation-mobile__menu-trigger:active,
 .gk-navigation-mobile__menu-trigger[aria-expanded="true"] { border-color: var(--nav-border); background: var(--nav-hover); }
 @media (hover: hover) and (pointer: fine) {
@@ -179,11 +176,11 @@
 .gk-navigation[data-mode="mobile"] .gk-navigation__toggle { width: 44px; height: 44px; }
 .gk-navigation-mobile__drawer {
   position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; border: 0;
-  width: 240px; max-width: none; height: 100dvh; max-height: none; overflow: visible;
+  box-sizing: border-box; width: 240px; min-width: 240px; max-width: 240px; height: 100dvh; max-height: none; overflow: visible;
   background: transparent;
 }
 .gk-navigation-mobile__drawer::backdrop { background: var(--color-overlay-scrim); }
-.gk-navigation-mobile__drawer .gk-navigation { width: 240px; min-width: 240px; max-width: 240px; border-radius: 0 12px 12px 0; }
+.gk-navigation-mobile__drawer .gk-navigation { box-sizing: border-box; width: 240px; min-width: 240px; max-width: 240px; border-radius: 0 12px 12px 0; }
 .gk-navigation[data-mode="mobile"] .gk-navigation__brand { padding: 6px 16px; min-height: 56px; }
 .gk-navigation[data-mode="mobile"] .gk-navigation__divider { margin-bottom: 12px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -198,7 +195,34 @@
   .gk-navigation__item[aria-current="page"]::before { border-color: Highlight; }
 }
 
+/* Keep shell and page controls on the same foundation margin. */
+.gk-navigation-shell, .gk-navigation-mobile {
+  --nav-content-inset: var(--layout-margin-mobile);
+  --nav-content-top: var(--layout-margin-mobile);
+}
+@media (min-width: 768px) {
+  .gk-navigation-shell, .gk-navigation-mobile {
+    --nav-content-inset: var(--layout-margin-tablet);
+    --nav-content-top: var(--layout-margin-tablet);
+  }
+}
+@media (min-width: 1280px) {
+  .gk-navigation-shell {
+    --nav-content-inset: var(--layout-margin-desktop);
+    --nav-content-top: var(--layout-margin-tablet);
+  }
+}
 .gk-navigation-shell { display: flex; min-height: 100dvh; min-width: 0; }
 .gk-navigation-shell__sidebar { flex: 0 0 240px; height: 100dvh; position: sticky; top: 0; }
-.gk-navigation-shell__sidebar[data-collapsed="true"] { flex-basis: 104px; }
+/* The collapsed rail stays 64px. The external toggle occupies a dedicated
+   content row, aligned to the same margin as the page heading and cards. */
+.gk-navigation-shell__sidebar[data-collapsed="true"] { flex-basis: 64px; }
+.gk-navigation-shell__sidebar[data-collapsed="true"] > .gk-navigation { position: static; }
+.gk-navigation-shell__sidebar[data-collapsed="true"] .gk-navigation__toggle {
+  left: auto; inset-inline-start: calc(100% + var(--nav-content-inset));
+  top: var(--nav-content-top);
+}
+.gk-navigation-shell__sidebar[data-collapsed="true"] + .gk-navigation-shell__content {
+  padding-block-start: 44px;
+}
 .gk-navigation-shell__content { flex: 1; min-width: 0; }

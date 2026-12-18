@@ -29,10 +29,10 @@ Navigation là điều hướng cấp chính của ứng dụng. Chọn mục t�
 | Viewport | Mặc định |
 | --- | --- |
 | ≥ 1280px | Expanded 240px |
-| 1024–1279px | Collapsed 64px; toggle bên ngoài |
+| 1024–1279px | Collapsed 64px; toggle bên ngoài, căn lề nội dung |
 | Dưới 1024px | Header 56px + sidebar trái 240px |
 
-Desktop/tablet cho phép tự đổi trạng thái thu gọn. Dưới 1024px, Header phía trên hiển thị tên trang hiện tại và nút List; sidebar mở bên trái với chiều rộng cố định 240px, tài khoản nằm trong sidebar. Nội dung cuộn riêng. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
+Desktop/tablet cho phép tự đổi trạng thái thu gọn. Dưới 1024px, Header phía trên chỉ hiển thị nút List, căn lề với nội dung; tên trang chỉ xuất hiện ở heading; sidebar mở bên trái với chiều rộng cố định 240px, tài khoản nằm trong sidebar. Nội dung cuộn riêng. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
 
 ### API và accessibility
 
@@ -297,6 +297,7 @@ export const MobileInteractions = meta.story({
     const open = canvas.getByRole('button', { name: 'Mở menu' });
     await userEvent.click(open);
     await expect(canvas.getByRole('dialog')).toHaveAttribute('open');
+    await expect(canvas.getByRole('dialog')).toHaveStyle({ width: '240px' });
     await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
     await expect(canvas.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible();
     await waitFor(() => expect(open).toHaveFocus());
@@ -304,16 +305,16 @@ export const MobileInteractions = meta.story({
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveAttribute('aria-expanded', 'false'));
     await waitFor(() => expect(open).toHaveFocus());
-    await expect(open).toHaveTextContent('Hóa đơn');
+    await expect(open).toHaveTextContent(/^$/);
     await userEvent.click(open);
     const accountButton = canvas.getByRole('button', { name: /Quản lý.*tài khoản/ });
     await userEvent.click(accountButton);
     await expect(canvas.getByRole('button', { name: 'Cài đặt' })).toHaveFocus();
     await userEvent.click(canvas.getByRole('button', { name: 'Cài đặt' }));
-    await expect(canvas.getByRole('status')).toHaveTextContent('Cài đặt — thao tác minh họa');
     await expect(accountButton).toHaveFocus();
     await userEvent.click(canvas.getByRole('button', { name: 'Đóng menu' }));
     await expect(open).toHaveFocus();
+    await expect(canvas.getByRole('status')).toHaveTextContent('Cài đặt — thao tác minh họa');
   },
 });
 export const Interactions = meta.story({

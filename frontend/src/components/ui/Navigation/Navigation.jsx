@@ -161,7 +161,7 @@ export function Navigation({
   </aside>;
 }
 
-/** Mobile bottom bar and native modal drawer. The parent supplies the current page
+/** Mobile header and native modal drawer. The parent supplies the current page
  * and content; the browser handles focus containment and inert background. */
 export function MobileNavigation({ children, ...props }) {
   const dialog = useRef(null);
@@ -169,7 +169,6 @@ export function MobileNavigation({ children, ...props }) {
   const [open, setOpen] = useState(false);
   const [closeSignal, setCloseSignal] = useState(0);
   const dialogId = useId();
-  const currentLabel = props.items.find(item => item.id === props.activeId)?.label ?? props.brand ?? 'GK Rentkit';
   const show = () => {
     dialog.current?.showModal();
     setOpen(true);
@@ -186,7 +185,6 @@ export function MobileNavigation({ children, ...props }) {
       <button ref={trigger} className="gk-navigation-mobile__menu-trigger" type="button" aria-label="Mở menu"
         aria-haspopup="dialog" aria-expanded={open} aria-controls={dialogId} onClick={show}>
         <ListIcon weight="regular" size={20} aria-hidden="true" />
-        <span title={currentLabel}>{currentLabel}</span>
       </button>
     </header>
     <div className="gk-navigation-mobile__content">{children}</div>
