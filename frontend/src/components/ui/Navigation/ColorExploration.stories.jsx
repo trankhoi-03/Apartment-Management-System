@@ -30,9 +30,9 @@ Navigation là điều hướng cấp chính của ứng dụng. Chọn mục t�
 | --- | --- |
 | ≥ 1280px | Expanded 240px |
 | 1024–1279px | Collapsed 64px; toggle bên ngoài |
-| Dưới 1024px | Header 56px + drawer tối đa 320px |
+| Dưới 1024px | Bottom Bar 56px + drawer tối đa 320px |
 
-Desktop/tablet cho phép tự đổi trạng thái thu gọn. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
+Desktop/tablet cho phép tự đổi trạng thái thu gọn. Dưới 1024px, Bottom Bar cố định ở đáy, hiển thị tên trang hiện tại, nút List và avatar mở Cài đặt/Đăng xuất; nội dung cuộn riêng, không bị che. Mobile dùng drawer modal: tự đóng khi chọn trang, bấm nền ngoài, nút đóng hoặc Escape. Focus trở lại nút mở. Chọn **Responsive** và đổi Viewport size trên toolbar để kiểm tra kích thước thực tế.
 
 ### API và accessibility
 
@@ -110,7 +110,7 @@ function ComparePreview() {
   </section>;
 }
 
-// Story-only application canvas; Navigation and its shell remain unchanged.
+// Story-only application canvas.
 const responsivePreviewStyles = `
   .gk-responsive-demo {
     min-height: 100dvh;
@@ -125,8 +125,7 @@ const responsivePreviewStyles = `
   .gk-responsive-demo .gk-navigation-shell {
     background: var(--color-bg-canvas);
   }
-  .gk-responsive-demo .gk-navigation-shell__content,
-  .gk-responsive-demo > .gk-navigation-mobile {
+  .gk-responsive-demo .gk-navigation-shell__content {
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -248,7 +247,7 @@ function MobilePreview({ appearance = 'white', adaptive = false }) {
     onSettings={() => setNotice('Cài đặt — thao tác minh họa')}
     onSignOut={() => setNotice('Đăng xuất — thao tác minh họa')}>
     {adaptive ? <ResponsiveContent activeId={activeId} notice={notice} /> :
-      <main lang="vi" style={{ padding: 16, minHeight: 'calc(100dvh - 56px)', background: 'var(--color-bg-canvas)', fontFamily: 'var(--type-body-md-family)' }}>
+      <main lang="vi" style={{ padding: 16, flex: 1, background: 'var(--color-bg-canvas)', fontFamily: 'var(--type-body-md-family)' }}>
         <h1 style={{ fontSize: 24, fontWeight: 600, overflowWrap: 'anywhere' }}>{items.find(item => item.id === activeId)?.label}</h1>
         <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
       </main>}
@@ -305,6 +304,13 @@ export const MobileInteractions = meta.story({
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(open).toHaveAttribute('aria-expanded', 'false'));
     await waitFor(() => expect(open).toHaveFocus());
+    await expect(open).toHaveTextContent('Hóa đơn');
+    const accountButton = canvas.getByRole('button', { name: /Quản lý.*tài khoản/ });
+    await userEvent.click(accountButton);
+    await expect(canvas.getByRole('button', { name: 'Cài đặt' })).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: 'Cài đặt' }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('Cài đặt — thao tác minh họa');
+    await expect(accountButton).toHaveFocus();
   },
 });
 export const Interactions = meta.story({
