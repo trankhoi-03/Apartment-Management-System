@@ -110,18 +110,150 @@ function ComparePreview() {
   </section>;
 }
 
+// Story-only application canvas; Navigation and its shell remain unchanged.
+const responsivePreviewStyles = `
+  .gk-responsive-demo {
+    min-height: 100dvh;
+    color: var(--color-text-primary);
+    background: var(--color-bg-canvas);
+    font-family: var(--type-body-md-family);
+    --preview-margin: var(--layout-margin-mobile);
+    --preview-gap: var(--layout-card-gap-mobile);
+    --preview-section-gap: var(--layout-section-gap-mobile);
+    --preview-columns: var(--layout-columns-mobile);
+  }
+  .gk-responsive-demo .gk-navigation-shell {
+    background: var(--color-bg-canvas);
+  }
+  .gk-responsive-demo .gk-navigation-shell__content,
+  .gk-responsive-demo > .gk-navigation-mobile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100dvh;
+  }
+  .gk-responsive-demo__main {
+    flex: 1;
+    min-width: 0;
+    padding: var(--preview-margin);
+    background: var(--color-bg-canvas);
+  }
+  .gk-responsive-demo__header {
+    margin-bottom: var(--preview-section-gap);
+  }
+  .gk-responsive-demo__header h1 {
+    font-family: var(--type-heading-1-family);
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: var(--type-heading-1-weight);
+    letter-spacing: var(--type-heading-1-letter-spacing);
+    overflow-wrap: anywhere;
+  }
+  .gk-responsive-demo__description,
+  .gk-responsive-demo__notice {
+    font-size: var(--type-body-md-size);
+    line-height: var(--type-body-md-line-height);
+    color: var(--color-text-secondary);
+  }
+  .gk-responsive-demo__description { margin-top: 8px; }
+  .gk-responsive-demo__notice:not(:empty) { margin-top: 8px; }
+  .gk-responsive-demo__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--preview-columns), minmax(0, 1fr));
+    gap: var(--preview-gap);
+  }
+  .gk-responsive-demo__card {
+    grid-column: span 2;
+    min-width: 0;
+    min-height: 104px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-container);
+    background: var(--color-bg-surface);
+  }
+  .gk-responsive-demo__card--panel {
+    grid-column: 1 / -1;
+    min-height: 232px;
+  }
+  .gk-responsive-demo__placeholder {
+    display: block;
+    height: 10px;
+    width: 65%;
+    border-radius: 4px;
+    background: var(--color-bg-subtle);
+  }
+  .gk-responsive-demo__placeholder--value {
+    height: 24px;
+    width: 44%;
+    background: var(--color-bg-muted);
+  }
+  .gk-responsive-demo__placeholder--panel {
+    width: 100%;
+    flex: 1;
+    min-height: 120px;
+  }
+  @media (min-width: 768px) {
+    .gk-responsive-demo {
+      --preview-margin: var(--layout-margin-tablet);
+      --preview-gap: var(--layout-card-gap-tablet);
+      --preview-section-gap: var(--layout-section-gap-tablet);
+      --preview-columns: var(--layout-columns-tablet);
+    }
+    .gk-responsive-demo__card--panel { grid-column: span 4; }
+  }
+  @media (min-width: 1280px) {
+    .gk-responsive-demo {
+      --preview-margin: var(--layout-margin-desktop);
+      --preview-gap: var(--layout-card-gap-desktop);
+      --preview-section-gap: var(--layout-section-gap-desktop);
+      --preview-columns: var(--layout-columns-desktop);
+    }
+    .gk-responsive-demo__main { padding-block: 24px 40px; }
+    .gk-responsive-demo__header h1 { font-size: 28px; line-height: 36px; }
+    .gk-responsive-demo__card { grid-column: span 3; padding: 20px; }
+    .gk-responsive-demo__card--panel { grid-column: span 6; }
+  }
+`;
+
+function ResponsiveContent({ activeId, notice }) {
+  return <main lang="vi" className="gk-responsive-demo__main">
+    <header className="gk-responsive-demo__header">
+      <h1>{items.find(item => item.id === activeId)?.label}</h1>
+      <p className="gk-responsive-demo__description">{activeId === 'overview'
+        ? 'Nắm bắt nhanh tình hình kinh doanh và các công việc cần xử lý.'
+        : 'Nội dung minh họa bố cục.'}</p>
+      <p role="status" className="gk-responsive-demo__notice">{notice}</p>
+    </header>
+    <div aria-hidden="true" className="gk-responsive-demo__grid">
+      {Array.from({ length: 4 }, (_, i) => <div key={i} className="gk-responsive-demo__card">
+        <span className="gk-responsive-demo__placeholder" />
+        <span className="gk-responsive-demo__placeholder gk-responsive-demo__placeholder--value" />
+      </div>)}
+      {Array.from({ length: 2 }, (_, i) => <div key={i} className="gk-responsive-demo__card gk-responsive-demo__card--panel">
+        <span className="gk-responsive-demo__placeholder" />
+        <span className="gk-responsive-demo__placeholder gk-responsive-demo__placeholder--panel" />
+      </div>)}
+    </div>
+  </main>;
+}
+
 function MobilePreview({ appearance = 'white', adaptive = false }) {
   const [activeId, setActiveId] = useState('overview');
   const [notice, setNotice] = useState('');
   const Shell = adaptive ? ResponsiveNavigation : MobileNavigation;
-  return <Shell appearance={appearance} items={items} account={account} activeId={activeId} onSelect={setActiveId}
+  const example = <Shell appearance={appearance} items={items} account={account} activeId={activeId} onSelect={setActiveId}
     onSettings={() => setNotice('Cài đặt — thao tác minh họa')}
     onSignOut={() => setNotice('Đăng xuất — thao tác minh họa')}>
-    <main lang="vi" style={{ padding: 16, minHeight: 'calc(100dvh - 56px)', background: 'var(--color-bg-canvas)', fontFamily: 'var(--type-body-md-family)' }}>
-      <h1 style={{ fontSize: 24, fontWeight: 600, overflowWrap: 'anywhere' }}>{items.find(item => item.id === activeId)?.label}</h1>
-      <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
-    </main>
+    {adaptive ? <ResponsiveContent activeId={activeId} notice={notice} /> :
+      <main lang="vi" style={{ padding: 16, minHeight: 'calc(100dvh - 56px)', background: 'var(--color-bg-canvas)', fontFamily: 'var(--type-body-md-family)' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 600, overflowWrap: 'anywhere' }}>{items.find(item => item.id === activeId)?.label}</h1>
+        <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
+      </main>}
   </Shell>;
+  return adaptive ? <div className="gk-responsive-demo"><style>{responsivePreviewStyles}</style>{example}</div> : example;
 }
 
 function StatePreview() {
