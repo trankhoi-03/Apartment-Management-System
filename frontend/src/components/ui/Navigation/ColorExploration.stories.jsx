@@ -1,101 +1,171 @@
-import { useState, useRef, useLayoutEffect } from 'react';
-import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, HouseIcon, CaretUpDownIcon, GearIcon, SignOutIcon , ListIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon } from '@phosphor-icons/react';
+import { expect, waitFor } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
+import { Navigation, MobileNavigation, ResponsiveNavigation, navigationAppearances } from './index';
 
-const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', parameters: { layout: 'fullscreen', controls: { disable: true } } });
-const palette = name => 'var(--primitive-color-' + name + ')';
-const themes = [
-  ['Brand','brand-400','brand-100','neutral-white','brand-300'],
-  ['Dark Neutral','neutral-900','neutral-300','neutral-white','neutral-500'],
-  ['White','neutral-white','neutral-600','brand-400','brand-250'],
-  ['Light Neutral','neutral-100','neutral-600','brand-500','brand-250'],
-];
+const meta = preview.meta({ title: 'Components/Navigation/Color Exploration', component: Navigation,
+  parameters: { layout: 'fullscreen', controls: { disable: true } } });
+
 const items = [
-  ['Tổng quan vận hành', SquaresFourIcon], ['Phòng và Hợp đồng', BuildingsIcon],
-  ['Khách thuê', UsersIcon], ['Hóa đơn', ReceiptIcon], ['Sự cố', WarningIcon],
-  ['Nhân viên', UserIcon], ['Giao dịch', ArrowsLeftRightIcon], ['Phân tích tài chính', ChartBarIcon],
+  { id: 'overview', label: 'Tổng quan vận hành', Icon: SquaresFourIcon },
+  { id: 'rooms', label: 'Phòng và Hợp đồng', Icon: BuildingsIcon },
+  { id: 'tenants', label: 'Khách thuê', Icon: UsersIcon },
+  { id: 'invoices', label: 'Hóa đơn', Icon: ReceiptIcon },
+  { id: 'issues', label: 'Sự cố', Icon: WarningIcon },
+  { id: 'staff', label: 'Nhân viên', Icon: UserIcon },
+  { id: 'transactions', label: 'Giao dịch', Icon: ArrowsLeftRightIcon },
+  { id: 'analytics', label: 'Phân tích tài chính', Icon: ChartBarIcon },
 ];
-// Story-local palette mappings for exploration only; no shared token changes.
-function CompareSidebar({collapsed:initialCollapsed,active,onSelect,theme,opacity}) {
-  const [collapsed,setCollapsed]=useState(initialCollapsed);
-  const [name,bg,fg,selected,overlay]=theme;
-  const light=name==="White"||name==="Light Neutral";
-  const [open,setOpen]=useState(false);
-  const [notice,setNotice]=useState('');
-  const [offset,setOffset]=useState(0);
-  const group=useRef(null);
-  const trigger=useRef(null);
-  useLayoutEffect(()=>{
-    const el=group.current;
-    if(!el)return;
-    const measure=()=>{const row=el.children[active];if(row)setOffset(row.offsetTop+(row.offsetHeight-24)/2);};
-    measure();
-    const observer=new ResizeObserver(measure);observer.observe(el);
-    return ()=>observer.disconnect();
-  },[active,collapsed]);
-  return <div className="gk-nav-study" data-collapsed={collapsed} style={{width:collapsed?64:240,"--nav-bg":palette(bg),"--nav-fg":palette(fg),"--nav-selected":palette(selected),"--nav-border":palette(name==="Brand"?"brand-300":name==="Dark Neutral"?"neutral-700":"neutral-200"),"--nav-hover":name==="White"?palette("neutral-100"):light?palette("neutral-200"):"color-mix(in srgb, "+palette(overlay)+" 15%, "+palette(bg)+")","--nav-active":"color-mix(in srgb, "+palette(overlay)+" "+opacity+"%, "+palette(bg)+")","--nav-primary":light?"var(--color-text-primary)":palette(selected),"--nav-hover-shadow":light?"0 4px 16px rgb(0 0 0 / .08)":"0 8px 24px rgb(0 0 0 / .32), 0 2px 8px rgb(0 0 0 / .20)"}}>
-    <div className="gk-nav-brand"><HouseIcon size={28} aria-hidden="true"/>{!collapsed&&<span>GK Rentkit</span>}<button type="button" className="gk-nav-toggle" aria-expanded={!collapsed} aria-label={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} title={collapsed?'Mở rộng sidebar':'Thu gọn sidebar'} onClick={()=>{setOpen(false);setCollapsed(v=>!v);}}><ListIcon size={20} weight="regular" aria-hidden="true"/></button></div>
-    <div className="gk-nav-divider"/>
-    <div className="gk-nav-items" ref={group} role="group" aria-label={name+(collapsed?' Collapsed':' Expanded')}>
-      {items.map(([label,Icon],i)=><button key={label} type="button" className="gk-nav-item" aria-label={label} title={collapsed?label:undefined} aria-pressed={active===i} onClick={()=>onSelect(i)}>
-        <Icon className="gk-nav-icon" size={20} weight="regular" aria-hidden="true"/>{!collapsed&&<span>{label}</span>}
-      </button>)}
-      <span className="gk-nav-indicator" aria-hidden="true" style={{transform:'translateY('+offset+'px)'}}/>
-    </div>
-    <div className="gk-nav-spacer"/>
-    <div className="gk-nav-account" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>
-      <button ref={trigger} className="gk-nav-account-trigger" type="button" aria-label="Tài khoản quản lý" aria-expanded={open} onClick={()=>{setOpen(!open);setNotice('');}}>
-        <span className="gk-nav-avatar"><UserIcon size={20} weight="regular" aria-hidden="true"/></span>
-        {!collapsed&&<><span className="gk-nav-account-label"><strong>Quản lý</strong><small>GK Rentkit</small></span><CaretUpDownIcon size={16} aria-hidden="true"/></>}
-      </button>
-      {open&&<div className="gk-nav-account-panel" role="group" aria-label="Thao tác tài khoản">
-        <button type="button" onClick={()=>{setNotice('Cài đặt — thao tác minh họa');setOpen(false);trigger.current?.focus();}}><GearIcon size={20} aria-hidden="true"/>Cài đặt</button>
-        <button type="button" onClick={()=>{setNotice('Đăng xuất — thao tác minh họa');setOpen(false);trigger.current?.focus();}}><SignOutIcon size={20} aria-hidden="true"/>Đăng xuất</button>
-      </div>}
-      <span role="status" className="gk-nav-sr">{notice}</span>
-    </div>
+const account = { name: 'Quản lý', organization: 'GK Rentkit' };
+const demoStyle = { padding: 24, background: 'var(--color-bg-canvas)', minHeight: '100vh',
+  fontFamily: 'var(--type-body-md-family)', color: 'var(--color-text-primary)' };
+const examplesStyle = { display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' };
+const headingStyle = { fontSize: 14, fontWeight: 600, marginBottom: 8 };
+
+function Example({ initialCollapsed = false, appearance = 'white', height = 600, activeOpacity = 30,
+  activeId, onSelect, onNotice, demoAccount = account, instanceLabel }) {
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  return <div style={{ height, width: collapsed ? 104 : 240, maxWidth: '100%' }}>
+    <Navigation items={items} account={demoAccount} activeId={activeId} onSelect={onSelect}
+      collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} appearance={appearance}
+      activeOpacity={activeOpacity} label={instanceLabel}
+      onSettings={() => onNotice('Cài đặt — thao tác minh họa')}
+      onSignOut={() => onNotice('Đăng xuất — thao tác minh họa')} />
   </div>;
 }
-function Exploration() {
-  const [active,setActive]=useState(0);
-  const [opacity,setOpacity]=useState(30);
-  return <section lang="vi" style={{padding:24,background:'var(--color-bg-canvas)',minHeight:'100vh',fontFamily:'var(--type-body-md-family)',color:'var(--color-text-primary)'}}>
-    <style>{`
-      .gk-nav-study{position:relative;display:flex;flex-direction:column;min-height:600px;max-width:100%;background:var(--nav-bg);border:1px solid var(--nav-border);border-radius:12px;isolation:isolate}
-      .gk-nav-study:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--nav-hover-shadow);opacity:0;pointer-events:none;transition:opacity 150ms ease;z-index:-1}
-      .gk-nav-brand{display:flex;align-items:center;gap:12px;padding:20px;color:var(--nav-selected);font-size:18px;font-weight:600}
-      .gk-nav-brand>svg{flex-shrink:0}.gk-nav-brand>span{flex:1;white-space:nowrap}.gk-nav-study:not([data-collapsed=true]) .gk-nav-brand{gap:8px;padding-inline:12px}.gk-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;margin-left:auto;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-bg);color:var(--nav-selected);cursor:pointer}
-      .gk-nav-study[data-collapsed=false] .gk-nav-toggle:not(:hover):not(:active){border-color:transparent;background:transparent}
-      .gk-nav-study[data-collapsed=true] .gk-nav-toggle{position:absolute;left:calc(100% + 8px);top:18px;margin:0;z-index:4}
-      @media(hover:hover) and (pointer:fine){.gk-nav-toggle:hover{background:var(--nav-hover)}}
-      .gk-nav-divider{border-top:1px solid var(--nav-border);margin:0 20px 24px}
-      .gk-nav-items{position:relative}
-      .gk-nav-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:12px 20px;text-align:left;font:inherit;font-size:14px;line-height:20px;font-weight:500;color:var(--nav-fg);border:0;background:transparent;cursor:pointer;position:relative;isolation:isolate}
-      .gk-nav-item:before{content:"";position:absolute;inset:2px 8px;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-hover);opacity:0;transition:opacity 150ms ease;z-index:-1}
-      .gk-nav-item[aria-pressed=true]{color:var(--nav-selected);font-weight:600}
-      .gk-nav-item[aria-pressed=true]:before{background:var(--nav-active);opacity:1}
-      .gk-nav-icon{flex-shrink:0;opacity:.6;transition:transform 150ms ease}
-      .gk-nav-indicator{position:absolute;right:0;top:0;width:3px;height:24px;border-radius:2px;background:var(--nav-selected);transition:transform 180ms cubic-bezier(.77,0,.175,1);pointer-events:none}
-      .gk-nav-spacer{flex:1;min-height:48px}
-      .gk-nav-account{position:relative;margin:8px}
-      .gk-nav-account-trigger{display:flex;align-items:center;gap:8px;width:100%;padding:8px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--nav-fg);text-align:left;cursor:pointer;font:inherit}
-      .gk-nav-account-trigger[aria-expanded=true]{border-color:var(--nav-border);background:var(--nav-hover)}
-      .gk-nav-avatar{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border:1px solid var(--nav-border);border-radius:50%;background:var(--nav-hover)}
-      .gk-nav-account-label{display:flex;flex-direction:column;flex:1;font-size:14px;line-height:20px}.gk-nav-account-label strong{font-weight:600;color:var(--nav-primary)}.gk-nav-account-label small{font-size:12px}
-      .gk-nav-account-panel{position:absolute;bottom:calc(100% + 8px);left:0;width:200px;max-width:calc(100vw - 48px);padding:4px;border:1px solid var(--nav-border);border-radius:8px;background:var(--nav-bg);box-shadow:0 4px 16px rgb(0 0 0 / .08);z-index:3;transform-origin:bottom left;animation:gk-nav-enter 180ms cubic-bezier(.23,1,.32,1)}
-      .gk-nav-account-panel button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px;border:0;border-radius:4px;background:transparent;color:var(--nav-primary);font:inherit;font-size:14px;cursor:pointer}
-      .gk-nav-study button:focus-visible{outline:2px solid var(--nav-selected);outline-offset:-2px}
-      .gk-nav-study[data-collapsed=true] .gk-nav-brand,.gk-nav-study[data-collapsed=true] .gk-nav-item,.gk-nav-study[data-collapsed=true] .gk-nav-account-trigger{justify-content:center;padding-inline:0}
-      .gk-nav-study[data-collapsed=true] .gk-nav-icon{opacity:1}
-      .gk-nav-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-      @keyframes gk-nav-enter{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-      @media(hover:hover) and (pointer:fine){.gk-nav-study:hover:before{opacity:1}.gk-nav-toggle:hover{border-color:var(--nav-border);background:var(--nav-hover)}.gk-nav-item:not([aria-pressed=true]):hover:before{opacity:1}.gk-nav-item:not([aria-pressed=true]):hover .gk-nav-icon{transform:scale(1.1)}.gk-nav-account-trigger:hover{border-color:var(--nav-border)}.gk-nav-account-panel button:hover{background:var(--nav-hover)}}
-      @media(prefers-reduced-motion:reduce){.gk-nav-study *, .gk-nav-study:before,.gk-nav-item:before{transition:none!important;animation:none!important}.gk-nav-icon{transform:none!important}}
-    `}</style>
-    <h2 style={{fontSize:24,fontWeight:600}}>Navigation — Color Exploration</h2>
-    <p style={{marginBlock:'8px 24px'}}>Expanded 60% · Collapsed 100% · Tài khoản chỉ minh họa, không đăng xuất thật.</p>
-    <label style={{display:'flex',alignItems:'center',gap:12,marginBlock:20}}>Active opacity: {opacity}% <input type="range" min="0" max="60" step="5" value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label>
-    <div style={{display:'flex',flexWrap:'wrap',gap:24,alignItems:'flex-start'}}>{themes.map(theme=><article key={theme[0]} style={{maxWidth:'100%'}}><h3 style={{fontSize:14,fontWeight:600,marginBottom:8}}>{theme[0]}</h3><div style={{display:'flex',flexWrap:'wrap',gap:44,paddingRight:40,alignItems:'flex-start'}}>{[false,true].map(collapsed=><CompareSidebar key={String(collapsed)} theme={theme} opacity={opacity} active={active} onSelect={setActive} collapsed={collapsed}/>)}</div></article>)}</div>
+
+function ComparePreview() {
+  const [activeId, setActiveId] = useState('overview');
+  const [opacity, setOpacity] = useState(30);
+  const [notice, setNotice] = useState('');
+  return <section lang="vi" style={demoStyle}>
+    <h2 style={{ fontSize: 24, fontWeight: 600 }}>Navigation — Color Exploration</h2>
+    <p style={{ marginBlock: '8px 24px' }}>Expanded 60% · Collapsed 100% · Tài khoản chỉ minh họa.</p>
+    <label style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBlock: 20 }}>
+      Active opacity: {opacity}% <input type="range" min="0" max="60" step="5" value={opacity} onChange={e => setOpacity(Number(e.target.value))} />
+    </label>
+    <div style={{ ...examplesStyle, gap: 24 }}>
+      {navigationAppearances.map(({ value, label }) => <article key={value} style={{ maxWidth: '100%' }}>
+        <h3 style={headingStyle}>{label}</h3>
+        <div style={examplesStyle}>{[false, true].map(collapsed => <Example key={String(collapsed)}
+          appearance={value} activeOpacity={opacity} activeId={activeId} onSelect={setActiveId}
+          onNotice={setNotice} initialCollapsed={collapsed} instanceLabel={label + (collapsed ? ' Collapsed' : ' Expanded')} />)}</div>
+      </article>)}
+    </div>
+    <p role="status" style={{ fontSize: 14, marginTop: 12 }}>{notice}</p>
   </section>;
 }
-export const Compare = meta.story({name:'Compare',render:()=> <Exploration/>});
+
+function PlaygroundPreview() {
+  const [activeId, setActiveId] = useState('overview');
+  const [appearance, setAppearance] = useState('white');
+  const [notice, setNotice] = useState('');
+  return <section lang="vi" style={{ ...demoStyle, padding: 16 }}>
+    <h2 style={{ fontSize: 24, fontWeight: 600 }}>Navigation</h2>
+    <label style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBlock: 16 }}>
+      Appearance
+      <select value={appearance} onChange={event => setAppearance(event.target.value)}
+        style={{ minHeight: 36, padding: '4px 8px', border: '1px solid var(--color-border-control)', borderRadius: 8, background: 'var(--color-bg-surface)' }}>
+        {navigationAppearances.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+    <div style={examplesStyle}>
+      {[false, true].map(collapsed => <div key={String(collapsed)} style={{ maxWidth: '100%' }}>
+        <h3 style={headingStyle}>{collapsed ? 'Collapsed' : 'Expanded'}</h3>
+        <Example initialCollapsed={collapsed} appearance={appearance} activeId={activeId} onSelect={setActiveId}
+          onNotice={setNotice} instanceLabel={collapsed ? 'Collapsed' : 'Expanded'} />
+      </div>)}
+    </div>
+    <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
+    <h3 style={{ ...headingStyle, marginTop: 24 }}>Responsive mobile</h3>
+    <iframe title="Responsive mobile — Navigation" loading="lazy"
+      src={`./iframe.html?id=components-navigation-color-exploration--responsive-mobile&viewMode=story&args=appearance:${appearance}`}
+      style={{ display: 'block', width: 375, maxWidth: '100%', height: 640, border: '1px solid var(--color-border-subtle)', borderRadius: 12, background: 'var(--color-bg-canvas)' }} />
+  </section>;
+}
+
+function MobilePreview({ appearance = 'white', adaptive = false }) {
+  const [activeId, setActiveId] = useState('overview');
+  const [notice, setNotice] = useState('');
+  const Shell = adaptive ? ResponsiveNavigation : MobileNavigation;
+  return <Shell appearance={appearance} items={items} account={account} activeId={activeId} onSelect={setActiveId}
+    onSettings={() => setNotice('Cài đặt — thao tác minh họa')}
+    onSignOut={() => setNotice('Đăng xuất — thao tác minh họa')}>
+    <main lang="vi" style={{ padding: 16, minHeight: 'calc(100dvh - 56px)', background: 'var(--color-bg-canvas)', fontFamily: 'var(--type-body-md-family)' }}>
+      <h1 style={{ fontSize: 24, fontWeight: 600, overflowWrap: 'anywhere' }}>{items.find(item => item.id === activeId)?.label}</h1>
+      <p role="status" style={{ fontSize: 14, marginTop: 8 }}>{notice}</p>
+    </main>
+  </Shell>;
+}
+
+function StatePreview() {
+  const [activeId, setActiveId] = useState('overview');
+  const [notice, setNotice] = useState('');
+  return <section lang="vi" style={demoStyle}>
+    <h2 style={{ fontSize: 24, fontWeight: 600, marginBottom: 16 }}>Navigation — States</h2>
+    <div style={examplesStyle}>
+      <div style={{ maxWidth: '100%' }}><h3 style={headingStyle}>Chiều cao giới hạn · Scroll</h3>
+        <Example activeId={activeId} onSelect={setActiveId} onNotice={setNotice} height={360} instanceLabel="Scroll" />
+      </div>
+      <div style={{ maxWidth: '100%' }}><h3 style={headingStyle}>Tên tài khoản dài</h3>
+        <Example activeId={activeId} onSelect={setActiveId} onNotice={setNotice} instanceLabel="Tên dài"
+          demoAccount={{ name: 'Nguyễn Thị Minh Anh', organization: 'Công ty quản lý nhà cho thuê GK Rentkit' }} />
+      </div>
+      <div style={{ maxWidth: '100%' }}><h3 style={headingStyle}>Collapsed · Tooltip</h3>
+        <Example activeId={activeId} onSelect={setActiveId} onNotice={setNotice} initialCollapsed instanceLabel="Tooltip" />
+      </div>
+    </div>
+    <p role="status" style={{ fontSize: 14, marginTop: 12 }}>{notice}</p>
+  </section>;
+}
+
+function InteractionPreview() {
+  const [activeId, setActiveId] = useState('overview');
+  const [notice, setNotice] = useState('');
+  return <section lang="vi" style={demoStyle}>
+    <Example activeId={activeId} onSelect={setActiveId} onNotice={setNotice} instanceLabel="Điều hướng chính" />
+    <p role="status">{notice}</p>
+  </section>;
+}
+
+export const Compare = meta.story({ render: () => <ComparePreview /> });
+export const Playground = meta.story({ name: 'Playground — White baseline', render: () => <PlaygroundPreview /> });
+export const States = meta.story({ render: () => <StatePreview /> });
+export const ResponsiveMobile = meta.story({
+  name: 'Responsive mobile', args: { appearance: 'white' }, render: ({ appearance }) => <MobilePreview appearance={appearance} />,
+});
+export const AdaptiveViewport = meta.story({ render: () => <MobilePreview adaptive /> });
+export const MobileInteractions = meta.story({
+  render: () => <MobilePreview />,
+  play: async ({ canvas, userEvent }) => {
+    const open = canvas.getByRole('button', { name: 'Mở menu' });
+    await userEvent.click(open);
+    await expect(canvas.getByRole('dialog')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
+    await expect(canvas.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible();
+    await expect(open).toHaveFocus();
+    await userEvent.click(open);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(open).toHaveAttribute('aria-expanded', 'false'));
+    await expect(open).toHaveFocus();
+  },
+});
+export const Interactions = meta.story({
+  render: () => <InteractionPreview />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Hóa đơn' }));
+    await expect(canvas.getByRole('button', { name: 'Hóa đơn' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(canvas.getByRole('button', { name: 'Thu gọn sidebar' }));
+    await expect(canvas.getByRole('button', { name: 'Mở rộng sidebar' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: /Quản lý.*tài khoản/ }));
+    await expect(canvas.getByRole('button', { name: 'Cài đặt' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.getByRole('button', { name: /Quản lý.*tài khoản/ })).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: /Quản lý.*tài khoản/ }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Đăng xuất' }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('Đăng xuất — thao tác minh họa');
+    await userEvent.click(canvas.getByRole('button', { name: 'Mở rộng sidebar' }));
+    await expect(canvas.getByRole('button', { name: 'Hóa đơn' })).toHaveAttribute('aria-current', 'page');
+  },
+});
