@@ -32,7 +32,7 @@ const meta = preview.meta({
 
 **Cách dùng** · Truyền nhãn bằng children. Mặc định là neutral, light và sm. Truyền phần tử JSX Phosphor Regular qua leadingIcon. Biểu tượng trang trí được ẩn khỏi trình đọc màn hình. Badge không nhận focus và không có thao tác nhấn.
 
-**Kích thước** · Badge cao tối thiểu 24px trong bảng, danh sách và thẻ. Đệm ngang 8px, đệm dọc 2px, chữ 12/18, độ đậm 500, icon 16px và khoảng cách 4px. Nhãn tự xuống dòng khi cần.
+**Kích thước** · Badge cao tối thiểu 24px trong bảng, danh sách và thẻ. Đệm ngang 8px, đệm dọc 2px, chữ 12/18, độ đậm 500, icon 16px và khoảng cách 4px. Dùng nhãn trạng thái ngắn, rõ nghĩa.
 
 **Màu sắc** · Light dành cho trạng thái lặp lại. Strong nhấn mạnh một thông tin cần chú ý. Outline giảm diện tích nền màu trên Surface và Canvas. Kiểm tra lại tương phản nếu dùng trên nền khác.
 
@@ -175,13 +175,6 @@ export const UsageAndEdgeCases = meta.story({
           </tr>)}
       </tbody>
     </table>
-    <section>
-      <h3 className="font-semibold mb-3">Nhãn dài trong vùng hẹp</h3>
-      <div style={{...row,maxWidth:'14rem'}}>
-        <Badge variant="warning" leadingIcon={<WarningIcon />}>Hợp đồng sắp hết hạn trong vòng 7 ngày</Badge>
-        <Badge appearance="outline">Chưa hoàn tất đăng ký tạm trú</Badge>
-      </div>
-    </section>
   </Sheet>,
   play: async ({canvasElement}) => {
     await expect(canvasElement.querySelector('.gk-badge:is([tabindex], [role], [aria-live])')).toBeNull();
