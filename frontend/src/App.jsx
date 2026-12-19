@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import LandingPage from "./pages/LandingPage"; 
@@ -11,6 +12,8 @@ import IncidentsPage from "./pages/IncidentPage";
 import StaffPage from "./pages/StaffPage";
 import TransactionPage from "./pages/TransactionPage";
 import FinancialPage from "./pages/FinancialPage";
+
+const DashboardDesignPreview = lazy(() => import("./design-preview/dashboard/Dashboard"));
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("access_token");
@@ -49,6 +52,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/design-preview/dashboard" element={<Suspense fallback={<p role="status">Đang tải bản thử…</p>}><DashboardDesignPreview /></Suspense>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
