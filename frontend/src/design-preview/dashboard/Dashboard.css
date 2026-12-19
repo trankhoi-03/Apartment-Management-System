@@ -63,8 +63,10 @@
 .gk-dashboard .dash-ticks span { flex: 1 1 0; min-width: 0; text-align: center; }
 .gk-dashboard .dash-chart-reading { margin-top: auto; padding-top: 12px; }
 .gk-dashboard .dash-room-body { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px; margin-top: 24px; }
-.gk-dashboard .dash-ring { --diameter: 140px; width: var(--diameter); height: var(--diameter); border-radius: 50%; display: grid; place-items: center; flex: none; }
-.gk-dashboard .dash-ring-label { display: grid; align-content: center; justify-items: center; gap: 2px; width: calc(100% - 34px); height: calc(100% - 34px); background: var(--color-bg-surface); border-radius: 50%; }
+.gk-dashboard .dash-ring { --diameter: 140px; width: var(--diameter); height: var(--diameter); border-radius: 50%; display: grid; place-items: center; flex: none; position: relative; }
+.gk-dashboard .dash-ring-arcs { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.gk-dashboard .dash-ring-arcs circle { r: calc(50% - 8.5px); stroke-width: 17px; }
+.gk-dashboard .dash-ring-label { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; width: calc(100% - 34px); height: calc(100% - 34px); background: var(--color-bg-surface); border-radius: 50%; }
 .gk-dashboard .dash-ring-label .dash-number { font-size: var(--type-metric-sm-size); line-height: var(--type-metric-sm-line-height); }
 .gk-dashboard .dash-ring-label span { font-size: var(--type-caption-size); line-height: var(--type-caption-line-height); color: var(--color-text-secondary); }
 .gk-dashboard .dash-roomlist { flex: 1 1 145px; min-width: 0; margin: 0; }

@@ -122,17 +122,18 @@ function RoomRing({ counts, total }) {
   // Each boundary gets a ~3px gap at the desktop ring's centerline.
   // Reduce the gap for small slices, and omit it for a single status.
   const halfGap = (a, b) => slices.length === 1 ? 0 : Math.min(0.4, a.span * 0.2, b.span * 0.2);
-  const stops = slices.flatMap((slice, i) => {
+  const arcs = slices.map((slice, i) => {
     const { color, start, end } = slice;
     const leading = start + halfGap(slices[(i + slices.length - 1) % slices.length], slice);
     const trailing = end - halfGap(slice, slices[(i + 1) % slices.length]);
-    return [
-      ...(leading > start ? [`transparent ${start}% ${leading}%`] : []),
-      `${color} ${leading}% ${trailing}%`,
-      ...(trailing < end ? [`transparent ${trailing}% ${end}%`] : []),
-    ];
+    return { color, leading, length: trailing - leading };
   });
-  return <div className="dash-ring" style={{ background: 'conic-gradient(' + stops.join(',') + ')' }}>
+  return <div className="dash-ring">
+    <svg className="dash-ring-arcs" aria-hidden="true" focusable="false">
+      {arcs.map(({ color, leading, length }) => <circle key={color} cx="50%" cy="50%" pathLength="100" fill="none" stroke={color}
+        strokeLinecap="butt" strokeDasharray={arcs.length === 1 ? undefined : `${length} ${100 - length}`}
+        strokeDashoffset={arcs.length === 1 ? undefined : -leading} />)}
+    </svg>
     <div className="dash-ring-label"><b className="dash-number">{fmt(100 * counts[0] / total)}%</b><span>Tỷ lệ lấp đầy</span></div>
   </div>;
 }
