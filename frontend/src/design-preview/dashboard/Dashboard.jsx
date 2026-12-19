@@ -113,12 +113,24 @@ function Summary({ house, scope, mode, billsMissing, revenue, occupiedCount, ret
 }
 const occupancyColors = ['var(--color-chart-occupied)', 'var(--color-chart-vacant)', 'var(--color-chart-maintenance)'];
 function RoomRing({ counts, total }) {
-  const stops = counts.flatMap((count, i) => {
+  const slices = counts.flatMap((count, i) => {
     if (!count) return [];
     const start = counts.slice(0, i).reduce((sum, n) => sum + n, 0) / total * 100;
-    const end = start + count / total * 100;
-    const stop = occupancyColors[i] + ' ' + start + '% ' + end + '%';
-    return [stop];
+    const end = (counts.slice(0, i).reduce((sum, n) => sum + n, 0) + count) / total * 100;
+    return [{ color: occupancyColors[i], start, end, span: end - start }];
+  });
+  // Each boundary gets a ~3px gap at the desktop ring's centerline.
+  // Reduce the gap for small slices, and omit it for a single status.
+  const halfGap = (a, b) => slices.length === 1 ? 0 : Math.min(0.4, a.span * 0.2, b.span * 0.2);
+  const stops = slices.flatMap((slice, i) => {
+    const { color, start, end } = slice;
+    const leading = start + halfGap(slices[(i + slices.length - 1) % slices.length], slice);
+    const trailing = end - halfGap(slice, slices[(i + 1) % slices.length]);
+    return [
+      ...(leading > start ? [`transparent ${start}% ${leading}%`] : []),
+      `${color} ${leading}% ${trailing}%`,
+      ...(trailing < end ? [`transparent ${trailing}% ${end}%`] : []),
+    ];
   });
   return <div className="dash-ring" style={{ background: 'conic-gradient(' + stops.join(',') + ')' }}>
     <div className="dash-ring-label"><b className="dash-number">{fmt(100 * counts[0] / total)}%</b><span>Tỷ lệ lấp đầy</span></div>
