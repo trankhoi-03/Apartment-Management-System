@@ -63,6 +63,7 @@
 :root {
   --color-chart-revenue: var(--primitive-color-brand-400);
   --color-chart-expense: var(--primitive-color-brand-300);
+  --color-chart-expense-edge: var(--primitive-color-brand-400);
   --color-chart-occupied: var(--primitive-color-brand-400);
   --color-chart-vacant: var(--primitive-color-neutral-500);
   --color-chart-maintenance: var(--primitive-color-warning-400);

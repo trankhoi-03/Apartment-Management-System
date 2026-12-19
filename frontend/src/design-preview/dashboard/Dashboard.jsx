@@ -92,17 +92,17 @@ function Metric({ label, value, unit, change, caption }) {
     </>}</div>
   </div>;
 }
-function Summary({ house, scope, mode, billsMissing, revenue, retry }) {
+function Summary({ house, scope, mode, billsMissing, revenue, occupiedCount, retry }) {
   const id = useId();
-  const [tenants, revenueDelta, tenantDelta] = { all: [27, -8.1, 8], 0: [16, -7.9, 6.7], 1: [11, -8.3, 10] }[house];
+  const revenueDelta = { all: -8.1, 0: -7.9, 1: -8.3 }[house];
   const unpaid = scope.reduce((sum, h) => sum + [6.1, 5.9][h], 0);
-  const tenantKnown = !['roomfail', 'zero'].includes(mode);
+  const tenantKnown = !['roomfail', 'unknown'].includes(mode);
   const history = mode !== 'history';
   const metrics = [
     { label: 'Doanh thu', value: billsMissing ? null : Math.round(revenue * 1e6), unit: '₫', change: !billsMissing && history ? revenueDelta : null, caption: billsMissing ? 'Chưa tải được dữ liệu' : undefined },
     { label: 'Đã thu', value: billsMissing ? null : Math.round((revenue - unpaid) * 1e6), unit: '₫', caption: billsMissing ? 'Chưa tải được dữ liệu' : 'Trong kỳ tháng 12' },
     { label: 'Chưa thu', value: billsMissing ? null : Math.round(unpaid * 1e6), unit: '₫', caption: billsMissing ? 'Chưa tải được dữ liệu' : 'Trong kỳ tháng 12' },
-    { label: 'Khách thuê hiện tại', value: tenantKnown ? tenants : null, unit: 'hợp đồng', change: tenantKnown && history ? tenantDelta : null, caption: !tenantKnown ? (mode === 'roomfail' ? 'Chưa tải được dữ liệu' : 'Chưa xác định') : undefined },
+    { label: 'Khách thuê hiện tại', value: tenantKnown ? occupiedCount : null, unit: 'hợp đồng', caption: !tenantKnown ? (mode === 'roomfail' ? 'Chưa tải được dữ liệu' : 'Chưa xác định') : undefined },
   ];
   return <Card className="dash-summary" labelledBy={id}><CardHeader><h2 id={id}>Tổng quan</h2><span className="dash-caption">Tháng 12/2026 · Dữ liệu mẫu</span></CardHeader>
     {(billsMissing || mode === 'roomfail') && <Feedback className="dash-recovery" variant="error" title={mode === 'roomfail' ? 'Chưa tải được dữ liệu phòng' : 'Chưa tải được dữ liệu hóa đơn'} action={<RetryButton {...retry} />}>
@@ -254,7 +254,7 @@ export default function Dashboard({ initialMode = 'normal' }) {
             <WorkPanel scopeTitle={scopeTitle} rows={rows} unavailable={unavailable} mode={mode} group={group}
               setGroup={k => { setGroup(k); setExpanded(false); setAnnouncement(groups[k].name); }} expanded={expanded}
               setExpanded={setExpanded} onRoom={r => setDialog({ type: 'room', title: 'Phòng ' + r[1], room: r })} />
-            <Summary house={house} scope={scope} mode={mode} billsMissing={billsMissing} revenue={revenue[11]} retry={retry} />
+            <Summary house={house} scope={scope} mode={mode} billsMissing={billsMissing} revenue={revenue[11]} occupiedCount={counts[0]} retry={retry} />
             <Finance key={house + mode} revenue={revenue} expenses={series(cost)} range={range} setRange={setRange} mode={mode} missing={billsMissing} />
             <Rooms counts={counts} mode={mode} />
           </div>}

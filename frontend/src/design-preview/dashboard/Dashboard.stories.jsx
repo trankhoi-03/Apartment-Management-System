@@ -19,7 +19,14 @@ export const InteractionTest = meta.story({
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: 'Hoá đơn chưa thu, 6 hóa đơn' })).toHaveAttribute('aria-pressed', 'true');
+    const contractKpi = canvas.getByText('Khách thuê hiện tại', { exact: true }).closest('.dash-kpi');
+    await expect(contractKpi.querySelector('.dash-number')).toHaveTextContent(/^15$/);
+    await expect(contractKpi).toHaveTextContent('hợp đồng');
+    await expect(contractKpi).toHaveTextContent('Chưa có kỳ so sánh');
+    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Nhà đang chọn' }), '1');
+    await expect(contractKpi.querySelector('.dash-number')).toHaveTextContent(/^6$/);
     await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Nhà đang chọn' }), '0');
+    await expect(contractKpi.querySelector('.dash-number')).toHaveTextContent(/^9$/);
     await expect(canvas.getByRole('button', { name: 'Hoá đơn chưa thu, 3 hóa đơn' })).toBeInTheDocument();
     await expect(canvas.getByText('35.000.000', { exact: true })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: '12 tháng' }));
@@ -29,6 +36,24 @@ export const InteractionTest = meta.story({
     await expect(canvas.getByRole('dialog')).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Đóng cửa sổ' }));
     await waitFor(() => expect(room).toHaveFocus());
+  },
+});
+export const ZeroContractsTest = meta.story({
+  tags: ['!dev'],
+  args: { initialMode: 'zero' },
+  play: async ({ canvas }) => {
+    const contractKpi = canvas.getByText('Khách thuê hiện tại', { exact: true }).closest('.dash-kpi');
+    await expect(contractKpi.querySelector('.dash-number')).toHaveTextContent(/^0$/);
+    await expect(contractKpi).toHaveTextContent('hợp đồng');
+  },
+});
+export const UnknownContractsTest = meta.story({
+  tags: ['!dev'],
+  args: { initialMode: 'unknown' },
+  play: async ({ canvas }) => {
+    const contractKpi = canvas.getByText('Khách thuê hiện tại', { exact: true }).closest('.dash-kpi');
+    await expect(contractKpi.querySelector('.dash-number')).toHaveTextContent(/^—$/);
+    await expect(contractKpi).toHaveTextContent('Chưa xác định');
   },
 });
 export const PartialRecoveryTest = meta.story({

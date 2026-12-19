@@ -120,6 +120,7 @@
 .gk-dashboard .dash-chart-body[data-range="12"] :is(.dash-plot,.dash-ticks) { min-width: 288px; }
 .gk-dashboard .dash-chart-body[data-range="12"] .dash-pair:focus-visible { outline-offset: -2px; }
 .gk-dashboard .dash-pair[aria-pressed="true"] { background: var(--color-bg-subtle); }
+.gk-dashboard .dash-pair:is([aria-pressed="true"], :focus-visible) .dash-expense { outline: 1px solid var(--color-chart-expense-edge); outline-offset: -1px; }
 .gk-dashboard .dash-pair:focus-visible, .gk-dashboard .dash-skip:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
 .gk-dashboard .dash-ticks [data-selected] { font-weight: var(--type-control-weight); color: var(--color-accent-text); }
 .gk-dashboard .dash-scroll-hint { margin-top: 8px; }
@@ -133,7 +134,10 @@
 .gk-dashboard .dash-loading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-top: 1px solid var(--color-separator); }
 .gk-dashboard .dash-chart-loading { margin-top: 20px; }
 .gk-dashboard .dash-ring-loading { border-radius: 50%; flex: none; }
-@media (hover: hover) { .gk-dashboard .dash-pair:hover { background: var(--color-bg-muted); } }
+@media (hover: hover) {
+  .gk-dashboard .dash-pair:hover { background: var(--color-bg-muted); }
+  .gk-dashboard .dash-pair:hover .dash-expense { outline: 1px solid var(--color-chart-expense-edge); outline-offset: -1px; }
+}
 @container (max-width: 340px) {
   .gk-dashboard .dash-kpi { padding-inline: 8px; }
   .gk-dashboard .dash-row { gap: 8px; }
