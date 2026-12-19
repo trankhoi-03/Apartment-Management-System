@@ -8,7 +8,6 @@ const meta = preview.meta({
   component: Dashboard,
   parameters: { layout: 'fullscreen', controls: { disable: true } },
 });
-export const Review = meta.story({});
 export const States = meta.story({
   args: { initialMode: 'normal' },
   argTypes: { initialMode: { name: 'Trạng thái dữ liệu', options: scenarios.map(([value]) => value), control: { type: 'select', labels: Object.fromEntries(scenarios) } } },
