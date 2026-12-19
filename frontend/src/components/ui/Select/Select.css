@@ -52,7 +52,15 @@
   font: var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);
 }
 .gk-select__label span { color: var(--color-danger-text); }
-.gk-select__control { position: relative; min-inline-size: 0; }
+/* One semantic value color for both the native fallback and decorative label.
+   State rules must never make native text visible beneath the enhanced label. */
+.gk-select__control {
+  --select-value-color: var(--color-text-primary);
+  position: relative;
+  min-inline-size: 0;
+}
+.gk-select__control:where(:has(option[value=""]:checked)) { --select-value-color: var(--color-text-placeholder); }
+.gk-select__control:has(select:disabled) { --select-value-color: var(--color-text-disabled); }
 .gk-select__display { display: none; }
 .gk-select__value {
   box-sizing: border-box;
@@ -66,7 +74,7 @@
   border: var(--border-width-default) solid var(--color-border-control);
   border-radius: var(--select-radius);
   background: var(--color-bg-surface);
-  color: var(--color-text-primary);
+  color: var(--select-value-color);
   font: var(--type-body-md-weight) var(--select-font)/var(--select-line) var(--type-body-md-family);
   text-overflow: ellipsis;
   cursor: pointer;
@@ -87,7 +95,6 @@
 .gk-select__leading { inset-inline-start: calc(var(--select-pad) + var(--border-width-default)); }
 .gk-select__caret { inset-inline-end: calc(var(--select-pad) + var(--border-width-default)); }
 .gk-select__control svg { inline-size: var(--select-icon); block-size: var(--select-icon); }
-.gk-select__value:has(option[value=""]:checked) { color: var(--color-text-placeholder); }
 @media (hover: hover) {
   .gk-select__value:enabled:hover { border-color: var(--color-border-control-hover); }
 }
@@ -100,7 +107,6 @@
 .gk-select__value:disabled {
   background: var(--color-bg-disabled);
   border-color: var(--color-border-control-disabled);
-  color: var(--color-text-disabled);
   cursor: not-allowed;
 }
 .gk-select__control:has(select:disabled) :is(.gk-select__leading,.gk-select__caret) { color: var(--icon-color-disabled); }
@@ -119,21 +125,18 @@
   .gk-select__value, .gk-select__value::picker(select) { appearance: base-select; }
   .gk-select__value { display: block; overflow: hidden; white-space: nowrap; }
   .gk-select__control .gk-select__value { color: transparent; }
-  .gk-select__control .gk-select__value:disabled { color: transparent; }
   .gk-select__display {
     box-sizing: border-box; position: absolute; inset-block: 0;
     inset-inline-start: calc(var(--select-pad) + var(--border-width-default));
     inset-inline-end: calc(var(--select-pad) + var(--select-icon) + var(--spacing-icon-gap) + var(--border-width-default));
     display: flex; align-items: center; pointer-events: none;
-    color: var(--color-text-primary);
+    color: var(--select-value-color);
     font: var(--type-body-md-weight) var(--select-font)/var(--select-line) var(--type-body-md-family);
   }
   .gk-select__display > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-inline-size: 0; }
   .gk-select__control[data-leading] .gk-select__display {
     inset-inline-start: calc(var(--select-pad) + var(--select-icon) + var(--spacing-icon-gap) + var(--border-width-default));
   }
-  .gk-select__control:has(option[value=""]:checked) .gk-select__display { color: var(--color-text-placeholder); }
-  .gk-select__control:has(select:disabled) .gk-select__display { color: var(--color-text-disabled); }
   .gk-select__value::picker-icon { display: none; }
   .gk-select__value::picker(select) {
     margin-block: var(--semantic-spacing-1);

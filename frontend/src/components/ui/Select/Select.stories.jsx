@@ -87,6 +87,23 @@ export const StateInteractions = meta.story({
   tags: ['!dev', '!autodocs', 'test'], render: () => <StateGallery />,
   play: async ({canvas,userEvent}) => {
     const first = canvas.getByRole('combobox', {name:'Chưa chọn'});
+    // Regression: placeholder, error and empty options must have exactly one
+    // visible value, including the disabled-empty state.
+    const usesCustomPicker = CSS.supports('appearance: base-select') && CSS.supports('selector(::picker(select))')
+      && !matchMedia('(forced-colors: active)').matches;
+    for (const name of ['Chưa chọn','Lỗi','Không có lựa chọn','Không khả dụng','Đã chọn']) {
+      const field = canvas.getByRole('combobox', {name});
+      const display = field.parentElement.querySelector('.gk-select__display');
+      if (usesCustomPicker) {
+        await expect(getComputedStyle(field).color).toBe('rgba(0, 0, 0, 0)');
+        await expect(display).toHaveTextContent(field.selectedOptions[0].label);
+        await expect(getComputedStyle(display).display).not.toBe('none');
+        await expect(getComputedStyle(display).color).not.toBe('rgba(0, 0, 0, 0)');
+      } else {
+        await expect(getComputedStyle(display).display).toBe('none');
+        await expect(getComputedStyle(field).color).not.toBe('rgba(0, 0, 0, 0)');
+      }
+    }
     first.focus();
     await expect(first).toHaveFocus();
     await expect(first).toBeRequired();
