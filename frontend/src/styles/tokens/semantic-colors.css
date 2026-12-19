@@ -58,3 +58,12 @@
   --color-badge-primary-light-bg: var(--primitive-color-brand-100);
   --color-badge-neutral-strong-bg: var(--primitive-color-neutral-600);
 }
+
+/* Data visualization roles. Keep the palette anchors; separate series from UI states. */
+:root {
+  --color-chart-revenue: var(--primitive-color-brand-400);
+  --color-chart-expense: var(--primitive-color-brand-300);
+  --color-chart-occupied: var(--primitive-color-brand-400);
+  --color-chart-vacant: var(--primitive-color-neutral-500);
+  --color-chart-maintenance: var(--primitive-color-warning-400);
+}

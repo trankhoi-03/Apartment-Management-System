@@ -1,15 +1,20 @@
 import { expect, waitFor } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import Dashboard from './Dashboard';
+import { scenarios } from './fixtures';
 
 const meta = preview.meta({
   title: 'Pages/Dashboard',
   component: Dashboard,
   parameters: { layout: 'fullscreen', controls: { disable: true } },
 });
-
 export const Review = meta.story({});
-
+export const States = meta.story({
+  args: { initialMode: 'normal' },
+  argTypes: { initialMode: { name: 'Trạng thái dữ liệu', options: scenarios.map(([value]) => value), control: { type: 'select', labels: Object.fromEntries(scenarios) } } },
+  parameters: { controls: { disable: false }, docs: { description: { story: 'Chọn trạng thái trong Controls. Dữ liệu giả lập; thử tải lại mô phỏng thành công, không kết nối API.' } } },
+  render: args => <Dashboard key={args.initialMode} {...args} />,
+});
 export const InteractionTest = meta.story({
   tags: ['!dev'],
   play: async ({ canvas, userEvent }) => {
@@ -20,13 +25,21 @@ export const InteractionTest = meta.story({
     await expect(canvas.getByText('35.000.000', { exact: true })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: '12 tháng' }));
     await expect(canvas.getByRole('button', { name: '12 tháng' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(canvas.getByRole('button', { name: 'Bản thử · Dữ liệu giả lập' }));
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Trạng thái dữ liệu' }), 'partial');
-    await userEvent.click(canvas.getByRole('button', { name: 'Xem trạng thái' }));
+    const room = canvas.getByRole('button', { name: 'Mở phòng 101 · Nhà An Phú' });
+    await userEvent.click(room);
+    await expect(canvas.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Đóng cửa sổ' }));
+    await waitFor(() => expect(room).toHaveFocus());
+  },
+});
+export const PartialRecoveryTest = meta.story({
+  tags: ['!dev'],
+  args: { initialMode: 'partial' },
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText('Chưa tải được danh sách')).toBeInTheDocument();
+    await expect(canvas.getAllByText('Chưa tải được dữ liệu')).toHaveLength(3);
+    await userEvent.click(canvas.getByRole('button', { name: 'Hợp đồng sắp hết hạn, 3 hợp đồng' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Thử tải lại' }));
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'Hoá đơn chưa thu, 3 hóa đơn' })).toBeInTheDocument());
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Nhà đang chọn' }), 'all');
-    await userEvent.click(canvas.getByRole('button', { name: '6 tháng' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Hoá đơn chưa thu, 6 hóa đơn' })).toBeInTheDocument());
   },
 });

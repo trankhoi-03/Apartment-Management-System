@@ -1,0 +1,13 @@
+.gk-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(520px, calc(100% - 32px)); max-height: 86dvh; padding: 0;
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-overlay);
+  color: var(--color-text-primary); background: var(--color-bg-surface); box-shadow: var(--shadow-overlay);
+  font: var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);
+  overflow: auto; overscroll-behavior: contain;
+}
+.gk-dialog::backdrop { background: var(--color-overlay-scrim); }
+.gk-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-control-gap); padding: 16px var(--spacing-dialog-padding); border-block-end: 1px solid var(--color-separator); }
+.gk-dialog__head h2 { margin: 0; min-inline-size: 0; font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
+.gk-dialog__head > button { flex: none; }
+.gk-dialog__body { padding: var(--spacing-dialog-padding); }
+.gk-dialog__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--spacing-icon-gap); margin-block-start: var(--spacing-card-padding); }

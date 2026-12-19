@@ -1,0 +1,22 @@
+.gk-feedback {
+  display: flex; align-items: flex-start; gap: var(--spacing-icon-gap); padding: 10px 12px;
+  background: var(--color-bg-subtle); color: var(--color-text-primary); border-radius: var(--radius-control);
+  font: var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);
+}
+.gk-feedback > svg { flex: none; color: var(--color-text-secondary); }
+.gk-feedback__body { min-inline-size: 0; overflow-wrap: anywhere; }
+.gk-feedback__body strong { display: block; font-weight: 600; }
+.gk-feedback__action { margin-block-start: var(--spacing-icon-gap); }
+.gk-feedback[data-variant="info"] { background: var(--color-info-subtle); }
+.gk-feedback[data-variant="info"] > svg,.gk-feedback[data-variant="info"] strong { color: var(--color-info-text); }
+.gk-feedback[data-variant="warning"] { background: var(--color-warning-subtle); }
+.gk-feedback[data-variant="warning"] > svg,.gk-feedback[data-variant="warning"] strong { color: var(--color-warning-text); }
+.gk-feedback[data-variant="error"] { background: var(--color-danger-subtle); }
+.gk-feedback[data-variant="error"] > svg,.gk-feedback[data-variant="error"] strong { color: var(--color-danger-text); }
+.gk-feedback[data-variant="success"] { background: var(--color-success-subtle); }
+.gk-feedback[data-variant="success"] > svg,.gk-feedback[data-variant="success"] strong { color: var(--color-success-text); }
+.gk-empty-state { display: grid; gap: var(--spacing-icon-gap); padding: var(--spacing-field-gap) 0; color: var(--color-text-secondary); }
+.gk-empty-state > svg { color: var(--color-accent-text); }
+.gk-empty-state h2 { margin: 0; color: var(--color-text-primary); font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
+.gk-empty-state p { margin: 0; }
+.gk-skeleton { inline-size: var(--skeleton-width); max-inline-size: 100%; block-size: var(--skeleton-height); background: var(--color-bg-muted); border-radius: var(--radius-small); }
