@@ -1,0 +1,98 @@
+import { useId, useState } from 'react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, LightningIcon, GaugeIcon, DropIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
+import { Select } from '../../components/ui/Select';
+import { Input } from '../../components/ui/Input';
+import { Card } from '../../components/ui/Card';
+import './RoomsLayout.css';
+
+const statusVariant = { 'Trống': 'neutral', 'Đang thuê': 'success', 'Sắp hết hạn': 'warning' };
+const samples = [
+  {name:'P.101', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước đồng hồ', tenant:'Nguyễn Văn A', date:'21/06/2027', duration:'Còn 7 tháng'},
+  {name:'B.301', status:'Trống', location:'Tòa B · Tầng 3', area:20, price:2500000, water:'Nước đồng hồ', date:'21/10/2026', duration:'Đã trống 19 ngày'},
+  {name:'Hoàng Gia Ca…', status:'Sắp hết hạn', location:'Tầng 2', area:30, price:4000000, water:'Nước cố định', tenant:'Trần Ngọc B', date:'31/12/2026', duration:'Còn 1 tháng', warning:'Có sự cố chưa xử lý'},
+  {name:'Studio Phong …', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước cố định', tenant:'Phan Ngọc Minh', date:'01/09/2027', duration:'Còn 10 tháng'},
+];
+const houseData = [
+  {id:'px',name:'Nhà Phạm Văn Xảo',address:'15 Phạm Văn Xảo, Phường abc',count:21},
+  {id:'ls',name:'Nhà Lê Văn Sỹ',address:'429/26 Lê Văn Sỹ, Phường abc',count:12},
+  {id:'third',name:'Nhà Nguyễn Văn Trỗi',address:'Nguyễn Văn Trỗi, Phường abc',count:17},
+].map(h=>({...h,rooms:Array.from({length:h.count},(_,i)=>({...samples[i%4],id:h.id+i,warning:i%8===4?'Chưa đăng ký tạm trú':i%8===7?'2 vấn đề cần chú ý':samples[i%4].warning}))}));
+const tabs=['Tất cả','Trống','Đang thuê','Sắp hết hạn','Phòng Standard','Phòng Deluxe','Phòng VIP'];
+const filterDefs=[['Trạng thái','Trống','Đang thuê','Sắp hết hạn'],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh'],['Giá thuê','3-4 triệu','Dưới 3 triệu'],['Diện tích','20-30 m²','Trên 30 m²']];
+const initialChips=['Trống','Máy lạnh','Bàn','20-30 m²','3-4 triệu'];
+const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
+const iconProps={size:20,'aria-hidden':true};
+
+function PropertyPanel({house,setHouse}) {
+  return <Card className="rooms-property">
+    <div className="rooms-property-left">
+      <div className="rooms-property-controls">
+        <Select label="Nhà đang chọn" value={house} onChange={e=>setHouse(e.target.value)} options={[{value:'all',label:'Tất cả nhà trọ'},...houseData.map(h=>({value:h.id,label:h.name}))]} />
+        <Button variant="outline-brand" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
+        <Button variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"><DotsThreeIcon /></Button>
+      </div>
+      <p>{house==='all'?50:houseData.find(h=>h.id===house).count} phòng</p>
+    </div>
+    <div className="rooms-rates">
+      <h2>Đơn giá mặc định</h2>
+      <div className="rooms-rate-grid">
+        {[[LightningIcon,'Điện','3.000','kWh'],[GaugeIcon,'Nước đồng hồ','16.000','m³'],[DropIcon,'Nước cố định','130.000','phòng']].map(([Icon,label,price,unit])=><div className="rooms-rate" key={label}><span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true"/></span><div><p>{label}</p><div className="rooms-rate-value"><strong>{price} ₫</strong><span> / {unit}</span></div></div></div>)}
+      </div>
+    </div>
+  </Card>;
+}
+
+function RoomTile({room}) {
+  return <Card className="rooms-tile">
+    <div className="rooms-tile-top"><h3><span>Phòng</span><span title={room.name}>{room.name}</span></h3><div className="rooms-tile-status"><Badge variant={statusVariant[room.status]}>{room.status}</Badge><CaretRightIcon size={20} aria-hidden="true"/></div></div>
+    <p className="rooms-small">{room.location} · {room.area}m²</p>
+    <p className="rooms-price"><strong>{fmt(room.price)} ₫</strong><span> / tháng</span></p>
+    <p>Tiền nước:</p><span className="rooms-water">{room.water}</span>
+    <div className="rooms-tenant">
+      <p className="rooms-small">KHÁCH THUÊ</p><strong className={room.tenant?'rooms-tenant-name':''}>{room.tenant||'Chưa có khách thuê'}</strong>
+      <p className="rooms-small rooms-date-label">{room.tenant?'HĐ HẾT HẠN':'TRỐNG TỪ'}</p><p className="rooms-date">{room.date}</p>
+      <Badge variant={room.status==='Sắp hết hạn'?'warning':'neutral'} leadingIcon={room.tenant?<ClockIcon/>:<CalendarBlankIcon/>}>{room.duration}</Badge>
+    </div>
+    {room.warning&&<p className="rooms-warning"><WarningCircleIcon size={16} aria-hidden="true"/>{room.warning}</p>}
+  </Card>;
+}
+
+function HouseGroup({house,rooms,initialPage=1}) {
+  const id=useId();
+  const [open,setOpen]=useState(true);
+  const [size,setSize]=useState(8);
+  const [page,setPage]=useState(initialPage);
+  const pages=Math.max(1,Math.ceil(rooms.length/size)), current=Math.min(page,pages);
+  return <section className="rooms-group" aria-label={house.name}>
+    <button type="button" className="rooms-group-heading" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
+      <span className="rooms-house-title"><HouseIcon size={24} aria-hidden="true"/><strong>{house.name}</strong><span>{house.address}</span></span>
+      <span className="rooms-house-meta">{Object.entries(statusVariant).map(([status,variant])=><Badge key={status} variant={variant}>{rooms.filter(r=>r.status===status).length+' '+status}</Badge>)}{open?<CaretUpIcon {...iconProps}/>:<CaretDownIcon {...iconProps}/>}</span>
+    </button>
+    {open&&<div id={id}>
+      <div className="rooms-pagination"><div><label htmlFor={id+'-size'}>Hiển thị mỗi trang</label><select id={id+'-size'} value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1);}}>{[4,8,12].map(n=><option key={n}>{n}</option>)}</select><strong>{rooms.length} phòng</strong></div><div><span>Trang <strong>{current} / {pages}</strong></span><span className="rooms-pager"><Button size="sm" variant="outline-neutral" iconOnly disabled={current===1} aria-label={'Trang trước · '+house.name} onClick={()=>setPage(current-1)}><CaretLeftIcon/></Button><Button size="sm" variant="outline-neutral" iconOnly disabled={current===pages} aria-label={'Trang sau · '+house.name} onClick={()=>setPage(current+1)}><CaretRightIcon/></Button></span></div></div>
+      {rooms.length?<div className="rooms-grid">{rooms.slice((current-1)*size,current*size).map(room=><RoomTile key={room.id} room={room}/>)}</div>:<p className="rooms-empty">Không có phòng phù hợp.</p>}
+    </div>}
+  </section>;
+}
+
+export default function RoomsLayout() {
+  const [house,setHouse]=useState('all'),[tab,setTab]=useState('Tất cả'),[query,setQuery]=useState('');
+  const [chips,setChips]=useState(initialChips),[menu,setMenu]=useState('');
+  const toggleChip=chip=>setChips(old=>old.includes(chip)?old.filter(c=>c!==chip):[...old,chip]);
+  const visibleHouses=houseData.filter(h=>house==='all'||h.id===house);
+  return <main className="rooms-layout" lang="vi">
+    <header className="rooms-page-header"><div><h1>Phòng và Hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button leadingIcon={<PlusIcon />}>Thêm phòng</Button></div></header>
+    <PropertyPanel house={house} setHouse={setHouse}/>
+    <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
+      <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button">Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
+      <div className="rooms-view-bar"><div className="rooms-tabs" role="group" aria-label="Chế độ xem">{tabs.map((name,i)=><button key={name} className={'rooms-tab'+(i===4?' rooms-tab-divider':'')} type="button" aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}<button type="button" className="rooms-link rooms-add-view"><PlusIcon size={16} aria-hidden="true"/>Thêm</button></div><span className="rooms-pager"><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem trước" onClick={()=>setTab(tabs[Math.max(0,tabs.indexOf(tab)-1)])} disabled={tab===tabs[0]}><CaretLeftIcon/></Button><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem sau" onClick={()=>setTab(tabs[Math.min(tabs.length-1,tabs.indexOf(tab)+1)])} disabled={tab===tabs.at(-1)}><CaretRightIcon/></Button></span></div>
+      <div className="rooms-filterbar"><div className="rooms-filters">
+        {filterDefs.map(([label,...options])=>{const selected=options.filter(o=>chips.includes(o));return <div className="rooms-filter" key={label}><Button variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-expanded={menu===label} onClick={()=>setMenu(menu===label?'':label)}>{label}{label!=='Trạng thái'&&selected.length>0&&<span className="rooms-filter-value"> {selected.length>1?'('+selected.length+')':selected[0]}</span>}</Button>{menu===label&&<div className="rooms-filter-menu">{options.map(option=><label key={option}><input type="checkbox" checked={chips.includes(option)} onChange={()=>toggleChip(option)}/>{option}</label>)}<Button size="sm" onClick={()=>setMenu('')}>Xong</Button></div>}</div>})}
+      </div><div className="rooms-search"><Input label="Tìm kiếm" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm kiếm" trailingIcon={<MagnifyingGlassIcon/>}/><Button variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} aria-expanded={menu==='all'} onClick={()=>setMenu(menu==='all'?'':'all')}>Bộ lọc</Button>{menu==='all'&&<div className="rooms-filter-menu rooms-all-menu">{filterDefs.flatMap(([label,...options])=>[<strong key={label}>{label}</strong>,...options.map(option=><label key={label+option}><input type="checkbox" checked={chips.includes(option)} onChange={()=>toggleChip(option)}/>{option}</label>)])}<Button size="sm" onClick={()=>setMenu('')}>Xong</Button></div>}</div></div>
+      <div className="rooms-chips"><span>Lọc theo:</span>{chips.map(chip=><button type="button" key={chip} aria-label={'Bỏ lọc '+chip} onClick={()=>toggleChip(chip)}>{chip}<XIcon size={16} aria-hidden="true"/></button>)}{chips.length>0&&<button className="rooms-clear" type="button" onClick={()=>setChips([])}>Xoá tất cả lọc</button>}</div>
+    </section>
+    <div className="rooms-groups">{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>
+  </main>;
+}
