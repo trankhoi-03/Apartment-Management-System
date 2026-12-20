@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, LightningIcon, GaugeIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -52,7 +52,7 @@ function PropertyPanel({house,setHouse}) {
     <div className="rooms-rates">
       <h2>Đơn giá mặc định</h2>
       <div className="rooms-rate-grid">
-        {[['Điện','3.000','kWh'],['Nước đồng hồ','16.000','m³'],['Nước cố định','130.000','phòng']].map(([label,price,unit])=><div className="rooms-rate" key={label}><p>{label}</p><div className="rooms-rate-value"><strong>{price} ₫</strong><span> / {unit}</span></div></div>)}
+        {[[LightningIcon,'Điện','3.000','kWh'],[GaugeIcon,'Nước đồng hồ','16.000','m³'],[DropIcon,'Nước cố định','130.000','phòng']].map(([Icon,label,price,unit])=><div className="rooms-rate" key={label}><span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true"/></span><div className="rooms-rate-content"><p>{label}</p><div className="rooms-rate-value"><strong>{price} ₫</strong><span> / {unit}</span></div></div></div>)}
       </div>
     </div>
   </Card>;
