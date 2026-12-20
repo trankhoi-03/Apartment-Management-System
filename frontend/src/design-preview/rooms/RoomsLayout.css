@@ -18,8 +18,8 @@
 .rooms-property-left > p {margin-top:var(--semantic-spacing-1);color:var(--color-text-secondary)}
 .rooms-rates {min-width:0}
 .rooms-rate-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-card-gap);margin-top:var(--spacing-card-gap)}
-.rooms-rate {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:var(--semantic-spacing-1);padding-inline-start:var(--spacing-card-gap);border-inline-start:1px solid var(--color-separator);font-size:var(--type-body-md-size);line-height:var(--type-body-md-line-height)}
-.rooms-rate:first-child {padding-inline-start:0;border:0}
+.rooms-rate {position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:var(--semantic-spacing-1);font-size:var(--type-body-md-size);line-height:var(--type-body-md-line-height)}
+.rooms-rate + .rooms-rate::before {content:'';position:absolute;inset-inline-start:calc(var(--spacing-card-gap) / -2);inset-block:0;border-inline-start:1px solid var(--color-separator)}
 .rooms-rate-value {display:flex;align-items:baseline;flex-wrap:wrap;column-gap:var(--semantic-spacing-1)}
 .rooms-rate-value strong {white-space:nowrap}
 .rooms-rate-value strong {font:var(--type-heading-2-weight) var(--type-heading-2-size)/var(--type-heading-2-line-height) var(--type-heading-2-family);font-variant-numeric:tabular-nums}
@@ -95,8 +95,6 @@
 @container (width < 720px) {.rooms-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.rooms-group-heading {align-items:flex-start;flex-wrap:wrap}.rooms-house-meta {flex:1;justify-content:flex-start}}
 @container (width < 460px) {.rooms-grid {grid-template-columns:1fr}.rooms-tile {min-height:0}}
 @container (width < 1050px) {
-  .rooms-rate-grid {gap:var(--spacing-control-gap)}
-  .rooms-rate {padding-inline-start:var(--spacing-control-gap)}
   .rooms-rate-value {column-gap:var(--semantic-spacing-1)}
   .rooms-rate-value strong {font-size:var(--type-heading-3-size)}
   .rooms-page-header {flex-wrap:wrap}
@@ -113,4 +111,4 @@
   .rooms-layout h1 {font-size:var(--type-heading-2-size);line-height:var(--type-heading-2-line-height)}
   .rooms-page-header {gap:var(--spacing-control-gap)}
 }
-@container (width < 640px) {.rooms-property-controls,.rooms-rate-grid {flex-wrap:wrap;grid-template-columns:1fr}.rooms-property-controls .gk-select {flex-basis:100%}.rooms-rate {border-inline-start:0;padding:var(--semantic-spacing-2) 0}.rooms-search {min-width:0;justify-content:flex-start}.rooms-search .gk-input {flex:1}.rooms-house-title {gap:var(--semantic-spacing-2)}.rooms-house-meta {flex-basis:100%}.rooms-pagination {padding-inline:0}}
+@container (width < 640px) {.rooms-property-controls,.rooms-rate-grid {flex-wrap:wrap;grid-template-columns:1fr}.rooms-property-controls .gk-select {flex-basis:100%}.rooms-rate {padding:var(--semantic-spacing-2) 0}.rooms-rate + .rooms-rate::before {display:none}.rooms-search {min-width:0;justify-content:flex-start}.rooms-search .gk-input {flex:1}.rooms-house-title {gap:var(--semantic-spacing-2)}.rooms-house-meta {flex-basis:100%}.rooms-pagination {padding-inline:0}}
