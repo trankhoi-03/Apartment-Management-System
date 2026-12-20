@@ -12,7 +12,7 @@ export const LayoutInteractions = meta.story({
   tags: ['!dev'],
   play: async ({canvas,userEvent})=>{
     await expect(canvas.getByRole('heading',{name:'Phòng và Hợp đồng'})).toBeVisible();
-    const group=canvas.getByRole('button',{name:/Nhà Phạm Văn Xảo/});
+    const group=canvas.getByRole('button',{name:/^Nhà Phạm Văn Xảo/});
     await expect(group).toHaveAttribute('aria-expanded','true');
     await userEvent.click(group);
     await expect(group).toHaveAttribute('aria-expanded','false');
