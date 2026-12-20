@@ -11,7 +11,17 @@ export const Layout = meta.story({});
 export const LayoutInteractions = meta.story({
   tags: ['!dev'],
   play: async ({canvas,userEvent})=>{
-    await expect(canvas.getByRole('heading',{name:'Phòng và Hợp đồng'})).toBeVisible();
+    await expect(canvas.getByRole('heading',{name:'Phòng và hợp đồng'})).toBeVisible();
+    for (const name of ['Nhập dữ liệu','Xuất dữ liệu','Thêm phòng']) {
+      await expect(canvas.getByRole('button',{name})).toHaveAttribute('data-size','md');
+    }
+    await expect(canvas.getByRole('button',{name:'Thêm nhà'})).toHaveAttribute('data-size','sm');
+    await expect(canvas.getByRole('combobox',{name:'Nhà đang chọn'}).closest('.gk-select')).toHaveAttribute('data-size','sm');
+    await userEvent.click(canvas.getByRole('button',{name:'Hiện thêm 2 bộ lọc'}));
+    await expect(canvas.getByRole('button',{name:'Bỏ lọc Tầng 1'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Thu gọn bộ lọc'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Xóa lọc Tiện ích'}));
+    await expect(canvas.queryByRole('button',{name:'Bỏ lọc Máy lạnh'})).not.toBeInTheDocument();
     const group=canvas.getByRole('button',{name:/^Nhà Phạm Văn Xảo/});
     await expect(group).toHaveAttribute('aria-expanded','true');
     await userEvent.click(group);
