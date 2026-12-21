@@ -8,6 +8,9 @@
   --icon-size-md: var(--primitive-scale-5);
   --icon-size-lg: var(--primitive-scale-6);
 
+  /* Static accent icon background; independent of interaction states. */
+  --icon-bg-accent: var(--primitive-color-brand-100);
+
   /* Semantic color aliases */
   --icon-color-primary: var(--color-text-primary);
   --icon-color-secondary: var(--color-text-secondary);
