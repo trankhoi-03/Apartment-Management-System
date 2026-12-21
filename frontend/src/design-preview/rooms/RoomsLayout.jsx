@@ -57,14 +57,12 @@ function PropertyPanel({ house, setHouse }) {
   return <Card className="rooms-property">
     <div className="rooms-property-left">
       <div className="rooms-house-picker">
+        <Button className="rooms-house-add" size="sm" variant="outline-brand" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
         <Select label="Nhà đang chọn" size="sm" value={house}
           onChange={event => setHouse(event.target.value)}
+          helperText={`${count} phòng`}
           options={[{ value: 'all', label: 'Tất cả nhà trọ' }, ...houseData.map(item => ({ value: item.id, label: item.name }))]} />
-        <Button size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"><DotsThreeIcon /></Button>
-      </div>
-      <div className="rooms-property-controls">
-        <span className="rooms-house-count">{count} phòng</span>
-        <Button size="sm" variant="outline-brand" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
+        <Button className="rooms-house-menu" size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"><DotsThreeIcon /></Button>
       </div>
     </div>
     <div className="rooms-rates">
