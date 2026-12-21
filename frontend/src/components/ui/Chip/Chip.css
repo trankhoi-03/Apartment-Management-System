@@ -1,0 +1,6 @@
+.gk-chip {display:inline-flex;align-items:center;justify-content:center;gap:var(--semantic-spacing-1);min-height:24px;padding:2px var(--semantic-spacing-2);border:0;border-radius:var(--radius-small);background:var(--color-accent-subtle-selected);color:var(--color-accent-text);font:var(--type-label-md-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.gk-chip svg {flex:none}
+.gk-chip:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px}
+.gk-chip:disabled {background:var(--color-bg-muted);color:var(--color-text-disabled);cursor:not-allowed}
+.gk-chip:active:not(:disabled) {background:var(--color-accent-subtle-pressed)}
+@media (hover:hover) {.gk-chip:hover:not(:disabled) {background:var(--color-accent-subtle-pressed)}}

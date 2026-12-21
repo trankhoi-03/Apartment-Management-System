@@ -1,4 +1,5 @@
 import { Badge } from '../Badge';
+import { Checkbox } from '../Checkbox';
 import './List.css';
 
 /** Selected item is independent from route navigation. Count is optional; 0 is a valid value. */
@@ -20,4 +21,9 @@ export function ListItem({ children, trailing, className = '' }) {
 export function TextAction({ href, children, className = '', ...props }) {
   const name = `gk-text-action ${className}`.trim();
   return href ? <a {...props} href={href} className={name}>{children}</a> : <button {...props} type="button" className={name}>{children}</button>;
+}
+
+/** A selectable option is a label/checkbox, not a nested button or navigation item. */
+export function ListOption({ children, className = '', ...props }) {
+  return <Checkbox {...props} className={`gk-list-option ${className}`.trim()}>{children}</Checkbox>;
 }

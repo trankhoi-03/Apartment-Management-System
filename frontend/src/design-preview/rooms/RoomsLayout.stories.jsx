@@ -15,7 +15,18 @@ export const LayoutInteractions = meta.story({
     for (const name of ['Nhập dữ liệu','Xuất dữ liệu','Thêm phòng']) {
       await expect(canvas.getByRole('button',{name})).toHaveAttribute('data-size','md');
     }
-    await expect(canvas.getByRole('button',{name:'Thêm nhà'})).toHaveAttribute('data-size','sm');
+    const houseMenu=canvas.getByRole('button',{name:'Thao tác với nhà'});
+    await expect(houseMenu).toHaveAttribute('data-size','sm');
+    await userEvent.click(houseMenu);
+    await expect(canvas.getByRole('button',{name:'Thêm nhà'})).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.getByRole('tab',{name:'Tất cả'})).toHaveAttribute('aria-selected','true');
+    const status=canvas.getByRole('button',{name:/^Trạng thái/});
+    await expect(status.closest('.gk-quick-filter')).toHaveAttribute('data-active','true');
+    await userEvent.click(status);
+    await expect(canvas.getByRole('checkbox',{name:'Trống'})).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('checkbox',{name:'Trống'})).not.toBeInTheDocument();
     await expect(canvas.getByRole('combobox',{name:'Nhà đang chọn'}).closest('.gk-select')).toHaveAttribute('data-size','sm');
     await userEvent.click(canvas.getByRole('button',{name:'Hiện thêm 2 bộ lọc'}));
     await expect(canvas.getByRole('button',{name:'Bỏ lọc Tầng 1'})).toBeVisible();

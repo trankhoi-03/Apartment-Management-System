@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -7,6 +7,9 @@ import { Input } from '../../components/ui/Input';
 import { Card } from '../../components/ui/Card';
 import { ResponsiveNavigation } from '../../components/ui/Navigation';
 import { Dialog, DialogFooter } from '../../components/ui/Dialog';
+import { Tabs } from '../../components/ui/Tabs';
+import { Chip } from '../../components/ui/Chip';
+import { QuickFilter, FilterPopover } from '../../components/ui/QuickFilter';
 import './RoomsLayout.css';
 
 const navigationItems = [
@@ -152,8 +155,8 @@ export default function RoomsLayout() {
   const [house,setHouse]=useState('all'),[tab,setTab]=useState('Tất cả'),[query,setQuery]=useState('');
   const [chips,setChips]=useState(initialChips),[menu,setMenu]=useState('');
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
-  const tabsRef=useRef(null);
-  useEffect(()=>{const el=tabsRef.current, active=el?.querySelector('[aria-pressed="true"]');if(!el||!active)return;const e=el.getBoundingClientRect(), a=active.getBoundingClientRect();if(a.left<e.left)el.scrollLeft+=a.left-e.left;else if(a.right>e.right)el.scrollLeft+=a.right-e.right;},[tab]);
+  const viewId = useId();
+  const panelId = viewId + '-panel';
   const clearFilters=options=>setChips(old=>old.filter(c=>!options.includes(c)));
   const toggleChip=chip=>setChips(old=>old.includes(chip)?old.filter(c=>c!==chip):[...old,chip]);
   const visibleHouses=houseData.filter(h=>house==='all'||h.id===house);
@@ -165,26 +168,26 @@ export default function RoomsLayout() {
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />}>Thêm phòng</Button></div></header>
     <PropertyPanel house={house} setHouse={setHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
-      <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button">Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
-      <div className="rooms-view-bar"><div ref={tabsRef} className="rooms-tabs" role="group" aria-label="Chế độ xem">{tabs.map((name,i)=><button key={name} className={'rooms-tab'+(i===4?' rooms-tab-divider':'')} type="button" aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}<button type="button" className="rooms-link rooms-add-view"><PlusIcon size={16} aria-hidden="true"/>Thêm</button></div><span className="rooms-pager"><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem trước" onClick={()=>setTab(tabs[Math.max(0,tabs.indexOf(tab)-1)])} disabled={tab===tabs[0]}><CaretLeftIcon/></Button><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem sau" onClick={()=>setTab(tabs[Math.min(tabs.length-1,tabs.indexOf(tab)+1)])} disabled={tab===tabs.at(-1)}><CaretRightIcon/></Button></span></div>
+      <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button" onClick={()=>setDialog('Quản lý chế độ xem')}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
+      <Tabs items={tabs.map((name,i)=>({value:name,label:name,divider:i===4}))} value={tab} onChange={setTab}
+        label="Chế độ xem" id={viewId} panelId={panelId}
+        action={<button type="button" className="rooms-link" aria-label="Thêm chế độ xem" onClick={()=>setDialog('Thêm chế độ xem')}><PlusIcon size={16} aria-hidden="true"/>Thêm</button>}/>
       <div className="rooms-filterbar"><div className="rooms-filters">
-        {filterDefs.map(([label,...options])=>{
-          const selected=options.filter(o=>chips.includes(o)), active=label!=='Trạng thái'&&selected.length>0;
-          const open=menu===label;
-          return <div className="rooms-filter" key={label}>
-            <div className="rooms-filter-trigger" data-active={active||undefined}>
-              {active&&<button type="button" className="rooms-filter-remove" aria-label={'Xóa lọc '+label} onClick={()=>clearFilters(options)}><XCircleIcon size={16} weight="fill" aria-hidden="true"/></button>}
-              <button type="button" className="rooms-filter-label" aria-expanded={open} onClick={()=>setMenu(open?'':label)}>
-                <span>{label}</span>{active&&<span className="rooms-filter-value">{selected.length>1?'('+selected.length+')':selected[0]}</span>}<CaretDownIcon size={16} aria-hidden="true"/>
-              </button>
-            </div>
-            {open&&<div className="rooms-filter-menu">{options.map(option=><label key={option}><input type="checkbox" checked={chips.includes(option)} onChange={()=>toggleChip(option)}/>{option}</label>)}<Button size="sm" onClick={()=>setMenu('')}>Xong</Button></div>}
-          </div>
-        })}
-      </div><div className="rooms-search"><Input size="sm" label="Tìm kiếm" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm kiếm" trailingIcon={<MagnifyingGlassIcon/>}/><Button size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} aria-expanded={menu==='all'} onClick={()=>setMenu(menu==='all'?'':'all')}>Bộ lọc</Button>{menu==='all'&&<div className="rooms-filter-menu rooms-all-menu">{[...filterDefs,...extraFilters].flatMap(([label,...options])=>[<strong key={label}>{label}</strong>,...options.map(option=><label key={label+option}><input type="checkbox" checked={chips.includes(option)} onChange={()=>toggleChip(option)}/>{option}</label>)])}<Button size="sm" onClick={()=>setMenu('')}>Xong</Button></div>}</div></div>
-      <div className="rooms-chips"><span>Lọc theo:</span>{(showAllChips?chips:chips.slice(0,5)).map(chip=><button type="button" key={chip} aria-label={'Bỏ lọc '+chip} onClick={()=>toggleChip(chip)}>{chip}<XIcon size={16} aria-hidden="true"/></button>)}{chips.length>5&&<button type="button" className="rooms-more-chips" aria-expanded={showAllChips} aria-label={showAllChips?'Thu gọn bộ lọc':'Hiện thêm '+(chips.length-5)+' bộ lọc'} onClick={()=>setShowAllChips(v=>!v)}>{showAllChips?'Thu gọn':'+'+(chips.length-5)}</button>}{chips.length>0&&<button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xoá tất cả lọc</button>}</div>
+        {filterDefs.map(([label,...options])=><QuickFilter key={label} label={label} options={options} selected={chips}
+          onToggle={toggleChip} onClear={()=>clearFilters(options)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
+      </div><div className="rooms-search">
+        <Input size="sm" label="Tìm kiếm" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm kiếm" trailingIcon={<MagnifyingGlassIcon/>}/>
+        <FilterPopover label="Bộ lọc" groups={[...filterDefs,...extraFilters].map(([label,...options])=>({label,options}))}
+          selected={chips} onToggle={toggleChip} open={menu==='all'} onOpenChange={open=>setMenu(open?'all':'')} align="end"
+          renderTrigger={trigger=><Button size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} {...trigger}>Bộ lọc</Button>}/>
+      </div></div>
+      <div className="rooms-chips">{chips.length>0&&<><span>Lọc theo:</span>
+        {(showAllChips?chips:chips.slice(0,5)).map(chip=><Chip key={chip} aria-label={'Bỏ lọc '+chip} onRemove={()=>toggleChip(chip)}>{chip}</Chip>)}
+        {chips.length>5&&<Chip aria-expanded={showAllChips} aria-label={showAllChips?'Thu gọn bộ lọc':'Hiện thêm '+(chips.length-5)+' bộ lọc'} onClick={()=>setShowAllChips(v=>!v)}>{showAllChips?'Thu gọn':'+'+(chips.length-5)}</Chip>}
+        <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xoá tất cả lọc</button>
+      </>}</div>
     </section>
-    <div className="rooms-groups">{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>
+    <div className="rooms-groups" role="tabpanel" id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)}>{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>
   </main></div></ResponsiveNavigation>
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;

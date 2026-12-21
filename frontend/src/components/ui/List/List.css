@@ -24,3 +24,7 @@
 }
 @media (width < 768px) { .gk-selectable-list__item { min-block-size: var(--size-control-lg); } }
 @media (prefers-reduced-motion: reduce) { .gk-selectable-list__item { transition: none; } }
+
+.gk-list-option {min-block-size:var(--size-control-sm);padding:var(--semantic-spacing-2);border-radius:var(--radius-small);box-sizing:border-box}
+.gk-list-option:focus-within {background:var(--color-bg-surface-hover)}
+@media (hover:hover) {.gk-list-option:hover:not([data-disabled]) {background:var(--color-bg-surface-hover)}}
