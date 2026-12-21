@@ -39,6 +39,9 @@ const tabs=['Tất cả','Trống','Đang thuê','Sắp hết hạn','Phòng Sta
 const filterDefs=[['Trạng thái','Trống','Đang thuê','Sắp hết hạn'],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh']];
 const rangeDefs=[{label:'Giá thuê',unit:'đ'},{label:'Diện tích',unit:'m²'}];
 const extraFilters=[['Tầng','Tầng 1','Tầng 2','Tầng 3'],['Tiền nước','Nước đồng hồ','Nước cố định']];
+// Keep chip groups in toolbar order without changing the user's selections.
+const chipGroups=[...filterDefs.map(([, ...options])=>options),...rangeDefs.map(({label})=>[label]),...extraFilters.map(([, ...options])=>options)];
+const chipGroupIndex=chip=>{const i=chipGroups.findIndex(group=>group.includes(chipKey(chip)));return i<0?chipGroups.length:i;};
 const initialChips=['Trống','Máy lạnh','Bàn',{label:'Diện tích',min:20,max:30},{label:'Giá thuê',min:3000000,max:4000000},'Tầng 1','Nước đồng hồ'];
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
 const chipKey=chip=>typeof chip==='string'?chip:chip.label;
@@ -47,7 +50,7 @@ const rangeSummary=(value,unit)=>{
   if(!bounds.length)return '';
   const compact=unit==='đ' && bounds.every(n=>n>=1000000 && n%1000===0);
   const format=n=>fmt(compact?n/1000000:n);
-  const summary=value.min!=null && value.max!=null ? format(value.min)+'-'+format(value.max)
+  const summary=value.min!=null && value.max!=null ? format(value.min)+'–'+format(value.max)
     : value.min!=null ? 'Từ '+format(value.min) : 'Đến '+format(value.max);
   return summary+' '+(compact?'triệu':unit);
 };
@@ -177,6 +180,7 @@ export default function RoomsLayout() {
   const viewId = useId();
   const panelId = viewId + '-panel';
   const selectedOptions=chips.filter(chip=>typeof chip==='string');
+  const orderedChips=[...chips].sort((a,b)=>chipGroupIndex(a)-chipGroupIndex(b));
   const clearFilters=options=>setChips(old=>old.filter(c=>!options.includes(c)));
   const applyRange=(label,value)=>setChips(old=>updateRange(old,label,value));
   const removeChip=key=>setChips(old=>old.filter(chip=>chipKey(chip)!==key));
@@ -217,9 +221,9 @@ export default function RoomsLayout() {
           renderTrigger={trigger=><Button size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} {...trigger}>Bộ lọc</Button>}/>
       </div></div>
       <div className="rooms-chips">{chips.length>0&&<><span>Lọc theo:</span>
-        {(showAllChips?chips:chips.slice(0,5)).map(chip=><Chip key={chipKey(chip)} aria-label={'Bỏ lọc '+chipText(chip)} onRemove={()=>removeChip(chipKey(chip))}>{chipText(chip)}</Chip>)}
+        {(showAllChips?orderedChips:orderedChips.slice(0,5)).map(chip=><Chip key={chipKey(chip)} aria-label={'Bỏ lọc '+chipText(chip)} onRemove={()=>removeChip(chipKey(chip))}>{chipText(chip)}</Chip>)}
         {chips.length>5&&<Chip aria-expanded={showAllChips} aria-label={showAllChips?'Thu gọn bộ lọc':'Hiện thêm '+(chips.length-5)+' bộ lọc'} onClick={()=>setShowAllChips(v=>!v)}>{showAllChips?'Thu gọn':'+'+(chips.length-5)}</Chip>}
-        <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xoá tất cả lọc</button>
+        <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xóa tất cả</button>
       </>}</div>
     </section>
     <div className="rooms-groups" role="tabpanel" id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)}>{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>

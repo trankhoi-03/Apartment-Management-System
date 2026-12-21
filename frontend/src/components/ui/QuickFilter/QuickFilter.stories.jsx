@@ -24,7 +24,7 @@ function rangeSummary(value,unit){
   if(!bounds.length)return '';
   const compact=unit==='đ' && bounds.every(n=>n>=1000000 && n%1000===0);
   const format=n=>new Intl.NumberFormat('vi-VN').format(compact?n/1000000:n);
-  const summary=value.min!=null && value.max!=null ? format(value.min)+'-'+format(value.max)
+  const summary=value.min!=null && value.max!=null ? format(value.min)+'–'+format(value.max)
     : value.min!=null ? 'Từ '+format(value.min) : 'Đến '+format(value.max);
   return summary+' '+(compact?'triệu':unit);
 }
@@ -55,6 +55,8 @@ export const InputRange=meta.story({name:'Input Range',render:()=> <Demo mode="r
 export const FilterGroupInteractions=meta.story({tags:['!dev'],render:()=> <Demo/>,play:async({canvas,userEvent})=>{
   const status=canvas.getByRole('button',{name:/^Trạng thái/});
   await expect(status.closest('.gk-quick-filter').offsetHeight).toBe(36);
+  await expect(getComputedStyle(status.querySelector('span')).fontWeight).toBe('400');
+  await expect(getComputedStyle(status.querySelector('.gk-quick-filter__value')).fontWeight).toBe('600');
   await userEvent.click(status);
   await expect(canvas.getByRole('checkbox',{name:'Trống'})).toBeChecked();
   await userEvent.click(canvas.getByRole('checkbox',{name:'Trống'}));
@@ -70,7 +72,7 @@ export const FilterGroupInteractions=meta.story({tags:['!dev'],render:()=> <Demo
   await expect(from[1]).toHaveValue(20);
   await userEvent.clear(from[1]);await userEvent.type(from[1],'25');
   await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-  await expect(canvas.getByRole('button',{name:/^Diện tích 25-30/})).toBeVisible();
+  await expect(canvas.getByRole('button',{name:/^Diện tích 25–30/})).toBeVisible();
 }});
 
 export const RangeInteractions=meta.story({tags:['!dev'],render:()=> <Demo mode="range" initialMenu="Giá thuê"/>,
@@ -85,12 +87,12 @@ export const RangeInteractions=meta.story({tags:['!dev'],render:()=> <Demo mode=
     await expect(canvas.getByRole('spinbutton',{name:'Từ'})).toHaveValue(3000000);
     await userEvent.clear(canvas.getByRole('spinbutton',{name:'Từ'}));await userEvent.type(canvas.getByRole('spinbutton',{name:'Từ'}),'2000000');
     await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-    await expect(canvas.getByRole('button',{name:/^Giá thuê 2-4 triệu/})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:/^Giá thuê 2–4 triệu/})).toBeVisible();
     await userEvent.click(canvas.getByRole('button',{name:/^Diện tích/}));
     await expect(canvas.getByRole('spinbutton',{name:'Từ'})).toHaveValue(20);
     await userEvent.clear(canvas.getByRole('spinbutton',{name:'Từ'}));await userEvent.type(canvas.getByRole('spinbutton',{name:'Từ'}),'25.5');
     await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-    await expect(canvas.getByRole('button',{name:/^Diện tích 25,5-30/})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:/^Diện tích 25,5–30/})).toBeVisible();
   }});
 
 function CheckboxExample({initial=[],disabled=false,error}) {

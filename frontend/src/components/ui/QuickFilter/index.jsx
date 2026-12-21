@@ -80,7 +80,7 @@ function Trigger({ label, value, active, open, disabled, error, errorId, onClear
       aria-label={'Xóa lọc ' + label} onClick={() => { ref.current?.focus(); onClear(); }}><XCircleIcon size={16} weight="fill" aria-hidden="true" /></button>}
     <button ref={ref} type="button" className="gk-quick-filter__trigger" disabled={disabled}
       aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} {...trigger}>
-      <span>{label}</span>{active && <span className="gk-quick-filter__value">{value}</span>}
+      <span>{label}</span>{active && <span className="gk-quick-filter__value" title={value}>{value}</span>}
       <CaretDownIcon size={16} aria-hidden="true" />
     </button>
   </div>;

@@ -21,6 +21,8 @@ export const LayoutInteractions = meta.story({
     await expect(canvas.getByRole('button',{name:'Thêm nhà'})).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect(canvas.getByRole('tab',{name:'Tất cả'})).toHaveAttribute('aria-selected','true');
+    await expect(canvas.getAllByRole('button',{name:/^Bỏ lọc /}).map(chip=>chip.textContent)).toEqual(['Trống','Máy lạnh','Bàn','3–4 triệu','20–30 m²']);
+    await expect(canvas.getByRole('button',{name:'Xóa tất cả'})).toBeVisible();
     const status=canvas.getByRole('button',{name:/^Trạng thái/});
     await expect(status.closest('.gk-quick-filter')).toHaveAttribute('data-active','true');
     await userEvent.click(status);
@@ -64,13 +66,13 @@ export const RangeFilterInteractions = meta.story({
     await userEvent.clear(canvas.getByRole('spinbutton',{name:'Từ'}));
     await userEvent.type(canvas.getByRole('spinbutton',{name:'Từ'}),'2000000');
     await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-    await expect(canvas.getByRole('button',{name:'Bỏ lọc 2-4 triệu'})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:'Bỏ lọc 2–4 triệu'})).toBeVisible();
     await userEvent.click(area);
     await expect(canvas.getByRole('spinbutton',{name:'Từ'})).toHaveValue(20);
     await userEvent.clear(canvas.getByRole('spinbutton',{name:'Từ'}));
     await userEvent.type(canvas.getByRole('spinbutton',{name:'Từ'}),'25.5');
     await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-    await expect(canvas.getByRole('button',{name:'Bỏ lọc 25,5-30 m²'})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:'Bỏ lọc 25,5–30 m²'})).toBeVisible();
     await userEvent.click(canvas.getByRole('button',{name:'Bộ lọc',exact:true}));
     const prices=canvas.getAllByRole('spinbutton',{name:'Từ'});
     await expect(prices[0]).toHaveValue(2000000);
@@ -78,12 +80,12 @@ export const RangeFilterInteractions = meta.story({
     await userEvent.clear(prices[1]);
     await userEvent.type(prices[1],'10');
     await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
-    await expect(canvas.getByRole('button',{name:'Bỏ lọc 10-30 m²'})).toBeVisible();
-    await userEvent.click(canvas.getByRole('button',{name:'Bỏ lọc 2-4 triệu'}));
+    await expect(canvas.getByRole('button',{name:'Bỏ lọc 10–30 m²'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Bỏ lọc 2–4 triệu'}));
     await expect(canvas.getByRole('button',{name:'Giá thuê',exact:true})).toBeVisible();
     await userEvent.click(canvas.getByRole('button',{name:'Xóa lọc Diện tích'}));
     await expect(canvas.getByRole('button',{name:'Diện tích',exact:true})).toBeVisible();
-    await userEvent.click(canvas.getByRole('button',{name:'Xoá tất cả lọc'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Xóa tất cả'}));
     await expect(canvas.queryByText('Lọc theo:',{exact:true})).not.toBeInTheDocument();
   },
 });
