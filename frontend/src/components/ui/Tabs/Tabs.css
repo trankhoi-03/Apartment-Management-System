@@ -11,4 +11,6 @@
 .gk-tabs__pager {display:inline-flex;flex:none}
 .gk-tabs__pager .gk-button:first-child {border-start-end-radius:0;border-end-end-radius:0}
 .gk-tabs__pager .gk-button:last-child {border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-1px}
-@media (hover:hover) {.gk-tab:hover:not(:disabled) {background:var(--color-bg-surface-hover)}}
+.gk-tabs[data-size="sm"] .gk-tab {min-height:var(--size-control-sm)}
+@media (hover:hover) {.gk-tab:not([aria-selected="true"]):not(:disabled):hover {border-bottom-color:var(--color-border-strong)} .gk-tab[aria-selected="true"]:not(:disabled):hover {border-bottom-color:var(--color-accent-solid-hover)}}
+

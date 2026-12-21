@@ -4,7 +4,7 @@ import { Button } from '../Button';
 import './Tabs.css';
 
 /** A single saved view; arrow keys select, the overflow buttons only scroll. */
-export function Tabs({ items, value, onChange, label, id, panelId, action, className = '' }) {
+export function Tabs({ items, value, onChange, label, id, panelId, action, size = 'md', className = '' }) {
   const strip = useRef(null);
   const [overflow, setOverflow] = useState({ before: false, after: false, any: false });
   useEffect(() => {
@@ -43,7 +43,7 @@ export function Tabs({ items, value, onChange, label, id, panelId, action, class
     strip.current.querySelectorAll('[role="tab"]')[next]?.focus();
   };
   const scroll = direction => strip.current?.scrollBy({ left: direction * strip.current.clientWidth * .75 });
-  return <div className={`gk-tabs ${className}`.trim()} data-overflow={overflow.any || undefined}>
+  return <div className={`gk-tabs ${className}`.trim()} data-size={size === 'sm' ? 'sm' : 'md'} data-overflow={overflow.any || undefined}>
     <div className="gk-tabs__scroll" ref={strip}>
       <div className="gk-tabs__list" role="tablist" aria-label={label}>
         {items.map((item, index) => <button key={item.value} type="button" role="tab"
@@ -60,3 +60,4 @@ export function Tabs({ items, value, onChange, label, id, panelId, action, class
     </div>}
   </div>;
 }
+

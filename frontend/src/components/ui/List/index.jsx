@@ -1,3 +1,4 @@
+import { CheckIcon } from '@phosphor-icons/react';
 import { Badge } from '../Badge';
 import { Checkbox } from '../Checkbox';
 import './List.css';
@@ -24,6 +25,17 @@ export function TextAction({ href, children, className = '', ...props }) {
 }
 
 /** A selectable option is a label/checkbox, not a nested button or navigation item. */
-export function ListOption({ children, className = '', ...props }) {
-  return <Checkbox {...props} className={`gk-list-option ${className}`.trim()}>{children}</Checkbox>;
+export function ListOption({ children, className = '', size = 'sm', ...props }) {
+  return <Checkbox {...props} size={size} className={`gk-list-option ${className}`.trim()}>{children}</Checkbox>;
 }
+
+/** Generic selectable row. Use ListOption for native checkbox groups; ListItem for static records. */
+export function ListChoice({ children, description, leading, trailing, selected = false, disabled = false, size = 'sm', className = '', ...props }) {
+  return <button {...props} type="button" className={`gk-list-choice ${className}`.trim()} data-size={size}
+    aria-pressed={selected} disabled={disabled}>
+    {leading && <span className="gk-list-choice__leading" aria-hidden="true">{leading}</span>}
+    <span className="gk-list-choice__body"><span>{children}</span>{description && <span className="gk-list-choice__description">{description}</span>}</span>
+    {trailing != null ? <span className="gk-list-choice__trailing">{trailing}</span> : selected && <span className="gk-list-choice__trailing"><CheckIcon size={16} aria-hidden="true"/></span>}
+  </button>;
+}
+

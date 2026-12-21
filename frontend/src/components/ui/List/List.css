@@ -26,5 +26,22 @@
 @media (prefers-reduced-motion: reduce) { .gk-selectable-list__item { transition: none; } }
 
 .gk-list-option {min-block-size:var(--size-control-sm);padding:var(--semantic-spacing-2);border-radius:var(--radius-small);box-sizing:border-box}
-.gk-list-option:focus-within {background:var(--color-bg-surface-hover)}
-@media (hover:hover) {.gk-list-option:hover:not([data-disabled]) {background:var(--color-bg-surface-hover)}}
+
+
+
+
+.gk-list-choice {display:flex;align-items:center;gap:var(--spacing-icon-gap);width:100%;min-block-size:var(--size-control-sm);padding:var(--semantic-spacing-2) var(--spacing-control-gap);border:0;border-radius:var(--radius-small);background:transparent;color:var(--color-text-primary);text-align:start;cursor:pointer;box-sizing:border-box;font:var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family)}
+.gk-list-choice__body {display:grid;min-width:0;overflow-wrap:anywhere;flex:1}
+.gk-list-choice__leading,.gk-list-choice__trailing {display:flex;flex:none;align-items:center}
+.gk-list-choice__description {font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);color:var(--color-text-secondary)}
+:is(.gk-list-choice,.gk-list-option)[data-size="xs"] {min-block-size:var(--size-control-xs);padding-block:4px}
+:is(.gk-list-choice,.gk-list-option)[data-size="md"] {min-block-size:var(--size-control-md)}
+:is(.gk-list-choice,.gk-list-option)[data-size="lg"] {min-block-size:var(--size-control-lg)}
+.gk-list-choice[aria-pressed="true"],.gk-list-option[data-selected] {background:var(--color-accent-subtle-selected)}
+.gk-list-choice:focus-visible,.gk-list-option:has(input:focus-visible) {outline:2px solid var(--color-focus-ring);outline-offset:-2px}
+.gk-list-choice:disabled,.gk-list-option[data-disabled] {background:var(--color-bg-disabled);color:var(--color-text-disabled);cursor:not-allowed}
+.gk-list-choice:disabled .gk-list-choice__description {color:var(--color-text-disabled)}
+@media (hover:hover) {
+  .gk-list-choice:not(:disabled):hover,.gk-list-option:not([data-disabled]):hover {background:var(--color-bg-surface-hover)}
+  .gk-list-choice[aria-pressed="true"]:not(:disabled):hover,.gk-list-option[data-selected]:not([data-disabled]):hover {background:var(--color-accent-subtle-pressed)}
+}
