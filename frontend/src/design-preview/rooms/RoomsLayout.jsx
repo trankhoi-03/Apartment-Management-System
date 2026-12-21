@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -50,19 +50,50 @@ const rateGroups = [
   ] },
 ];
 
-function PropertyPanel({ house, setHouse }) {
+function PropertyPanel({ house, setHouse, onAction }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const menuId = useId();
+  const closeMenu = (restoreFocus = false) => {
+    setMenuOpen(false);
+    if (restoreFocus) menuRef.current?.querySelector('button')?.focus();
+  };
+  useEffect(() => {
+    if (!menuOpen) return;
+    const outside = event => { if (!menuRef.current?.contains(event.target)) setMenuOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [menuOpen]);
   const selectedHouse = houseData.find(item => item.id === house);
   const count = selectedHouse?.count ?? houseData.reduce((sum, item) => sum + item.count, 0);
 
   return <Card className="rooms-property">
     <div className="rooms-property-left">
       <div className="rooms-house-picker">
-        <Button className="rooms-house-add" size="sm" variant="outline-brand" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
         <Select label="Nhà đang chọn" size="sm" value={house}
           onChange={event => setHouse(event.target.value)}
           helperText={`${count} phòng`}
           options={[{ value: 'all', label: 'Tất cả nhà trọ' }, ...houseData.map(item => ({ value: item.id, label: item.name }))]} />
-        <Button className="rooms-house-menu" size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"><DotsThreeIcon /></Button>
+        <div className="rooms-house-menu" ref={menuRef}
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}
+          onKeyDown={event => { if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeMenu(true); } }}>
+          <Button size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"
+            aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}><DotsThreeIcon /></Button>
+          <div id={menuId} className="rooms-house-actions" role="group" aria-label="Thao tác quản lý nhà" hidden={!menuOpen}>
+            {[
+              ['Thêm nhà', PlusIcon],
+              ['Chỉnh sửa nhà', PencilSimpleIcon],
+              ['Nhân bản nhà', CopyIcon],
+              ['Xoá nhà', TrashIcon],
+            ].map(([label, Icon], index) => (
+              <button type="button" key={label} disabled={index > 0 && !selectedHouse}
+                className={index === 3 ? 'rooms-house-delete' : undefined}
+                onClick={() => { closeMenu(true); onAction(label); }}>
+                <Icon size={16} aria-hidden="true" />{label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
     <div className="rooms-rates">
@@ -132,7 +163,7 @@ export default function RoomsLayout() {
       onSettings={()=>setDialog('Cài đặt')} onSignOut={()=>setDialog('Đăng xuất')}>
     <div className="rooms-workspace"><main className="rooms-layout">
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />}>Thêm phòng</Button></div></header>
-    <PropertyPanel house={house} setHouse={setHouse}/>
+    <PropertyPanel house={house} setHouse={setHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
       <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button">Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
       <div className="rooms-view-bar"><div ref={tabsRef} className="rooms-tabs" role="group" aria-label="Chế độ xem">{tabs.map((name,i)=><button key={name} className={'rooms-tab'+(i===4?' rooms-tab-divider':'')} type="button" aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}<button type="button" className="rooms-link rooms-add-view"><PlusIcon size={16} aria-hidden="true"/>Thêm</button></div><span className="rooms-pager"><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem trước" onClick={()=>setTab(tabs[Math.max(0,tabs.indexOf(tab)-1)])} disabled={tab===tabs[0]}><CaretLeftIcon/></Button><Button size="sm" variant="outline-neutral" iconOnly aria-label="Chế độ xem sau" onClick={()=>setTab(tabs[Math.min(tabs.length-1,tabs.indexOf(tab)+1)])} disabled={tab===tabs.at(-1)}><CaretRightIcon/></Button></span></div>

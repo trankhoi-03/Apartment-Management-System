@@ -11,20 +11,17 @@
 .rooms-actions {flex-shrink:0;gap:var(--semantic-spacing-2)}
 .rooms-property {display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);align-items:stretch;gap:var(--spacing-card-gap);padding:var(--spacing-card-padding);margin-bottom:var(--semantic-spacing-6)}
 .rooms-property-left {padding-right:var(--spacing-card-padding);border-right:1px solid var(--color-separator);min-width:0}
-.rooms-house-picker {display:grid;grid-template-columns:minmax(0,1fr) auto var(--size-control-sm);align-items:center;gap:var(--spacing-icon-gap);container:house-picker / inline-size}
+.rooms-house-picker {display:grid;grid-template-columns:minmax(0,1fr) var(--size-control-sm);align-items:center;gap:var(--spacing-icon-gap)}
 .rooms-house-picker .gk-select {display:contents}
-.rooms-house-picker .gk-select__label {grid-area:1 / 1;align-self:start}
-.rooms-house-add {grid-area:1 / 2 / 2 / 4;justify-self:end}
-.rooms-house-picker .gk-select__control {grid-area:2 / 1 / 3 / 3}
-.rooms-house-menu {grid-area:2 / 3}
-.rooms-house-picker .gk-select > [id]:last-child {grid-area:3 / 1 / 4 / 3;margin-block-start:calc(-1 * var(--semantic-spacing-1));font:var(--type-caption-weight) var(--type-caption-size)/var(--type-caption-line-height) var(--type-caption-family);color:var(--color-text-secondary)}
-@container house-picker (max-width: 260px) {
-  .rooms-house-add {grid-area:1 / 1 / 2 / 4}
-  .rooms-house-picker .gk-select__label {grid-area:2 / 1 / 3 / 4}
-  .rooms-house-picker .gk-select__control {grid-area:3 / 1 / 4 / 3}
-  .rooms-house-menu {grid-area:3 / 3}
-  .rooms-house-picker .gk-select > [id]:last-child {grid-area:4 / 1 / 5 / 3}
-}
+.rooms-house-picker .gk-select__label {grid-area:1 / 1 / 2 / 3}
+.rooms-house-picker .gk-select__control {grid-area:2 / 1}
+.rooms-house-menu {grid-area:2 / 2;position:relative;display:grid}
+.rooms-house-picker .gk-select > [id]:last-child {grid-area:3 / 1;margin-block-start:calc(-1 * var(--semantic-spacing-1));font:var(--type-caption-weight) var(--type-caption-size)/var(--type-caption-line-height) var(--type-caption-family);color:var(--color-text-secondary)}
+.rooms-house-actions {position:absolute;z-index:10;inset-block-start:calc(100% + var(--semantic-spacing-1));inset-inline-end:0;min-width:184px;padding:var(--semantic-spacing-1);background:var(--color-bg-surface);border:1px solid var(--color-border-subtle);border-radius:var(--radius-container)}
+.rooms-house-actions button {display:flex;align-items:center;gap:var(--spacing-icon-gap);width:100%;min-height:var(--size-control-sm);padding:var(--semantic-spacing-2);border:0;border-radius:var(--radius-small);background:transparent;color:var(--color-text-primary);text-align:start;white-space:nowrap;font:inherit;cursor:pointer}
+.rooms-house-actions button:enabled:hover {background:var(--color-bg-surface-hover)}
+.rooms-house-actions button:disabled {opacity:.45;cursor:not-allowed}
+.rooms-house-actions button.rooms-house-delete {color:var(--color-danger-text);border-top:1px solid var(--color-separator);border-start-start-radius:0;border-start-end-radius:0}
 .rooms-property-left .gk-select__label,.rooms-rates h2 {font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family)}
 .rooms-rates {min-width:0;container:rates / inline-size}
 .rooms-rate-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-card-gap) calc(2 * var(--spacing-card-gap) + var(--border-width-default));margin-top:var(--semantic-spacing-2)}
