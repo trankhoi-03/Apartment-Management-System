@@ -78,7 +78,7 @@ function PropertyPanel({ house, setHouse, onAction }) {
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}
           onKeyDown={event => { if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeMenu(true); } }}>
           <Button size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"
-            aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}><DotsThreeIcon /></Button>
+            aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}><DotsThreeIcon weight="bold" color="var(--color-text-primary)" /></Button>
           <div id={menuId} className="rooms-house-actions" role="group" aria-label="Thao tác quản lý nhà" hidden={!menuOpen}>
             {[
               ['Thêm nhà', PlusIcon],
