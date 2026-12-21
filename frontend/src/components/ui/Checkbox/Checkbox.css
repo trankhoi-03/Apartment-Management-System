@@ -2,6 +2,8 @@
 .gk-checkbox__control {position:relative;display:grid;place-items:center;width:16px;height:16px;flex:none}
 .gk-checkbox__control input {appearance:none;display:block;width:16px;height:16px;margin:0;box-sizing:border-box;background:var(--color-bg-surface);border:var(--border-width-default) solid var(--color-border-control);border-radius:var(--radius-small);cursor:inherit}
 .gk-checkbox__indicator {display:grid;place-items:center;position:absolute;inset:0;color:var(--color-text-on-accent);visibility:hidden;pointer-events:none}
+/* The 12px Phosphor bold glyph uses a 256-unit viewBox: 8 extra units = 0.375px at render size. */
+.gk-checkbox__indicator svg path {stroke:currentColor;stroke-width:8;stroke-linejoin:round}
 .gk-checkbox__control input:is(:checked,:indeterminate) {background:var(--color-accent-solid);border-color:var(--color-accent-border)}
 .gk-checkbox__control input:is(:checked,:indeterminate) + .gk-checkbox__indicator {visibility:visible}
 .gk-checkbox__control input:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px}

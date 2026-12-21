@@ -4,11 +4,12 @@
 .gk-quick-filter[data-open] {border-color:var(--color-accent-border)}
 .gk-quick-filter__trigger,.gk-quick-filter__clear {display:flex;align-items:center;gap:var(--semantic-spacing-1);min-height:calc(var(--size-control-sm) - 2px);box-sizing:border-box;background:none;border:0;cursor:pointer;font:var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);color:var(--color-text-secondary)}
 .gk-quick-filter__trigger {min-width:0;padding:0 var(--spacing-control-gap);border-radius:var(--radius-control)}
+.gk-quick-filter:not([data-disabled]) .gk-quick-filter__trigger > span:first-child {color:var(--color-text-primary)}
 .gk-quick-filter__trigger > svg {flex:none;margin-inline-start:var(--semantic-spacing-1)}
 .gk-quick-filter__trigger[aria-expanded="true"] > svg {transform:rotate(180deg)}
-.gk-quick-filter[data-active] .gk-quick-filter__trigger {padding-inline-start:0;font-weight:var(--type-body-md-weight);color:var(--color-text-primary);border-start-start-radius:0;border-end-start-radius:0}
+.gk-quick-filter[data-active] .gk-quick-filter__trigger {padding-inline-start:0;padding-inline-end:var(--spacing-icon-gap);font-weight:var(--type-body-md-weight);color:var(--color-text-primary);border-start-start-radius:0;border-end-start-radius:0}
 .gk-quick-filter__clear {padding:0 var(--semantic-spacing-1) 0 var(--semantic-spacing-2);min-width:24px;justify-content:center;border-start-start-radius:var(--radius-control);border-end-start-radius:var(--radius-control)}
-.gk-quick-filter__value {min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:var(--type-control-weight);color:var(--semantic-foreground-brand-secondary);border-inline-start:1px solid var(--color-border-control);padding-inline-start:var(--semantic-spacing-1)}
+.gk-quick-filter__value {min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:var(--type-control-weight);color:var(--semantic-foreground-brand-secondary);border-inline-start:1px solid var(--color-border-control);margin-inline-start:var(--semantic-spacing-0-5);padding-inline-start:var(--semantic-spacing-1-5)}
 .gk-quick-filter[data-disabled] {border-color:var(--color-border-control-disabled);background:var(--color-bg-muted)}
 .gk-quick-filter[data-disabled] :is(button,.gk-quick-filter__value) {color:var(--color-text-disabled);cursor:not-allowed}
 .gk-quick-filter button:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px;z-index:1}
