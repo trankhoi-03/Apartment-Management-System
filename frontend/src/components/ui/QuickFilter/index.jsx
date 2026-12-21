@@ -33,30 +33,43 @@ function Footer({ close, apply, disabled }) {
   </div>;
 }
 
-function CheckboxPanel({ groups, selected, onToggle, onApply, close }) {
-  const options = [...new Set(groups.flatMap(group => group.options))];
+function FilterPanel({ groups, selected, onToggle, onApply, close }) {
+  const rangeGroups = groups.filter(group => group.variant === 'range');
+  const options = [...new Set(groups.flatMap(group => group.options || []))];
   const [draft, setDraft] = useState(() => selected.filter(value => options.includes(value)));
+  const [ranges, setRanges] = useState(() => Object.fromEntries(rangeGroups.map(group => [
+    group.label, { min: group.value?.min ?? '', max: group.value?.max ?? '' },
+  ])));
+  const valid = rangeGroups.every(group => !Object.values(rangeErrors(ranges[group.label])).some(Boolean));
   const apply = () => {
-    if (onApply) onApply([...selected.filter(value => !options.includes(value)), ...draft]);
+    if (onApply) {
+      const next = [...selected.filter(value => !options.includes(value)), ...draft];
+      if (rangeGroups.length) onApply(next, Object.fromEntries(rangeGroups.map(group => [group.label, normalizeRange(ranges[group.label])])));
+      else onApply(next);
+    }
     else for (const value of options) {
       if (draft.includes(value) !== selected.includes(value)) onToggle?.(value);
     }
   };
   return <>
     <div className="gk-filter-popover__options">
-      {groups.map(({ label, options: values }) => <fieldset key={label} className="gk-filter-popover__group">
-        {groups.length > 1 && <legend>{label}</legend>}
-        {values.map(option => <ListOption key={option} checked={draft.includes(option)}
-          onChange={() => setDraft(old => old.includes(option) ? old.filter(value => value !== option) : [...old, option])}>{option}</ListOption>)}
+      {groups.map(({ label, options: values, variant, unit }) => <fieldset key={label} className="gk-filter-popover__group">
+        {(groups.length > 1 || variant === 'range') && <legend>{label}{variant === 'range' && unit && ' (' + unit + ')'}</legend>}
+        {variant === 'range'
+          ? <div className="gk-filter-range"><RangeFields value={ranges[label]} onChange={value => setRanges(old => ({...old, [label]: value}))}/></div>
+          : values.map(option => <ListOption key={option} checked={draft.includes(option)}
+            onChange={() => setDraft(old => old.includes(option) ? old.filter(value => value !== option) : [...old, option])}>{option}</ListOption>)}
       </fieldset>)}
     </div>
-    <Footer close={close} apply={apply}/>
+    <Footer close={close} apply={apply} disabled={!valid}/>
   </>;
 }
 
-/** Draft values are discarded on Cancel, Escape, blur or outside click. Apply updates the consumer. */
-export function FilterPopover({ groups, selected = [], onToggle, onApply, ...props }) {
-  return <Popover {...props} renderPanel={close => <CheckboxPanel groups={groups} selected={selected} onToggle={onToggle} onApply={onApply} close={close}/>}/>;
+/** Draft values are discarded on Cancel, Escape, blur or outside click. Mixed range groups use onApply(selected, ranges). */
+export function FilterPopover({ groups, selected = [], onToggle, onApply, className = '', ...props }) {
+  const hasRanges = groups.some(group => group.variant === 'range');
+  return <Popover {...props} className={`${className} ${hasRanges ? 'gk-filter-popover--range' : ''}`.trim()}
+    renderPanel={close => <FilterPanel groups={groups} selected={selected} onToggle={onToggle} onApply={onApply} close={close}/>}/>;
 }
 
 function Trigger({ label, value, active, open, disabled, error, errorId, onClear, trigger }) {
@@ -101,21 +114,34 @@ function formatRange({ min, max }, unit) {
     : hasValue(min) ? 'Từ ' + number(min) : hasValue(max) ? 'Đến ' + number(max) : '';
   return summary ? [summary, unit].filter(Boolean).join(' ') : '';
 }
-function RangePanel({ label, value, unit, onApply, close }) {
-  const [min, setMin] = useState(value.min ?? '');
-  const [max, setMax] = useState(value.max ?? '');
+function rangeErrors({min, max}) {
   const invalid = raw => hasValue(raw) && (!Number.isFinite(Number(raw)) || Number(raw) < 0);
   const reversed = hasValue(min) && hasValue(max) && Number(min) > Number(max);
-  const minError = invalid(min) ? 'Nhập số không âm.' : undefined;
-  const maxError = invalid(max) ? 'Nhập số không âm.' : reversed ? 'Phải lớn hơn hoặc bằng giá trị Từ.' : undefined;
+  return {
+    min: invalid(min) ? 'Nhập số không âm.' : undefined,
+    max: invalid(max) ? 'Nhập số không âm.' : reversed ? 'Phải lớn hơn hoặc bằng giá trị Từ.' : undefined,
+  };
+}
+
+function normalizeRange({min, max}) {
+  return {min:hasValue(min) ? Number(min) : null, max:hasValue(max) ? Number(max) : null};
+}
+
+function RangeFields({ value, onChange }) {
+  const errors = rangeErrors(value);
+  return <div className="gk-filter-range__fields">
+    <Input label="Từ" size="sm" type="number" min="0" step="any" inputMode="decimal" value={value.min} placeholder="0" error={errors.min} onChange={e => onChange({...value, min:e.target.value})}/>
+    <Input label="Đến" size="sm" type="number" min="0" step="any" inputMode="decimal" value={value.max} placeholder="Không giới hạn" error={errors.max} onChange={e => onChange({...value, max:e.target.value})}/>
+  </div>;
+}
+
+function RangePanel({ label, value, unit, onApply, close }) {
+  const [draft, setDraft] = useState({min:value.min ?? '', max:value.max ?? ''});
   return <>
     <div className="gk-filter-popover__options gk-filter-range">
       <p className="gk-filter-range__label">{label}{unit && ' (' + unit + ')'}</p>
-      <div className="gk-filter-range__fields">
-        <Input label="Từ" size="sm" type="number" min="0" inputMode="decimal" value={min} placeholder="0" error={minError} onChange={e => setMin(e.target.value)}/>
-        <Input label="Đến" size="sm" type="number" min="0" inputMode="decimal" value={max} placeholder="Không giới hạn" error={maxError} onChange={e => setMax(e.target.value)}/>
-      </div>
+      <RangeFields value={draft} onChange={setDraft}/>
     </div>
-    <Footer close={close} disabled={Boolean(minError || maxError)} apply={() => onApply?.({min:hasValue(min) ? Number(min) : null,max:hasValue(max) ? Number(max) : null})}/>
+    <Footer close={close} disabled={Object.values(rangeErrors(draft)).some(Boolean)} apply={() => onApply?.(normalizeRange(draft))}/>
   </>;
 }

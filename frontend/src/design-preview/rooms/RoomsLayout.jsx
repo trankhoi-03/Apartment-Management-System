@@ -36,10 +36,29 @@ const houseData = [
   {id:'third',name:'Nhà Nguyễn Văn Trỗi',address:'Nguyễn Văn Trỗi, Phường abc',count:17},
 ].map(h=>({...h,rooms:Array.from({length:h.count},(_,i)=>({...samples[i%4],id:h.id+i,warning:i%8===4?'Chưa đăng ký tạm trú':i%8===7?'2 vấn đề cần chú ý':samples[i%4].warning}))}));
 const tabs=['Tất cả','Trống','Đang thuê','Sắp hết hạn','Phòng Standard','Phòng Deluxe','Phòng VIP'];
-const filterDefs=[['Trạng thái','Trống','Đang thuê','Sắp hết hạn'],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh'],['Giá thuê','3-4 triệu','Dưới 3 triệu'],['Diện tích','20-30 m²','Trên 30 m²']];
+const filterDefs=[['Trạng thái','Trống','Đang thuê','Sắp hết hạn'],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh']];
+const rangeDefs=[{label:'Giá thuê',unit:'đ'},{label:'Diện tích',unit:'m²'}];
 const extraFilters=[['Tầng','Tầng 1','Tầng 2','Tầng 3'],['Tiền nước','Nước đồng hồ','Nước cố định']];
-const initialChips=['Trống','Máy lạnh','Bàn','20-30 m²','3-4 triệu','Tầng 1','Nước đồng hồ'];
+const initialChips=['Trống','Máy lạnh','Bàn',{label:'Diện tích',min:20,max:30},{label:'Giá thuê',min:3000000,max:4000000},'Tầng 1','Nước đồng hồ'];
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
+const chipKey=chip=>typeof chip==='string'?chip:chip.label;
+const rangeSummary=(value,unit)=>{
+  const bounds=[value.min,value.max].filter(n=>n!=null);
+  if(!bounds.length)return '';
+  const compact=unit==='đ' && bounds.every(n=>n>=1000000 && n%1000===0);
+  const format=n=>fmt(compact?n/1000000:n);
+  const summary=value.min!=null && value.max!=null ? format(value.min)+'-'+format(value.max)
+    : value.min!=null ? 'Từ '+format(value.min) : 'Đến '+format(value.max);
+  return summary+' '+(compact?'triệu':unit);
+};
+const chipText=chip=>typeof chip==='string'?chip:rangeSummary(chip,rangeDefs.find(def=>def.label===chip.label).unit);
+const readRange=(chips,label)=>chips.find(chip=>typeof chip!=='string' && chip.label===label)||{};
+function updateRange(chips,label,value){
+  const index=chips.findIndex(chip=>chipKey(chip)===label);
+  if(value.min==null && value.max==null)return chips.filter(chip=>chipKey(chip)!==label);
+  const entry={label,min:value.min,max:value.max};
+  return index<0?[...chips,entry]:chips.map((chip,i)=>i===index?entry:chip);
+}
 const iconProps={size:20,'aria-hidden':true};
 
 const rateGroups = [
@@ -157,7 +176,18 @@ export default function RoomsLayout() {
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
   const viewId = useId();
   const panelId = viewId + '-panel';
+  const selectedOptions=chips.filter(chip=>typeof chip==='string');
   const clearFilters=options=>setChips(old=>old.filter(c=>!options.includes(c)));
+  const applyRange=(label,value)=>setChips(old=>updateRange(old,label,value));
+  const removeChip=key=>setChips(old=>old.filter(chip=>chipKey(chip)!==key));
+  const applyAllFilters=(options,ranges)=>{
+    setChips(old=>{
+      let next=old.filter(chip=>typeof chip!=='string'||options.includes(chip));
+      next=[...next,...options.filter(option=>!next.includes(option))];
+      for(const def of rangeDefs)next=updateRange(next,def.label,ranges[def.label]||{});
+      return next;
+    });
+  };
   const toggleChip=chip=>setChips(old=>old.includes(chip)?old.filter(c=>c!==chip):[...old,chip]);
   const visibleHouses=houseData.filter(h=>house==='all'||h.id===house);
   return <div className="rooms-shell" lang="vi">
@@ -173,16 +203,21 @@ export default function RoomsLayout() {
         label="Chế độ xem" id={viewId} panelId={panelId}
         action={<button type="button" className="rooms-link" aria-label="Thêm chế độ xem" onClick={()=>setDialog('Thêm chế độ xem')}><PlusIcon size={16} aria-hidden="true"/>Thêm</button>}/>
       <div className="rooms-filterbar"><div className="rooms-filters">
-        {filterDefs.map(([label,...options])=><QuickFilter key={label} label={label} options={options} selected={chips}
+        {filterDefs.map(([label,...options])=><QuickFilter key={label} label={label} options={options} selected={selectedOptions}
           onToggle={toggleChip} onClear={()=>clearFilters(options)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
+        {rangeDefs.map(({label,unit})=><QuickFilter key={label} label={label} variant="range" unit={unit}
+          value={readRange(chips,label)} formatValue={rangeSummary} onRangeApply={value=>applyRange(label,value)}
+          onClear={()=>removeChip(label)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
       </div><div className="rooms-search">
         <Input size="sm" label="Tìm kiếm" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm kiếm" trailingIcon={<MagnifyingGlassIcon/>}/>
-        <FilterPopover label="Bộ lọc" groups={[...filterDefs,...extraFilters].map(([label,...options])=>({label,options}))}
-          selected={chips} onToggle={toggleChip} open={menu==='all'} onOpenChange={open=>setMenu(open?'all':'')} align="end"
+        <FilterPopover label="Bộ lọc" groups={[...filterDefs.map(([label,...options])=>({label,options})),
+          ...rangeDefs.map(def=>({...def,variant:'range',value:readRange(chips,def.label)})),
+          ...extraFilters.map(([label,...options])=>({label,options}))]}
+          selected={selectedOptions} onApply={applyAllFilters} open={menu==='all'} onOpenChange={open=>setMenu(open?'all':'')} align="end"
           renderTrigger={trigger=><Button size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} {...trigger}>Bộ lọc</Button>}/>
       </div></div>
       <div className="rooms-chips">{chips.length>0&&<><span>Lọc theo:</span>
-        {(showAllChips?chips:chips.slice(0,5)).map(chip=><Chip key={chip} aria-label={'Bỏ lọc '+chip} onRemove={()=>toggleChip(chip)}>{chip}</Chip>)}
+        {(showAllChips?chips:chips.slice(0,5)).map(chip=><Chip key={chipKey(chip)} aria-label={'Bỏ lọc '+chipText(chip)} onRemove={()=>removeChip(chipKey(chip))}>{chipText(chip)}</Chip>)}
         {chips.length>5&&<Chip aria-expanded={showAllChips} aria-label={showAllChips?'Thu gọn bộ lọc':'Hiện thêm '+(chips.length-5)+' bộ lọc'} onClick={()=>setShowAllChips(v=>!v)}>{showAllChips?'Thu gọn':'+'+(chips.length-5)}</Chip>}
         <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xoá tất cả lọc</button>
       </>}</div>
@@ -192,3 +227,4 @@ export default function RoomsLayout() {
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
+
