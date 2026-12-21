@@ -51,17 +51,13 @@ const rateGroups = [
 ];
 
 function PropertyPanel({ house, setHouse }) {
-  const selectId = useId();
   const selectedHouse = houseData.find(item => item.id === house);
   const count = selectedHouse?.count ?? houseData.reduce((sum, item) => sum + item.count, 0);
 
   return <Card className="rooms-property">
     <div className="rooms-property-left">
-      <div className="rooms-house-label">
-        <label htmlFor={selectId}>Nhà đang chọn</label>
-        <span>{count} phòng</span>
-      </div>
-      <Select id={selectId} aria-label="Nhà đang chọn" size="sm" value={house}
+      <span className="rooms-house-count">{count} phòng</span>
+      <Select label="Nhà đang chọn" size="sm" value={house}
         onChange={event => setHouse(event.target.value)}
         options={[{ value: 'all', label: 'Tất cả nhà trọ' }, ...houseData.map(item => ({ value: item.id, label: item.name }))]} />
       <div className="rooms-property-controls">
