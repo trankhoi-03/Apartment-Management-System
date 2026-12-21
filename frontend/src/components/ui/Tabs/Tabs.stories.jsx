@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { expect } from 'storybook/test';
 import preview from '../../../../.storybook/preview';
 import { Tabs } from './index';
-const meta=preview.meta({title:'Components/Navigation/Tabs',component:Tabs,tags:['autodocs'],parameters:{docs:{description:{component:'Tabs · H40, một lựa chọn. Phím mũi tên/Home/End chuyển tab; nút điều hướng chỉ cuộn khi tràn. Hành động thêm nằm ngoài tablist.'}}}});
+const meta=preview.meta({title:'Components/Tabs',component:Tabs,tags:['autodocs'],parameters:{docs:{description:{component:'Tabs · H40, một lựa chọn. Phím mũi tên/Home/End chuyển tab; nút điều hướng chỉ cuộn khi tràn. Hành động thêm nằm ngoài tablist.'}}}});
 const labels=['Tất cả','Trống','Đang thuê','Sắp hết hạn','Phòng Standard','Phòng Deluxe','Phòng VIP'];
 function Demo({width='100%'}) {
   const id=useId(),[value,setValue]=useState(labels[0]);

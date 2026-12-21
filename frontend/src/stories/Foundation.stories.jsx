@@ -9,7 +9,7 @@ const statusColors = [
   ['Thông tin', 'bg-gk-info-subtle text-gk-info-text'],
 ]
 
-const meta = preview.meta({ parameters: { layout: 'fullscreen' } })
+const meta = preview.meta({ title: 'Stories/Foundation', parameters: { layout: 'fullscreen' } })
 
 export const Overview = meta.story({
   name: 'Foundation CSS',
@@ -57,7 +57,7 @@ const bodySample = 'Theo dõi phòng thuê, hóa đơn và người thuê.'
 const weights = [400, 500, 600, 700, 800]
 
 export const TypographyAndIcons = meta.story({
-  name: 'Typography & Icons Verification',
+  name: 'Typography & Icons',
   render: () => (
     <main lang="vi" className="bg-gk-bg-canvas text-gk-text-primary p-(--layout-margin-mobile) sm:p-(--layout-margin-tablet) lg:p-(--layout-margin-desktop) [font-family:var(--type-body-md-family)]">
       <section aria-labelledby="verification-heading" className="mx-auto max-w-(--layout-container-form) space-y-(--spacing-section-gap) rounded-(--radius-overlay) bg-gk-bg-surface p-(--spacing-card-padding)">
