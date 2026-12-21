@@ -21,4 +21,4 @@
 .gk-filter-popover__footer {padding:var(--semantic-spacing-1);border-top:1px solid var(--color-separator);flex:none}
 .gk-filter-popover__footer .gk-button {width:100%}
 @media (hover:hover) {.gk-quick-filter button:hover:not(:disabled) {background:var(--color-bg-surface-hover)}}
-@media (width < 768px) {.gk-filter-popover .gk-filter-popover__panel {position:fixed;inset: auto 16px 16px;min-inline-size:0;max-inline-size:none;max-block-size:min(420px,calc(100dvh - 32px))}}
+@media (width < 768px) {.gk-filter-popover[data-align] .gk-filter-popover__panel {position:fixed;inset: auto 16px 16px;min-inline-size:0;max-inline-size:none;max-block-size:min(420px,calc(100dvh - 32px))}}
