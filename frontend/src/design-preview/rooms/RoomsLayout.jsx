@@ -41,12 +41,12 @@ const iconProps={size:20,'aria-hidden':true};
 
 const rateGroups = [
   { title: 'Điện', Icon: LightningIcon, rows: [
-    { label: 'Theo đồng hồ', amount: '3.000 đ/kWh' },
+    { label: 'Theo đồng hồ', amount: '3.000', unit: 'đ/kWh' },
     { label: 'Chia hóa đơn tổng', description: 'Theo mức tiêu thụ' },
   ] },
   { title: 'Nước', Icon: DropIcon, rows: [
-    { label: 'Theo đồng hồ', amount: '16.000 đ/m³' },
-    { label: 'Theo tháng', amount: '130.000 đ/người/tháng' },
+    { label: 'Theo đồng hồ', amount: '16.000', unit: 'đ/m³' },
+    { label: 'Theo tháng', amount: '130.000', unit: 'đ/người/tháng' },
   ] },
 ];
 
@@ -70,11 +70,11 @@ function PropertyPanel({ house, setHouse }) {
       <div className="rooms-rate-grid">
         {rateGroups.map(({ title, Icon, rows }) => (
           <section className="rooms-utility" key={title}>
-            <h3><span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true" /></span>{title}</h3>
-            <dl>{rows.map(({ label, amount, description }) => (
+            <h3><span className="rooms-rate-icon"><Icon size={16} weight="fill" aria-hidden="true" /></span>{title}</h3>
+            <dl>{rows.map(({ label, amount, unit, description }) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{amount ? <strong>{amount}</strong> : description}</dd>
+                <dd>{amount ? <><span className="rooms-rate-amount">{amount}</span>{' '}<span className="rooms-rate-unit">{unit}</span></> : description}</dd>
               </div>
             ))}</dl>
           </section>
