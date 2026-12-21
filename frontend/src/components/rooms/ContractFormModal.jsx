@@ -101,20 +101,26 @@ export function normalizeHousePrice(value) {
   return Number.isFinite(numeric) && numeric >= 0 ? String(Math.round(numeric)) : "";
 }
 
-export function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
+export function FormattedNumberInput({ name, value, onChange, placeholder, required, className, decimal = false, ...inputProps }) {
   const formatNumber = (val) => {
     if (val === null || val === undefined || val === "") return "";
+    if (decimal) {
+      const [whole, fraction] = val.toString().split(".");
+      const formatted = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return fraction === undefined ? formatted : formatted + "." + fraction;
+    }
     const numericValue = val.toString().replace(/\D/g, "");
     return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
 
   const handleInputChange = (e) => {
-    const rawValue = e.target.value.replace(/\D/g, "");
-    onChange({ target: { name, value: rawValue, type: "text" } });
+    const rawValue = decimal ? e.target.value.replace(/,/g, "") : e.target.value.replace(/\D/g, "");
+    if (decimal && !/^\d*(?:\.\d{0,2})?$/.test(rawValue)) return;
+    onChange({ target: { name, value: rawValue.startsWith(".") ? "0" + rawValue : rawValue, type: "text" } });
   };
 
   return (
-    <input type="text" name={name} value={formatNumber(value)} onChange={handleInputChange} placeholder={placeholder} required={required} className={className} inputMode="numeric" />
+    <input {...inputProps} type="text" name={name} value={formatNumber(value)} onChange={handleInputChange} placeholder={placeholder} required={required} className={className} inputMode={decimal ? "decimal" : "numeric"} />
   );
 }
 

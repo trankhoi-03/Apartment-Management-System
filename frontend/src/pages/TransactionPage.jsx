@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Clock3, RefreshCw, MoreHorizontal, ReceiptText } from "lucide-react";
 import api from "../api/axios";
+import FormModal from "../components/FormModal";
 import TransactionFormModal from "../components/transactions/TransactionFormModal";
 import { useNavigate } from "react-router-dom";
 import VietnameseMonthPicker from "../components/VietnameseMonthPicker";
@@ -24,6 +25,8 @@ export default function TransactionPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
+  const [confirmationError, setConfirmationError] = useState("");
   const [filter, setFilter] = useState('all');
   const [modal, setModal] = useState(null); // null = closed, {} = new, {record} = edit
   const [menu, setMenu] = useState(null);
@@ -125,7 +128,8 @@ export default function TransactionPage() {
       return {
         id: `manual-${t.id}`, kind: 'manual', rawId: t.id, raw: t,
         direction: t.direction, date: t.transaction_date, description: t.description,
-        subtitle: `${house?.name || 'Nhà không xác định'} · ${t.frequency === 'recurring' ? 'Cấu hình lặp lại hàng tháng (chưa tự phát sinh)' : 'Một lần'}`,
+        accountingDate: t.status === "completed" ? t.accounting_month : null,
+        subtitle: `${house?.name || 'Nhà không xác định'} · ${t.expense_category ? 'Chi phí hàng tháng' : t.frequency === 'recurring' ? 'Cấu hình lặp lại hàng tháng (chưa tự phát sinh)' : 'Một lần'}`,
         location: room ? `Phòng ${room.room_number}` : 'Toàn nhà',
         roomId: t.room_id ?? null,
         amount: Number(t.amount), status: t.status, overdue: false,
@@ -269,10 +273,19 @@ export default function TransactionPage() {
   };
 
 
-  async function complete(item) {
-    if (item.kind === 'manual') {
+  async function complete(item, accountingMonth) {
+    if (item.kind === 'manual' && !accountingMonth) {
+      const now = new Date();
+      const currentMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+      const startMonth = item.date.slice(0, 7);
+      if (startMonth !== currentMonth) {
+        setMenu(null);
+        setConfirmationError("");
+        setConfirmation({ item, month: startMonth, currentMonth });
+        return;
+      }
       const label = item.direction === 'income' ? 'đã thu' : 'đã chi';
-      if (!window.confirm(`Xác nhận ${label} ${money(item.amount)} cho "${item.description}"?`)) return;
+      if (!window.confirm('Xác nhận ' + label + ' ' + money(item.amount) + ' cho "' + item.description + '"?')) return;
     }
 
     setBusy(item.id); setMenu(null);
@@ -297,11 +310,14 @@ export default function TransactionPage() {
           return;
         }
       } else {
-        await api.patch(`/transactions/${item.rawId}/complete`);
+        await api.patch("/transactions/" + item.rawId + "/complete", accountingMonth ? { accounting_month: accountingMonth } : undefined);
+        setConfirmation(null);
       }
       await load();
-    } catch (err) { window.alert(errorText(err)); }
-    finally { setBusy(null); }
+    } catch (err) {
+      if (accountingMonth) setConfirmationError(errorText(err));
+      else window.alert(errorText(err));
+    } finally { setBusy(null); }
   }
 
   async function remove(item) {
@@ -660,6 +676,23 @@ export default function TransactionPage() {
         <button role="menuitem" type="button" className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50" onClick={() => remove(completedMenu.item)}>Xóa</button>
       </div>
     </>, document.body)}
-    {modal && <TransactionFormModal houses={houses} rooms={rooms} loading={loading} record={modal.record} onSaved={() => { setModal(null); load(); }} onClose={() => setModal(null)} />}
+    {confirmation && <FormModal title={confirmation.item.direction === "income" ? "Xác nhận đã thu" : "Xác nhận đã chi"}
+      onClose={() => setConfirmation(null)} closeDisabled={busy !== null} submitDisabled={busy !== null}
+      submitLabel={busy !== null ? "Đang cập nhật..." : "Xác nhận"}
+      onSubmit={event => { event.preventDefault(); if (busy === null) complete(confirmation.item, confirmation.month); }}>
+      <p className="text-sm text-slate-700">{confirmation.item.description} · {money(confirmation.item.amount)}</p>
+      <fieldset disabled={busy !== null} className="space-y-2">
+        <label htmlFor="confirm-accounting-month" className="block text-sm font-medium text-slate-700">Tháng ghi nhận trên Tài chính</label>
+        <div className="flex flex-wrap gap-2">
+          {[confirmation.item.date.slice(0, 7), confirmation.currentMonth].map(month => <button key={month} type="button"
+            aria-pressed={confirmation.month === month} onClick={() => setConfirmation({ ...confirmation, month })}
+            className="rounded-lg border px-3 py-2 text-sm aria-pressed:border-blue-500 aria-pressed:text-blue-700">{monthVN(month)}</button>)}
+        </div>
+        <VietnameseMonthPicker id="confirm-accounting-month" value={confirmation.month} onChange={month => setConfirmation({ ...confirmation, month })} />
+      </fieldset>
+      {confirmationError && <p role="alert" className="text-sm text-red-600">{confirmationError}</p>}
+    </FormModal>}
+    {modal && <TransactionFormModal houses={houses} rooms={rooms} loading={loading} record={modal.record}
+      onSaved={() => { setModal(null); load(); }} onClose={() => setModal(null)} />}
   </div>;
 }

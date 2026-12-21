@@ -9,16 +9,6 @@ const formatYAxis = (tickItem) => new Intl.NumberFormat('vi-VN', { notation: "co
 const formatVND = (value) => (Math.round(Number(value) || 0) + 0).toLocaleString('vi-VN');
 
 // Gộp các lý do chi mới vào lý do đã ghi nhận (bỏ trùng, không phân biệt hoa thường). VD: "Nâng cấp" + ["Rác"] -> "Nâng cấp, Rác"
-const mergeReasons = (existing, newReasons) => {
-  const seen = new Set(existing.split(",").map(r => r.trim().toLowerCase()).filter(Boolean));
-  const result = existing ? [existing] : [];
-  newReasons.forEach(r => {
-    const key = r.toLowerCase();
-    if (!seen.has(key)) { seen.add(key); result.push(r); }
-  });
-  return result.join(", ");
-};
-
 // Làm tròn từng khoản về số nguyên nhưng GIỮ NGUYÊN TỔNG (phương pháp phần dư lớn nhất).
 // Ví dụ: hoá đơn điện 3.678.000đ chia cho các phòng -> các phòng cộng lại vẫn đúng 3.678.000đ.
 const roundKeepingTotal = (list) => {
@@ -77,21 +67,6 @@ const CATEGORY_COLORS = {
   'Thu khác (Giao dịch)': '#16a34a',
   'Chi khác (Giao dịch)': '#e11d48', 
 };
-
-function FormattedNumberInput({ name, value, onChange, placeholder, required, className }) {
-  const formatNumber = (val) => {
-    if (val === null || val === undefined || val === "") return "";
-    const numericValue = val.toString().replace(/\D/g, "");
-    return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
-  const handleInputChange = (e) => {
-    const rawValue = e.target.value.replace(/\D/g, "");
-    onChange({ target: { name, value: rawValue, type: "text" } });
-  };
-  return (
-    <input type="text" name={name} value={formatNumber(value)} onChange={handleInputChange} placeholder={placeholder} required={required} className={className} inputMode="numeric" />
-  );
-}
 
 function VietnameseMonthPicker({ value, onChange, className }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -248,9 +223,6 @@ export default function FinancialPage() {
   const [reportData, setReportData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const [isRecurringOther, setIsRecurringOther] = useState(false);
-  const [isRecurringInternet, setIsRecurringInternet] = useState(false);
-  
   const [viewMode, setViewMode] = useState('overview');
 
   const [openTabs, setOpenTabs] = useState({
@@ -259,13 +231,6 @@ export default function FinancialPage() {
   });
   const toggleTab = (tab) => setOpenTabs(prev => ({ ...prev, [tab]: !prev[tab] }));
 
-  const [utilInputs, setUtilInputs] = useState({ total_electric_kwh: 0, total_electric_bill: 0, total_water_cube: 0, total_water_bill: 0 });
-  const [savingUtil, setSavingUtil] = useState(false);
-
-  const [otherCostInputs, setOtherCostInputs] = useState([{ amount: 0, reason: "" }]);
-  const [savingOtherCost, setSavingOtherCost] = useState(false);
-  const [internetInputs, setInternetInputs] = useState({ amount: 0 });
-  const [savingInternet, setSavingInternet] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   const loadInitialData = useCallback(async () => {
@@ -294,42 +259,7 @@ export default function FinancialPage() {
     try {
       const res = await api.get(`/reports/financial/${selectedHouse}?month=${selectedMonth}`);
       setReportData(res.data);
-      if (res.data.utility_bill_input) setUtilInputs(res.data.utility_bill_input);
-      setOtherCostInputs([{ amount: 0, reason: "" }]);
       
-      const serverInternetCost = res.data.internet_cost_input?.total_internet_cost || 0;
-      const serverOtherCost = Number(res.data.other_cost_input?.other_house_cost) || 0;
-
-      // Đọc cấu hình lặp lại đã lưu của nhà này
-      const recurringOtherConfig = JSON.parse(localStorage.getItem(`recurring_other_${selectedHouse}`) || 'null');
-      const recurringInternetConfig = JSON.parse(localStorage.getItem(`recurring_internet_${selectedHouse}`) || 'null');
-
-      setIsRecurringOther(!!recurringOtherConfig?.enabled);
-      setIsRecurringInternet(!!recurringInternetConfig?.enabled);
-
-      // 1. Tự động áp dụng Chi phí khác lặp lại nếu tháng hiện tại chưa có dữ liệu
-      if (recurringOtherConfig?.enabled && serverOtherCost === 0 && recurringOtherConfig.amount > 0) {
-        api.post(`/reports/financial/${selectedHouse}/other-cost?month=${selectedMonth}`, {
-          other_house_cost: recurringOtherConfig.amount,
-          other_house_cost_reason: recurringOtherConfig.reason || "Chi phí cố định hàng tháng"
-        }).then(() => {
-          // Tải lại ngầm để cập nhật biểu đồ và bảng
-          api.get(`/reports/financial/${selectedHouse}?month=${selectedMonth}`).then(updated => setReportData(updated.data));
-        }).catch(err => console.error("Lỗi tự động lặp lại chi phí khác:", err));
-      }
-
-      // 2. Tự động áp dụng Chi phí Internet lặp lại nếu tháng hiện tại chưa có dữ liệu
-      if (recurringInternetConfig?.enabled && serverInternetCost === 0 && recurringInternetConfig.amount > 0) {
-        setInternetInputs({ amount: recurringInternetConfig.amount });
-        api.post(`/reports/financial/${selectedHouse}/internet-cost?month=${selectedMonth}`, {
-          total_internet_cost: recurringInternetConfig.amount
-        }).then(() => {
-          api.get(`/reports/financial/${selectedHouse}?month=${selectedMonth}`).then(updated => setReportData(updated.data));
-        }).catch(err => console.error("Lỗi tự động lặp lại internet:", err));
-      } else {
-        setInternetInputs({ amount: serverInternetCost });
-      }
-
     // eslint-disable-next-line no-unused-vars
     } catch (error) { setReportData(null); } finally { setLoading(false); }
   }, [selectedHouse, selectedMonth]);
@@ -472,7 +402,7 @@ export default function FinancialPage() {
 
     
     const manualDetails = manualTransactions
-      .filter(t => t.status === 'completed' && t.transaction_date?.slice(0, 7) === selectedMonth)
+      .filter(t => t.status === 'completed' && !t.expense_category && (t.accounting_month || t.transaction_date?.slice(0, 7)) === selectedMonth)
       .filter(t => selectedHouse === 'all' || String(t.house_id) === String(selectedHouse))
       .filter(t => selectedRoom === 'all' || String(t.room_id) === String(selectedRoom))
       .map(t => {
@@ -555,155 +485,6 @@ export default function FinancialPage() {
     };
   }, [reportData, selectedRoom, rooms, selectedHouse, bills, contracts, tenants, selectedMonth, manualTransactions, houses]); 
 
-  const handleOtherCostChange = (index, field, value) => {
-    const newInputs = [...otherCostInputs];
-    newInputs[index][field] = value;
-    setOtherCostInputs(newInputs);
-  };
-
-  const handleAddOtherCostRow = () => {
-    setOtherCostInputs([...otherCostInputs, { amount: 0, reason: "" }]);
-  };
-
-  const handleRemoveOtherCostRow = (index) => {
-    const newInputs = otherCostInputs.filter((_, i) => i !== index);
-    setOtherCostInputs(newInputs);
-  };
-
-  const handleResetOtherCost = async () => {
-    if (!window.confirm("Xoá toàn bộ chi phí khác đã ghi nhận của tháng này để nhập lại?")) return;
-    setSavingOtherCost(true);
-    try {
-      await api.post(`/reports/financial/${selectedHouse}/other-cost?month=${selectedMonth}`, {
-        other_house_cost: 0,
-        other_house_cost_reason: ""
-      });
-      await loadReport();
-    } catch {
-      alert("Có lỗi xảy ra khi xoá chi phí khác.");
-    } finally {
-      setSavingOtherCost(false);
-    }
-  };
-
-  const handleToggleRecurringOther = (checked) => {
-    setIsRecurringOther(checked);
-    if (!checked) {
-      localStorage.removeItem(`recurring_other_${selectedHouse}`);
-    } else {
-      // Nếu đã có sẵn chi phí đã ghi nhận thì lưu luôn làm template
-      const existingAmount = Number(reportData?.other_cost_input?.other_house_cost) || 0;
-      const existingReason = reportData?.other_cost_input?.other_house_cost_reason || "";
-      if (existingAmount > 0) {
-        localStorage.setItem(`recurring_other_${selectedHouse}`, JSON.stringify({
-          enabled: true,
-          amount: existingAmount,
-          reason: existingReason
-        }));
-      }
-    }
-  };
-
-  const handleToggleRecurringInternet = (checked) => {
-    setIsRecurringInternet(checked);
-    if (!checked) {
-      localStorage.removeItem(`recurring_internet_${selectedHouse}`);
-    } else {
-      const currentAmount = Number(internetInputs.amount) || Number(reportData?.internet_cost_input?.total_internet_cost) || 0;
-      if (currentAmount > 0) {
-        localStorage.setItem(`recurring_internet_${selectedHouse}`, JSON.stringify({
-          enabled: true,
-          amount: currentAmount
-        }));
-      }
-    }
-  };
-
-  const handleSaveOtherCost = async () => {
-    setSavingOtherCost(true);
-    try {
-      const validInputs = otherCostInputs.filter(
-        input => (Number(input.amount) || 0) > 0 || input.reason.trim() !== ""
-      );
-
-      if (validInputs.length === 0) {
-        alert("Vui lòng nhập ít nhất 1 khoản chi phí.");
-        setSavingOtherCost(false);
-        return;
-      }
-
-      const newAmount = validInputs.reduce((sum, input) => sum + (Number(input.amount) || 0), 0);
-      const newReasons = validInputs
-        .map(input => input.reason.trim())
-        .filter(reason => reason !== "");
-
-      // Cộng dồn vào chi phí khác đã ghi nhận trong tháng, không ghi đè
-      const existingAmount = Number(reportData?.other_cost_input?.other_house_cost) || 0;
-      const existingReason = (reportData?.other_cost_input?.other_house_cost_reason || "").trim();
-      const totalAmount = existingAmount + newAmount;
-      const combinedReason = mergeReasons(existingReason, newReasons);
-
-      if (isRecurringOther) {
-        localStorage.setItem(`recurring_other_${selectedHouse}`, JSON.stringify({
-          enabled: true,
-          amount: totalAmount,
-          reason: combinedReason || "Chi phí chung"
-        }));
-      }
-
-      await api.post(`/reports/financial/${selectedHouse}/other-cost?month=${selectedMonth}`, {
-        other_house_cost: totalAmount,
-        other_house_cost_reason: combinedReason || "Chi phí chung"
-      });
-
-      await loadReport();
-      alert(`Đã ghi nhận thêm ${formatVND(newAmount)} đ. Tổng chi phí khác của tháng: ${formatVND(totalAmount)} đ`);
-      
-      setOtherCostInputs([{ amount: 0, reason: "" }]);
-      
-    } catch { 
-      alert("Có lỗi xảy ra khi lưu chi phí khác."); 
-    } finally { 
-      setSavingOtherCost(false); 
-    }
-  };
-
-  const handleSaveInternetCost = async () => {
-    setSavingInternet(true);
-    try {
-      const val = Number(internetInputs.amount) || 0;
-      if (isRecurringInternet) {
-        localStorage.setItem(`recurring_internet_${selectedHouse}`, JSON.stringify({
-          enabled: true,
-          amount: val
-        }));
-      }
-      await api.post(`/reports/financial/${selectedHouse}/internet-cost?month=${selectedMonth}`, {
-        total_internet_cost: Number(internetInputs.amount) || 0
-      });
-      await loadReport();
-      alert("Đã lưu chi phí internet!");
-    } catch { 
-      alert("Có lỗi xảy ra khi lưu chi phí internet."); 
-    } finally { 
-      setSavingInternet(false); 
-    }
-  };
-
-  const handleSaveUtilityBills = async () => {
-    setSavingUtil(true);
-    try {
-      await api.post(`/reports/financial/${selectedHouse}/monthly-cost?month=${selectedMonth}`, {
-        total_electric_kwh: Number(utilInputs.total_electric_kwh) || 0,
-        total_electric_bill: Number(utilInputs.total_electric_bill) || 0,
-        total_water_cube: Number(utilInputs.total_water_cube) || 0,
-        total_water_bill: Number(utilInputs.total_water_bill) || 0,
-      });
-      await loadReport(); 
-      alert("Đã cập nhật bill nhà mạng và tính toán lại chi phí!");
-    } catch { alert("Có lỗi xảy ra khi lưu chi phí."); } finally { setSavingUtil(false); }
-  };
-
   const handleExportExcel = async () => {
     try {
       setIsExporting(true);
@@ -754,7 +535,6 @@ export default function FinancialPage() {
     }
   };
   
-  const inputStyle = "w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
   const tableHeaderStyle = "text-xs font-semibold text-gray-500 uppercase tracking-wider pb-3 border-b border-gray-200";
   const tableRowStyle = "py-3 text-sm text-gray-700 border-b border-dashed border-gray-200/50";
 
@@ -928,98 +708,6 @@ export default function FinancialPage() {
 
   const renderOtherCostContent = () => (
     <DetailPanel title="Chi tiết Chi phí khác" colorTheme="purple">
-      {selectedHouse !== 'all' && (
-        <div className="bg-white p-4 sm:p-5 rounded-xl mb-5 border border-purple-100 shadow-sm">
-          <h4 className="text-sm font-bold text-purple-800 mb-4 uppercase tracking-wide">Ghi nhận chi phí chung của nhà</h4>
-          {(Number(reportData?.other_cost_input?.other_house_cost) || 0) > 0 && (
-            <div className="mb-4 flex items-start justify-between gap-3 p-3 bg-purple-50 border border-purple-100 rounded-lg text-xs text-purple-800">
-              <p>
-                Đã ghi nhận: <strong>{formatVND(reportData.other_cost_input.other_house_cost)} đ</strong>
-                {reportData.other_cost_input.other_house_cost_reason ? ` (${reportData.other_cost_input.other_house_cost_reason})` : ""}.
-                Các khoản nhập bên dưới sẽ được <strong>cộng thêm</strong> vào số này và chia đều cho các phòng.
-              </p>
-              <button
-                onClick={handleResetOtherCost}
-                disabled={savingOtherCost}
-                className="shrink-0 font-semibold text-red-600 hover:text-red-800 hover:underline disabled:opacity-50"
-              >
-                Xoá hết
-              </button>
-            </div>
-          )}
-          <div className="flex flex-col gap-3">
-            {otherCostInputs.map((item, index) => (
-              <div key={index} className="flex flex-col sm:flex-row gap-3 items-end">
-                <div className="flex-[3]">
-                  {index === 0 && <label className="block text-xs font-bold text-gray-600 mb-1.5">Lý do chi (Nội dung)</label>}
-                  <input 
-                    type="text" 
-                    value={item.reason} 
-                    onChange={(e) => handleOtherCostChange(index, 'reason', e.target.value)} 
-                    placeholder="VD: Rác, Vệ sinh..." 
-                    className={inputStyle} 
-                  />
-                </div>
-                <div className="flex-[2]">
-                  {index === 0 && <label className="block text-xs font-bold text-gray-600 mb-1.5">Số tiền (đ)</label>}
-                  <FormattedNumberInput 
-                    name={`amount-${index}`} 
-                    value={item.amount} 
-                    onChange={(e) => handleOtherCostChange(index, 'amount', e.target.value)} 
-                    placeholder="VD: 150000" 
-                    className={inputStyle} 
-                  />
-                </div>
-                
-                {/* Nút Xóa dòng (chỉ hiện từ dòng thứ 2 trở đi) */}
-                {index > 0 ? (
-                  <button 
-                    onClick={() => handleRemoveOtherCostRow(index)} 
-                    className="p-2.5 mb-[1px] text-red-500 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200"
-                    title="Xóa dòng này"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
-                ) : (
-                  <div className="w-[42px] shrink-0 hidden sm:block"></div> 
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 flex flex-col sm:flex-row gap-3 items-center">
-            <div className="flex-[3] w-full flex justify-start">
-              <button 
-                type="button"
-                onClick={handleAddOtherCostRow}
-                className="text-sm text-purple-600 hover:text-purple-800 font-semibold flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-purple-50"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                </svg>
-                Thêm dòng
-              </button>
-            </div>
-
-            <div className="flex-[2] w-full flex justify-start">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 select-none">
-                <input 
-                  type="checkbox" 
-                  checked={isRecurringOther} 
-                  onChange={(e) => handleToggleRecurringOther(e.target.checked)}
-                  className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
-                />
-                <span className="font-medium text-xs sm:text-sm">Lặp lại hàng tháng</span>
-              </label>
-            </div>
-
-            <div className="w-[42px] shrink-0 hidden sm:block"></div>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <button onClick={handleSaveOtherCost} disabled={savingOtherCost} className="w-full sm:w-auto px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">{savingOtherCost ? "Đang lưu..." : "Lưu chi phí"}</button>
-          </div>
-        </div>
-      )}
       {displayData.other_costs_tab.details.length === 0 ? <p className="text-gray-500 italic text-sm py-2">Không có chi phí khác.</p> : (
         <table className="w-full text-left min-w-[300px]">
           <thead><tr><th className={tableHeaderStyle}>Nội dung chi</th><th className={`${tableHeaderStyle} text-right`}>Số tiền</th></tr></thead>
@@ -1031,40 +719,6 @@ export default function FinancialPage() {
 
   const renderInternetCostContent = () => (
     <DetailPanel title="Chi tiết Phí internet (Chi)" colorTheme="purple">
-      {selectedHouse !== 'all' && (
-        <div className="bg-white p-4 sm:p-5 rounded-xl mb-5 border border-purple-100 shadow-sm">
-          <h4 className="text-sm font-bold text-purple-800 mb-4 uppercase tracking-wide">Ghi nhận tổng hóa đơn Internet của nhà</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-600 mb-1.5">Tổng số tiền bill (đ)</label>
-              <FormattedNumberInput 
-                name="amount" 
-                value={internetInputs.amount} 
-                onChange={(e) => setInternetInputs({amount: e.target.value})} 
-                placeholder="VD: 300000" 
-                className={inputStyle} 
-              />
-            </div>
-          </div>
-          <div className="mt-3">
-            <label className="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700 select-none">
-              <input 
-                type="checkbox" 
-                checked={isRecurringInternet} 
-                onChange={(e) => handleToggleRecurringInternet(e.target.checked)}
-                className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
-              />
-              <span className="font-medium text-xs sm:text-sm">Lặp lại hàng tháng</span>
-            </label>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <button onClick={handleSaveInternetCost} disabled={savingInternet} className="w-full sm:w-auto px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">
-              {savingInternet ? "Đang lưu..." : "Lưu chi phí"}
-            </button>
-          </div>
-        </div>
-      )}
-      
       {displayData.internet_cost_tab?.details.length === 0 ? <p className="text-gray-500 italic text-sm py-2">Không có chi phí internet.</p> : (
         <table className="w-full text-left min-w-[300px]">
           <thead><tr><th className={tableHeaderStyle}>Phòng</th><th className={`${tableHeaderStyle} text-right`}>Chi phí phân bổ</th></tr></thead>
@@ -1158,21 +812,6 @@ export default function FinancialPage() {
 
           <div className="flex flex-col gap-4">
             
-            {selectedHouse !== 'all' && selectedRoom === 'all' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl mb-2 border border-blue-100 shadow-sm animate-fade-in">
-                <h4 className="text-sm font-bold text-blue-800 mb-4 uppercase tracking-wide">Nhập hoá đơn từ công ty Điện/Nước</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div><label className="block text-xs font-bold text-gray-600 mb-1.5">Tổng Số Điện (kWh)</label><input type="number" name="total_electric_kwh" value={utilInputs.total_electric_kwh} onChange={(e) => setUtilInputs(p => ({...p, total_electric_kwh: e.target.value}))} className={inputStyle} /></div>
-                  <div><label className="block text-xs font-bold text-gray-600 mb-1.5">Tổng Tiền Điện (đ)</label><FormattedNumberInput name="total_electric_bill" value={utilInputs.total_electric_bill} onChange={(e) => setUtilInputs(p => ({...p, total_electric_bill: e.target.value}))} className={inputStyle} /></div>
-                  <div><label className="block text-xs font-bold text-gray-600 mb-1.5">Tổng Số Nước (m³)</label><input type="number" name="total_water_cube" value={utilInputs.total_water_cube} onChange={(e) => setUtilInputs(p => ({...p, total_water_cube: e.target.value}))} className={inputStyle} /></div>
-                  <div><label className="block text-xs font-bold text-gray-600 mb-1.5">Tổng Tiền Nước (đ)</label><FormattedNumberInput name="total_water_bill" value={utilInputs.total_water_bill} onChange={(e) => setUtilInputs(p => ({...p, total_water_bill: e.target.value}))} className={inputStyle} /></div>
-                </div>
-                <div className="mt-4 flex justify-end">
-                  <button onClick={handleSaveUtilityBills} disabled={savingUtil} className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition disabled:opacity-50">{savingUtil ? "Đang xử lý..." : "Lưu & Tính toán"}</button>
-                </div>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-start">
               <AccordionCard icon="⚡" title="Tiền điện (Chủ trọ trả)" colorTheme="blue" summaryAmount={-displayData.electric_cost_tab.total} isOpen={openTabs.electric_cost} onToggle={() => toggleTab('electric_cost')} />
               {openTabs.electric_cost && <div className="mt-2 lg:mt-0">{renderElectricCostContent()}</div>}

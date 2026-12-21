@@ -3,6 +3,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from decimal import Decimal
 import calendar
+from types import SimpleNamespace
+
+from app.models.transaction import Transaction
 
 from app.core.database import get_db
 from app.core.dependencies import require_owner, verify_house_owner
@@ -21,6 +24,45 @@ from app.schemas.report_schema import (
 )
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
+
+def _monthly_cost_inputs(db: Session, house_id: int, month: str, owner_id: int):
+    legacy = db.query(MonthlyHouseCost).filter_by(house_id=house_id, month=month).first()
+    confirmed = db.query(Transaction).filter(
+        Transaction.house_id == house_id,
+        Transaction.owner_id == owner_id,
+        Transaction.accounting_month == month,
+        Transaction.status == "completed",
+        Transaction.expense_category.is_not(None),
+    ).order_by(Transaction.id).all()
+    if not confirmed:
+        return legacy
+
+    # Provider invoices supply the same inputs as the old monthly cost form.
+    values = {
+        field: getattr(legacy, field, None) for field in (
+            "total_electric_kwh", "total_electric_bill", "total_water_cube", "total_water_bill",
+            "total_internet_cost", "other_house_cost", "other_house_cost_reason", "manager_cost",
+        )
+    }
+    other_reasons = [values["other_house_cost_reason"]] if values["other_house_cost_reason"] else []
+    utility_fields = {
+        "electricity": ("total_electric_kwh", "total_electric_bill"),
+        "water": ("total_water_cube", "total_water_bill"),
+    }
+    for transaction in confirmed:
+        category = transaction.expense_category
+        if category in utility_fields:
+            quantity_field, amount_field = utility_fields[category]
+            values[quantity_field] = transaction.quantity
+            values[amount_field] = transaction.amount
+        elif category == "internet":
+            values["total_internet_cost"] = transaction.amount
+        elif category == "other":
+            values["other_house_cost"] = (values["other_house_cost"] or Decimal("0")) + transaction.amount
+            other_reasons.append(transaction.description)
+    values["other_house_cost_reason"] = ", ".join(dict.fromkeys(other_reasons))
+    return SimpleNamespace(**values)
 
 
 def _contracts_billed_in_month(db: Session, room_id: int, month: str):
@@ -159,10 +201,7 @@ def get_all_houses_financial_report(
         raise HTTPException(status_code=400, detail="Định dạng tháng không hợp lệ")
 
     for house in houses:
-        house_cost = db.query(MonthlyHouseCost).filter(
-            MonthlyHouseCost.house_id == house.id,
-            MonthlyHouseCost.month == month
-        ).first()
+        house_cost = _monthly_cost_inputs(db, house.id, month, current_user.id)
 
         ui_elec_kwh = float(house_cost.total_electric_kwh) if house_cost and house_cost.total_electric_kwh else 0.0
         ui_elec_bill = float(house_cost.total_electric_bill) if house_cost and house_cost.total_electric_bill else 0.0
@@ -376,6 +415,7 @@ def update_other_cost(
         cost = MonthlyHouseCost(house_id=house_id, month=month)
         db.add(cost)
         
+    cost.other_expense_lines = None
     cost.other_house_cost = payload.other_house_cost
     cost.other_house_cost_reason = payload.other_house_cost_reason
     db.commit()
@@ -419,10 +459,7 @@ def get_house_financial_report(
     if not house:
         raise HTTPException(status_code=404, detail="Không tìm thấy nhà")
 
-    house_cost = db.query(MonthlyHouseCost).filter(
-        MonthlyHouseCost.house_id == house_id,
-        MonthlyHouseCost.month == month
-    ).first()
+    house_cost = _monthly_cost_inputs(db, house_id, month, current_user.id)
 
     ui_elec_kwh = float(house_cost.total_electric_kwh) if house_cost and house_cost.total_electric_kwh else 0.0
     ui_elec_bill = float(house_cost.total_electric_bill) if house_cost and house_cost.total_electric_bill else 0.0

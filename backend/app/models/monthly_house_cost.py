@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, Numeric, Integer, UniqueConstraint
+from sqlalchemy import ForeignKey, String, Numeric, Integer, JSON, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
@@ -24,4 +24,5 @@ class MonthlyHouseCost(Base):
     # Các chi phí vận hành chung
     manager_cost: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     other_house_cost: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
+    other_expense_lines: Mapped[list[dict[str, str]] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     other_house_cost_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
