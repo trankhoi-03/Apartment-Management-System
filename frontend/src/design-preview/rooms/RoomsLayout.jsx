@@ -39,6 +39,13 @@ const initialChips=['Trống','Máy lạnh','Bàn','20-30 m²','3-4 triệu','T�
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
 const iconProps={size:20,'aria-hidden':true};
 
+const referenceRates = [
+  { Icon: LightningIcon, label: 'Giá điện (theo đồng hồ)', value: '3.000', unit: 'đ/kWh' },
+  { Icon: LightningIcon, label: 'Giá điện (chia hóa đơn tổng)', value: 'Theo mức tiêu thụ' },
+  { Icon: GaugeIcon, label: 'Giá nước (theo đồng hồ)', value: '16.000', unit: 'đ/m³' },
+  { Icon: DropIcon, label: 'Giá nước (theo tháng)', value: '130.000', unit: 'đ/người/tháng' },
+];
+
 function PropertyPanel({house,setHouse}) {
   return <Card className="rooms-property">
     <div className="rooms-property-left">
@@ -50,9 +57,19 @@ function PropertyPanel({house,setHouse}) {
       <p>{house==='all'?50:houseData.find(h=>h.id===house).count} phòng</p>
     </div>
     <div className="rooms-rates">
-      <h2>Đơn giá mặc định</h2>
+      <h2>Đơn giá tham khảo{house !== 'all' && ` · ${houseData.find(h => h.id === house).name}`}</h2>
       <div className="rooms-rate-grid">
-        {[[LightningIcon,'Điện','3.000','kWh'],[GaugeIcon,'Nước đồng hồ','16.000','m³'],[DropIcon,'Nước cố định','130.000','phòng']].map(([Icon,label,price,unit])=><div className="rooms-rate" key={label}><span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true"/></span><div className="rooms-rate-content"><p>{label}</p><div className="rooms-rate-value"><strong>{price} ₫</strong><span> / {unit}</span></div></div></div>)}
+        {referenceRates.map(({ Icon, label, value, unit }) => (
+          <div className="rooms-rate" key={label}>
+            <span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true" /></span>
+            <div className="rooms-rate-content">
+              <p>{label}</p>
+              <div className="rooms-rate-value">
+                {unit ? <><strong>{value}</strong><span>{unit}</span></> : <b>{value}</b>}
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   </Card>;
