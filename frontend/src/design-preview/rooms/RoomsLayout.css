@@ -7,16 +7,16 @@
 .rooms-layout h2,.rooms-tile h3 {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family)}
 .rooms-page-header {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-card-gap);margin-bottom:var(--semantic-spacing-6);min-block-size:calc(var(--type-label-md-line-height) + var(--semantic-spacing-1) + var(--size-control-md))}
 .rooms-page-header p {color:var(--color-text-secondary);margin-top:var(--semantic-spacing-1);font:var(--type-label-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family)}
-.rooms-actions,.rooms-property-controls {display:flex;align-items:end;gap:var(--spacing-control-gap);flex-wrap:wrap}
+.rooms-actions {display:flex;align-items:end;gap:var(--spacing-control-gap);flex-wrap:wrap}
 .rooms-actions {flex-shrink:0;gap:var(--semantic-spacing-2)}
 .rooms-property {display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);align-items:stretch;gap:var(--spacing-card-gap);padding:var(--spacing-card-padding);margin-bottom:var(--semantic-spacing-6)}
 .rooms-property-left {padding-right:var(--spacing-card-padding);border-right:1px solid var(--color-separator);min-width:0}
-.rooms-property-controls {margin-block-start:var(--spacing-control-gap);gap:var(--semantic-spacing-2)}
+.rooms-property-controls {display:flex;align-items:center;flex-wrap:wrap;margin-block-start:var(--spacing-control-gap);gap:var(--spacing-icon-gap)}
 .rooms-property-left {position:relative}
-.rooms-property-left .gk-select__label {padding-inline-end:5rem;margin-bottom:var(--semantic-spacing-2)}
+.rooms-property-left .gk-select__label {padding-inline-end:5rem}
 .rooms-property-left .gk-select__label,.rooms-rates h2 {font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family)}
 .rooms-house-count {position:absolute;inset-block-start:0;inset-inline-end:var(--spacing-card-padding);color:var(--color-text-secondary)}
-.rooms-property-left .gk-select {width:100%}
+.rooms-property-left .gk-select {gap:var(--spacing-icon-gap)}
 .rooms-rates {min-width:0;container:rates / inline-size}
 .rooms-rate-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-card-gap);margin-top:var(--semantic-spacing-2)}
 .rooms-utility + .rooms-utility {border-inline-start:1px solid var(--color-separator);padding-inline-start:var(--spacing-card-gap)}
