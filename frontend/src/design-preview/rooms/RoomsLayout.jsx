@@ -87,7 +87,7 @@ function PropertyPanel({ house, setHouse, onAction }) {
               ['Xoá nhà', TrashIcon],
             ].map(([label, Icon], index) => (
               <button type="button" key={label} disabled={index > 0 && !selectedHouse}
-                className={index === 3 ? 'rooms-house-delete' : undefined}
+                className={index === 0 ? 'rooms-house-add-action' : index === 3 ? 'rooms-house-delete' : undefined}
                 onClick={() => { closeMenu(true); onAction(label); }}>
                 <Icon size={16} aria-hidden="true" />{label}
               </button>
