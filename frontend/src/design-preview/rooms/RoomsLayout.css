@@ -115,7 +115,7 @@
   .rooms-layout h1 {font-size:var(--type-heading-2-size);line-height:var(--type-heading-2-line-height)}
   .rooms-page-header {flex-wrap:wrap;gap:var(--spacing-control-gap);min-block-size:0}
 }
-@container (width < 640px) {.rooms-property-controls,.rooms-rate-grid {flex-wrap:wrap;grid-template-columns:1fr}.rooms-property-controls .gk-select {flex-basis:100%}.rooms-rate {padding:var(--semantic-spacing-2) 0}.rooms-rate + .rooms-rate::before {display:none}.rooms-search {min-width:0;justify-content:flex-start}.rooms-search .gk-input {flex:1}.rooms-house-title {gap:var(--semantic-spacing-2)}.rooms-house-meta {flex-basis:100%}.rooms-pagination {padding-inline:0}}
+@container (width < 640px) {.rooms-property-controls {flex-wrap:wrap;grid-template-columns:1fr}.rooms-property-controls .gk-select {flex-basis:100%}.rooms-rate {padding:var(--semantic-spacing-2) 0}.rooms-rate + .rooms-rate::before {display:none}.rooms-search {min-width:0;justify-content:flex-start}.rooms-search .gk-input {flex:1}.rooms-house-title {gap:var(--semantic-spacing-2)}.rooms-house-meta {flex-basis:100%}.rooms-pagination {padding-inline:0}}
 
 @container rates (min-width: 860px) {
   .rooms-rate-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
