@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, LightningIcon, GaugeIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, XCircleIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, XIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -39,36 +39,49 @@ const initialChips=['Trống','Máy lạnh','Bàn','20-30 m²','3-4 triệu','T�
 const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
 const iconProps={size:20,'aria-hidden':true};
 
-const referenceRates = [
-  { Icon: LightningIcon, label: 'Giá điện (theo đồng hồ)', value: '3.000', unit: 'đ/kWh' },
-  { Icon: LightningIcon, label: 'Giá điện (chia hóa đơn tổng)', value: 'Theo mức tiêu thụ' },
-  { Icon: GaugeIcon, label: 'Giá nước (theo đồng hồ)', value: '16.000', unit: 'đ/m³' },
-  { Icon: DropIcon, label: 'Giá nước (theo tháng)', value: '130.000', unit: 'đ/người/tháng' },
+const rateGroups = [
+  { title: 'Điện', Icon: LightningIcon, rows: [
+    { label: 'Theo đồng hồ', amount: '3.000 đ/kWh' },
+    { label: 'Chia hóa đơn tổng', description: 'Theo mức tiêu thụ' },
+  ] },
+  { title: 'Nước', Icon: DropIcon, rows: [
+    { label: 'Theo đồng hồ', amount: '16.000 đ/m³' },
+    { label: 'Theo tháng', amount: '130.000 đ/người/tháng' },
+  ] },
 ];
 
-function PropertyPanel({house,setHouse}) {
+function PropertyPanel({ house, setHouse }) {
+  const selectId = useId();
+  const selectedHouse = houseData.find(item => item.id === house);
+  const count = selectedHouse?.count ?? houseData.reduce((sum, item) => sum + item.count, 0);
+
   return <Card className="rooms-property">
     <div className="rooms-property-left">
+      <div className="rooms-house-label">
+        <label htmlFor={selectId}>Nhà đang chọn</label>
+        <span>{count} phòng</span>
+      </div>
+      <Select id={selectId} aria-label="Nhà đang chọn" size="sm" value={house}
+        onChange={event => setHouse(event.target.value)}
+        options={[{ value: 'all', label: 'Tất cả nhà trọ' }, ...houseData.map(item => ({ value: item.id, label: item.name }))]} />
       <div className="rooms-property-controls">
-        <Select size="sm" label="Nhà đang chọn" value={house} onChange={e=>setHouse(e.target.value)} options={[{value:'all',label:'Tất cả nhà trọ'},...houseData.map(h=>({value:h.id,label:h.name}))]} />
-        <Button size="sm" variant="outline-brand" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
+        <Button size="sm" variant="outline-neutral" leadingIcon={<PlusIcon />}>Thêm nhà</Button>
         <Button size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"><DotsThreeIcon /></Button>
       </div>
-      <p>{house==='all'?50:houseData.find(h=>h.id===house).count} phòng</p>
     </div>
     <div className="rooms-rates">
-      <h2>Đơn giá tham khảo{house !== 'all' && ` · ${houseData.find(h => h.id === house).name}`}</h2>
+      <h2>Đơn giá tham khảo</h2>
       <div className="rooms-rate-grid">
-        {referenceRates.map(({ Icon, label, value, unit }) => (
-          <div className="rooms-rate" key={label}>
-            <span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true" /></span>
-            <div className="rooms-rate-content">
-              <p>{label}</p>
-              <div className="rooms-rate-value">
-                {unit ? <><strong>{value}</strong><span>{unit}</span></> : <b>{value}</b>}
+        {rateGroups.map(({ title, Icon, rows }) => (
+          <section className="rooms-utility" key={title}>
+            <h3><span className="rooms-rate-icon"><Icon size={20} weight="fill" aria-hidden="true" /></span>{title}</h3>
+            <dl>{rows.map(({ label, amount, description }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{amount ? <strong>{amount}</strong> : description}</dd>
               </div>
-            </div>
-          </div>
+            ))}</dl>
+          </section>
         ))}
       </div>
     </div>
