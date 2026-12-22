@@ -353,3 +353,44 @@ export const RoomFormInteractions = meta.story({
     await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
   }
 });
+
+
+export const ContractFormInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng B.301 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm hợp đồng'}));
+    const add=within(canvas.getByRole('dialog',{name:'Thêm hợp đồng'}));
+    await expect(add.getByRole('button',{name:'Đóng cửa sổ'})).toHaveStyle({borderColor:'rgba(0, 0, 0, 0)'});
+    await userEvent.click(add.getByRole('button',{name:'Tạo hợp đồng'}));
+    await expect(add.getByText('Vui lòng nhập họ tên.')).toBeVisible();
+    await userEvent.type(add.getByRole('textbox',{name:'Họ tên',exact:true}),'Khách thử nghiệm');
+    await userEvent.type(add.getByRole('textbox',{name:'Số điện thoại'}),'0912345678');
+    await userEvent.type(add.getByRole('textbox',{name:'Tiền thuê / tháng'}),'3500000');
+    await expect(add.getByRole('textbox',{name:'Giá điện',exact:true})).toHaveValue('3.000');
+    await userEvent.click(add.getByRole('button',{name:'Chia hóa đơn tổng'}));
+    await expect(add.queryByRole('textbox',{name:'Giá điện',exact:true})).not.toBeInTheDocument();
+    await userEvent.clear(add.getByRole('textbox',{name:'Số người thuê'}));
+    await userEvent.type(add.getByRole('textbox',{name:'Số người thuê'}),'2');
+    const second=within(add.getByRole('group',{name:'Người thứ 2'}));
+    await userEvent.type(second.getByRole('textbox',{name:'Họ tên'}),'Người ở cùng');
+    await userEvent.click(add.getByRole('button',{name:'Tạo hợp đồng'}));
+    const done=within(canvas.getByRole('dialog',{name:'Đã tạo hợp đồng'}));
+    await userEvent.click(done.getByRole('button',{name:'Đóng',exact:true}));
+    await expect(canvas.getByRole('link',{name:'Khách thử nghiệm'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Sửa hợp đồng'}));
+    const edit=within(canvas.getByRole('dialog',{name:'Sửa hợp đồng'}));
+    await expect(edit.getByRole('textbox',{name:'Tiền thuê / tháng'})).toHaveValue('3.500.000');
+    await userEvent.click(edit.getByRole('checkbox',{name:'Cập nhật đơn giá mới'}));
+    await expect(edit.getByRole('combobox',{name:'Phạm vi áp dụng đơn giá mới'})).toHaveValue('bill');
+    await userEvent.selectOptions(edit.getByRole('combobox',{name:'Phạm vi áp dụng đơn giá mới'}),'future');
+    await expect(edit.queryByRole('combobox',{name:'Kỳ hóa đơn cần cập nhật'})).not.toBeInTheDocument();
+    await userEvent.clear(edit.getByRole('textbox',{name:'Số điện thoại'}));
+    await userEvent.type(edit.getByRole('textbox',{name:'Số điện thoại'}),'0987654321');
+    await userEvent.click(edit.getByRole('button',{name:'Lưu thay đổi'}));
+    const confirm=within(canvas.getByRole('dialog',{name:'Xác nhận đổi số điện thoại'}));
+    await userEvent.click(confirm.getByRole('button',{name:'Xác nhận đổi số'}));
+    await expect(canvas.getByText('0987654321',{exact:true})).toBeVisible();
+  }
+});

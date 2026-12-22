@@ -16,7 +16,7 @@ import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedba
 import { houseData, referenceDate, statusVariant, tabs, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
 import RoomDetailsDrawer from './RoomDetailsDrawer';
-import RoomForm from './RoomForm';
+import RoomForm,{roomCost} from './RoomForm';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -181,6 +181,19 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     setRoomForm(null);
     setSaveMessage((edit?'Đã lưu phòng ':mode==='duplicate'?'Đã nhân bản phòng ':'Đã thêm phòng ')+name);
   }
+  // Preview-only contract mutation; existing room form and drawer layout are unchanged.
+  function saveContract(room,ownerHouse,contract){
+    const days=contract.end?Math.round((Date.parse(contract.end)-Date.parse(referenceDate))/86400000):null;
+    const status=days!==null&&days<=7?'Sắp hết hạn':'Đang thuê';
+    const warnings=(room.warnings??[]).filter(w=>w!=='Chưa đăng ký tạm trú');
+    if(!contract.registered||contract.coTenants.some(p=>!p.registered))warnings.push('Chưa đăng ký tạm trú');
+    const next={...room,cost:roomCost(room),contractPreview:contract,tenant:contract.name,price:contract.rent,status,warnings,
+      dateISO:contract.end,date:contract.end?contract.end.split('-').reverse().join('/'):'Không kỳ hạn',
+      duration:days===null?'':days<0?'Đã hết hạn '+(-days)+' ngày':days===0?'Hết hạn hôm nay':days<30?'Còn '+days+' ngày':'Còn khoảng '+Math.round(days/30.44)+' tháng'};
+    const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
+    setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
+    setSaveMessage('Đã lưu hợp đồng phòng '+room.name);
+  }
   // Storybook-only destination. Production integrates the tenant link with /tenants.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
   const [tenantRoomId,setTenantRoomId]=useState(readTenantHash);
@@ -268,7 +281,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     </>}
   </main></div></ResponsiveNavigation>
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;

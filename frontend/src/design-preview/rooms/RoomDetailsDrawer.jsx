@@ -7,6 +7,7 @@ import {InlineFeedback} from '../../components/ui/Feedback';
 import {fmt, statusVariant, referenceDate} from './roomsModel';
 import './RoomDetailsDrawer.css';
 import RoomForm,{roomCost} from './RoomForm';
+import ContractForm from './ContractForm';
 
 const money=n=>n==null?'Chưa có thông tin':fmt(n)+' ₫';
 const date=iso=>iso?.split('-').reverse().join('/') || 'Chưa có thông tin';
@@ -20,7 +21,7 @@ function exampleDetails(room,house){
   return {
     cost:roomCost(room),
     meter, furnishings:room.amenities||[],
-    contract:vacant?null:{
+    contract:vacant?null:(room.contractPreview??{
       name:room.tenant, phone:'090 000 0000', email:null, rent:room.price, deposit:room.price,
       tenants:unregistered?2:1, vehicles:1, registered:!unregistered,
       coTenants:unregistered?[{name:'Nguyễn Minh An',registered:false}]:[],
@@ -28,7 +29,7 @@ function exampleDetails(room,house){
       end:room.dateISO, electricity:rates.electricity, water:meter?rates.waterMeter:rates.waterMonthly,
       split:room.status==='Sắp hết hạn', initialElectric:100, initialWater:meter?10:null,
       notes:'Bàn giao phòng và nội thất theo biên bản.',
-    }
+    })
   };
 }
 function Fields({items}){
@@ -76,7 +77,7 @@ function ActionMenu({isOwner,hasContract,onAction}){
 }
 const labelRate=(value,unit)=>value==null?'Chưa thiết lập':money(value)+' / '+unit;
 
-export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true,houses=[house],availableTags=[],onRoomSaved}){
+export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true,houses=[house],availableTags=[],onRoomSaved,onContractSaved}){
   const [action,setAction]=useState('');
   const actionReturn=useRef(null);
   const {cost,meter,furnishings,contract:c}=exampleDetails(room,house);
@@ -123,6 +124,6 @@ export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner
       </Section>}
     </div>
     {(c||isOwner)&&<div className="room-details-footer"><Button fullWidth leadingIcon={c?<ReceiptIcon/>:<PlusIcon/>} onClick={demo(c?'Ghi chỉ số & Tính tiền':'Thêm hợp đồng')}>{c?'Ghi chỉ số & Tính tiền':'Thêm hợp đồng'}</Button></div>}
-    {(action==='Sửa phòng'||action==='Nhân bản phòng')?<RoomForm mode={action==='Sửa phòng'?'edit':'duplicate'} room={room} houseId={house.id} houses={houses} availableTags={availableTags} onSave={values=>{onRoomSaved?.(values);setAction('');}} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>:action&&<Dialog title={action} onClose={()=>setAction('')} returnFocusRef={actionReturn}><InlineFeedback variant={destructive?'warning':'info'} title={destructive?'Thao tác cần xác nhận':'Thao tác minh họa'}>{destructive?'Thao tác này cần bước xác nhận riêng trước khi thay đổi dữ liệu. ':''}Bản review chỉ minh họa vị trí thao tác, chưa kết nối API.</InlineFeedback><DialogFooter><Button variant="outline-neutral" onClick={()=>setAction('')}>Quay lại</Button></DialogFooter></Dialog>}
+    {(action==='Sửa phòng'||action==='Nhân bản phòng')?<RoomForm mode={action==='Sửa phòng'?'edit':'duplicate'} room={room} houseId={house.id} houses={houses} availableTags={availableTags} onSave={values=>{onRoomSaved?.(values);setAction('');}} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>: (action==='Thêm hợp đồng'||action==='Sửa hợp đồng')?<ContractForm mode={action==='Sửa hợp đồng'?'edit':'add'} room={room} house={house} contract={c} onSave={values=>onContractSaved?.(room,house,values)} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>:action&&<Dialog title={action} onClose={()=>setAction('')} returnFocusRef={actionReturn}><InlineFeedback variant={destructive?'warning':'info'} title={destructive?'Thao tác cần xác nhận':'Thao tác minh họa'}>{destructive?'Thao tác này cần bước xác nhận riêng trước khi thay đổi dữ liệu. ':''}Bản review chỉ minh họa vị trí thao tác, chưa kết nối API.</InlineFeedback><DialogFooter><Button variant="outline-neutral" onClick={()=>setAction('')}>Quay lại</Button></DialogFooter></Dialog>}
   </Dialog>;
 }
