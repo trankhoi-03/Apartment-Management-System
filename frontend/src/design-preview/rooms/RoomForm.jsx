@@ -37,13 +37,20 @@ export default function RoomForm({mode='add',room,houseId,houses=[],availableTag
     amenities:[...(room?.amenities??[])],
   }));
   const [tag,setTag]=useState(''),[errors,setErrors]=useState({}),[saving,setSaving]=useState(false),[serverError,setServerError]=useState('');
-  const [showTags,setShowTags]=useState(false);
+  const [showTags,setShowTags]=useState(false),[tagStatus,setTagStatus]=useState('');
   const formRef=useRef(null),tagRef=useRef(null),busy=useRef(false);
   const tagsId=useId();
   const title=edit?'Sửa phòng '+room.name:duplicate?'Nhân bản phòng':'Thêm phòng mới';
   const change=(key,value)=>{setForm(old=>({...old,[key]:value}));setErrors(old=>({...old,[key]:undefined,...(key==='houseId'?{name:undefined}:{})}));setServerError('');};
   const suggested=availableTags.filter(t=>!form.amenities.some(a=>tagKey(a)===tagKey(t))&&tagKey(t).includes(tagKey(tag.trim())));
-  function commitTag(value=tag){setForm(old=>({...old,amenities:addRoomTags(old.amenities,value,availableTags)}));setTag('');}
+  function commitTag(value=tag){
+    if(!value.trim())return;
+    const next=addRoomTags(form.amenities,value,availableTags);
+    const added=next.slice(form.amenities.length);
+    setTagStatus(added.length?'Đã thêm '+added.join(', '):'Đặc điểm đã được chọn.');
+    setForm(old=>({...old,amenities:addRoomTags(old.amenities,value,availableTags)}));
+    setTag('');
+  }
   const close=()=>{if(!busy.current)onClose();};
   async function submit(event){
     event.preventDefault();
@@ -54,11 +61,11 @@ export default function RoomForm({mode='add',room,houseId,houses=[],availableTag
     if(!house)validation.houseId='Vui lòng chọn nhà trọ.';
     if(!next.name)validation.name='Vui lòng nhập số phòng.';
     else if(next.name.length>20)validation.name='Số phòng không được vượt quá 20 ký tự.';
-    else if(house?.rooms.some(r=>r.name===next.name&&(!edit||r.id!==room.id)))validation.name='Số phòng đã tồn tại trong nhà trọ này.';
+    else if(house?.rooms.some(r=>r.name===next.name&&(!edit||r.id!==room.id)))validation.name='Số phòng đã tồn tại trong nhà trọ này. Hãy nhập số phòng khác.';
     if(next.cost==='')validation.cost='Vui lòng nhập giá vốn.';
-    else if(!Number.isFinite(Number(next.cost)))validation.cost='Giá vốn không hợp lệ.';
+    else if(!Number.isFinite(Number(next.cost)))validation.cost='Nhập giá vốn bằng số hợp lệ.';
     if(next.area==='')validation.area='Vui lòng nhập diện tích.';
-    else if(!Number.isFinite(Number(next.area)))validation.area='Diện tích không hợp lệ.';
+    else if(!Number.isFinite(Number(next.area)))validation.area='Nhập diện tích bằng số hợp lệ.';
     setErrors(validation);
     if(Object.keys(validation).length){
       requestAnimationFrame(()=>formRef.current?.elements.namedItem(Object.keys(validation)[0])?.focus());
@@ -86,16 +93,17 @@ export default function RoomForm({mode='add',room,houseId,houses=[],availableTag
         }}>
           <Input label="Đặc điểm & nội thất" name="tag" value={tag} disabled={saving}
             placeholder="Ví dụ: Máy lạnh, Bàn"
-            helperText="Nhấn Enter hoặc dấu phẩy để thêm."
+            helperText="Nhấn Enter, dấu phẩy hoặc nút + để thêm."
             onChange={e=>{const value=e.target.value;if(value.includes(','))commitTag(value);else {setTag(value);if(value.trim())setShowTags(true);}}}
             onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commitTag();}}}
             trailingAction={{label:'Thêm đặc điểm',icon:<PlusIcon/>,onClick:()=>commitTag()}}/>
-          {form.amenities.length>0&&<div className="room-form-chips" aria-label="Đặc điểm đã chọn">{form.amenities.map(t=><Chip key={t} variant="primary" disabled={saving} aria-label={'Xóa '+t} onRemove={()=>{change('amenities',form.amenities.filter(a=>a!==t));tagRef.current?.querySelector('input')?.focus();}}>{t}</Chip>)}</div>}
-          <Button variant="outline-neutral" size="sm" className="room-form-suggestions-toggle" onClick={()=>setShowTags(v=>!v)} aria-expanded={showTags} aria-controls={tagsId} disabled={saving}>{showTags?'Thu gọn gợi ý':'Hiện danh sách nội thất sẵn có'}</Button>
+          {form.amenities.length>0&&<div className="room-form-chips" aria-label="Đặc điểm đã chọn">{form.amenities.map(t=><Chip key={t} variant="primary" disabled={saving} aria-label={'Xóa '+t} onRemove={()=>{change('amenities',form.amenities.filter(a=>a!==t));setTagStatus('Đã xóa '+t);tagRef.current?.querySelector('input')?.focus();}}>{t}</Chip>)}</div>}
+          <span className="rooms-sr-only" role="status" aria-atomic="true">{tagStatus}</span>
+          <Button variant="outline-neutral" size="sm" className="room-form-suggestions-toggle" onClick={()=>setShowTags(v=>!v)} aria-expanded={showTags} aria-controls={tagsId} disabled={saving}>{showTags?'Thu gọn gợi ý':'Xem nội thất có sẵn'}</Button>
           <div id={tagsId} hidden={!showTags}>
             <div className="room-form-chips">
               {suggested.map(t=><Chip key={t} variant="neutral-outline" disabled={saving} aria-label={t+', thêm đặc điểm'} onClick={()=>{commitTag(t);tagRef.current?.querySelector('input')?.focus();}}>{t}</Chip>)}
-              {!suggested.length&&<span className="room-form-tag-empty">Không có gợi ý phù hợp.</span>}
+              {!suggested.length&&<span className="room-form-tag-empty">Không có gợi ý phù hợp. Có thể nhập đặc điểm mới.</span>}
             </div>
           </div>
         </div>
@@ -103,7 +111,7 @@ export default function RoomForm({mode='add',room,houseId,houses=[],availableTag
       </div>
       <div className="room-form-footer">
         <Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button>
-        <Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{edit?'Lưu thay đổi':'Thêm phòng'}</Button>
+        <Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{edit?'Lưu thay đổi':duplicate?'Nhân bản phòng':'Thêm phòng'}</Button>
       </div>
     </form>
   </Dialog>;

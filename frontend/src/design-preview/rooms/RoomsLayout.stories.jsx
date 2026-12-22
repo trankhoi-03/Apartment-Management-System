@@ -314,6 +314,7 @@ export const RoomFormInteractions = meta.story({
     await userEvent.click(canvas.getByRole('button',{name:'Thêm phòng',exact:true}));
     const add=within(canvas.getByRole('dialog',{name:'Thêm phòng mới'}));
     await expect(add.getByRole('combobox',{name:'Thuộc nhà trọ'})).toHaveValue('px');
+    await expect(add.getByRole('button',{name:'Đóng cửa sổ'})).toHaveStyle({borderColor:'rgba(0, 0, 0, 0)'});
     await userEvent.click(add.getByRole('button',{name:'Thêm phòng',exact:true}));
     await expect(add.getByText('Vui lòng nhập số phòng.')).toBeVisible();
     await userEvent.type(add.getByRole('textbox',{name:'Số phòng'}),'P.TEST');
@@ -342,11 +343,11 @@ export const RoomFormInteractions = meta.story({
     await expect(copy.getByRole('textbox',{name:'Số phòng'})).toHaveValue('P.101_copy');
     await userEvent.clear(copy.getByRole('textbox',{name:'Số phòng'}));
     await userEvent.type(copy.getByRole('textbox',{name:'Số phòng'}),'P.101');
-    await userEvent.click(copy.getByRole('button',{name:'Thêm phòng',exact:true}));
-    await expect(copy.getByText('Số phòng đã tồn tại trong nhà trọ này.')).toBeVisible();
+    await userEvent.click(copy.getByRole('button',{name:'Nhân bản phòng',exact:true}));
+    await expect(copy.getByText('Số phòng đã tồn tại trong nhà trọ này. Hãy nhập số phòng khác.')).toBeVisible();
     await userEvent.clear(copy.getByRole('textbox',{name:'Số phòng'}));
     await userEvent.type(copy.getByRole('textbox',{name:'Số phòng'}),'P.101_copy');
-    await userEvent.click(copy.getByRole('button',{name:'Thêm phòng',exact:true}));
+    await userEvent.click(copy.getByRole('button',{name:'Nhân bản phòng',exact:true}));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await canvas.findByRole('button',{name:'Xem chi tiết phòng P.101_copy · Nhà Phạm Văn Xảo'}));
     await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
