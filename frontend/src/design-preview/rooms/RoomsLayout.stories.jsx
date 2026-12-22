@@ -682,3 +682,37 @@ export const SavedViewInteractions = meta.story({
     await expect(canvas.getByRole('tab',{name:'Phòng có máy lạnh'})).toBeVisible();
   }
 });
+
+
+export const AllFiltersDrawerInteractions=meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    const open=()=>userEvent.click(canvas.getByRole('button',{name:'Bộ lọc',exact:true}));
+    const drawer=()=>within(canvas.getByRole('dialog',{name:'Tất cả bộ lọc'}));
+    await userEvent.click(canvas.getByRole('tab',{name:'Trống',exact:true}));
+    await open();
+    await expect(drawer().getByRole('checkbox',{name:'Trống',exact:true})).toBeChecked();
+    await userEvent.click(drawer().getByRole('button',{name:'Đặt lại'}));
+    await expect(drawer().getByRole('checkbox',{name:'Trống',exact:true})).not.toBeChecked();
+    await userEvent.click(drawer().getByRole('button',{name:'Hủy',exact:true}));
+    await expect(canvas.getByRole('tab',{name:'Trống',exact:true})).toHaveAttribute('aria-selected','true');
+    await open();
+    await userEvent.click(drawer().getByRole('button',{name:'Đặt lại'}));
+    await userEvent.click(drawer().getByRole('checkbox',{name:'Có sự cố',exact:true}));
+    await userEvent.click(drawer().getByRole('button',{name:'Áp dụng'}));
+    await expect(canvas.getByRole('tab',{name:'Tất cả',exact:true})).toHaveAttribute('aria-selected','true');
+    await expect(canvas.getByRole('button',{name:'Bỏ lọc Có sự cố'})).toBeVisible();
+    await open();
+    await expect(drawer().getByRole('checkbox',{name:'Có sự cố',exact:true})).toBeChecked();
+    const amenities=drawer().getByRole('region',{name:'Tiện ích'});
+    await userEvent.click(within(amenities).getByRole('button',{name:'Tiện ích',exact:true}));
+    await expect(within(amenities).queryByRole('searchbox',{name:'Tìm tiện ích'})).not.toBeInTheDocument();
+    await userEvent.click(within(amenities).getByRole('button',{name:'Tiện ích',exact:true}));
+    await userEvent.type(within(amenities).getByRole('searchbox',{name:'Tìm tiện ích'}),'may lanh');
+    await expect(within(amenities).getByRole('checkbox',{name:'Máy lạnh'})).toBeVisible();
+    await userEvent.click(drawer().getByRole('button',{name:'Đặt lại'}));
+    await userEvent.click(drawer().getByRole('button',{name:'Áp dụng'}));
+    await expect(canvas.queryByRole('button',{name:'Bỏ lọc Có sự cố'})).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button',{name:'Bộ lọc',exact:true})).toHaveFocus();
+  }
+});

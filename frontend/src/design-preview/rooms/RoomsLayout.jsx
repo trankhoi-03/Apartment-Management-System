@@ -11,7 +11,7 @@ import { ResponsiveNavigation } from '../../components/ui/Navigation';
 import { Dialog, DialogFooter } from '../../components/ui/Dialog';
 import { Tabs } from '../../components/ui/Tabs';
 import { Chip } from '../../components/ui/Chip';
-import { QuickFilter, FilterPopover } from '../../components/ui/QuickFilter';
+import { QuickFilter } from '../../components/ui/QuickFilter';
 import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { houseData, referenceDate, statusVariant, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
@@ -20,6 +20,7 @@ import RoomForm,{roomCost} from './RoomForm';
 import HouseForm,{HouseDeleteDialog} from './HouseForm';
 import {RoomImportForm,RoomExportForm} from './RoomDataForms';
 import {SavedViewEditor,SavedViewManager} from './SavedViewForms';
+import {AllFiltersDrawer} from './AllFiltersDrawer';
 import {defaultViews,initialViews,visibleViews,viewChipText,uniqueViewName,moveItem} from './savedViews';
 
 const navigationItems = [
@@ -158,6 +159,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const [house,setHouse]=useState('all'),[query,setQuery]=useState('');
   const [criteria,setCriteria]=useState({tab:'Tất cả',chips:initialFilters}),{tab,chips}=criteria;
   const [menu,setMenu]=useState(''),[loadState,setLoadState]=useState(initialState);
+  const filterTrigger=useRef(null);
   const [savedViews,setSavedViews]=useState(initialViews),[viewEditor,setViewEditor]=useState(null);
   const scopedViews=visibleViews(savedViews,house);
   const viewTabs=[...defaultViews.map(name=>({value:name,label:name})),...scopedViews.map((v,i)=>({value:v.id,label:v.name,divider:i===0}))];
@@ -309,14 +311,16 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const clearFilters=options=>setChips(old=>old.filter(c=>!options.includes(c)));
   const applyRange=(label,value)=>setChips(old=>updateRange(old,label,value));
   const removeChip=key=>setChips(old=>old.filter(chip=>chipKey(chip)!==key));
-  const applyAllFilters=(options,ranges)=>{
-    setChips(old=>{
-      const known=[...filterDefs,...extraFilters].flatMap(([, ...values])=>values);
-      let next=old.filter(chip=>typeof chip!=='string'||!known.includes(chip)||options.includes(chip));
-      next=[...next,...options.filter(option=>!next.includes(option))];
-      for(const def of rangeDefs)next=updateRange(next,def.label,ranges[def.label]||{});
-      return next;
+  const applyAllFilters=next=>{
+    setCriteria(old=>{
+      if(Object.hasOwn(statusVariant,old.tab)){
+        const statuses=next.filter(c=>typeof c==='string'&&(Object.hasOwn(statusVariant,c)||c==='Có sự cố'));
+        if(statuses.length===1&&statuses[0]===old.tab)return {tab:old.tab,chips:next.filter(c=>c!==old.tab)};
+        return {tab:'Tất cả',chips:next};
+      }
+      return {tab:next.length?old.tab:'Tất cả',chips:next};
     });
+    setShowAllChips(false);setMenu('');
   };
   const toggleChip=chip=>setChips(old=>old.includes(chip)?old.filter(c=>c!==chip):[...old,chip]);
   const visibleHouses=houses.filter(h=>house==='all'||h.id===house);
@@ -350,11 +354,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
           onClear={()=>removeChip(label)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
       </div><div className="rooms-search">
         <Input size="sm" label="Tìm kiếm" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm kiếm" trailingIcon={<MagnifyingGlassIcon/>}/>
-        <FilterPopover label="Bộ lọc" groups={[...filterDefs.map(([label,...options])=>({label,options})),
-          ...rangeDefs.map(def=>({...def,variant:'range',value:readRange(chips,def.label)})),
-          ...extraFilters.map(([label,...options])=>({label,options}))]}
-          selected={selectedOptions} onApply={applyAllFilters} open={menu==='all'} onOpenChange={open=>setMenu(open?'all':'')} align="end"
-          renderTrigger={trigger=><Button size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} {...trigger}>Bộ lọc</Button>}/>
+        <Button ref={filterTrigger} size="sm" variant="outline-neutral" leadingIcon={<FunnelSimpleIcon/>} aria-haspopup="dialog" aria-expanded={menu==='all'} onClick={()=>setMenu('all')}>Bộ lọc</Button>
       </div></div>
       <div className="rooms-chips">{chips.length>0&&<><span>Lọc theo:</span>
         {(showAllChips?orderedChips:orderedChips.slice(0,5)).map(chip=><Chip key={chipKey(chip)} aria-label={'Bỏ lọc '+chipText(chip)} onRemove={()=>{removeChip(chipKey(chip));focusView();}}>{chipText(chip)}</Chip>)}
@@ -372,6 +372,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   </main></div></ResponsiveNavigation>
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
     {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} onIncidentReported={reportIncident} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
+    {menu==='all'&&<AllFiltersDrawer initialChips={Object.hasOwn(statusVariant,tab)?[...new Set([tab,...chips])]:chips} availableTags={availableTags} onClose={()=>setMenu('')} onApply={applyAllFilters} returnFocusRef={filterTrigger}/>}
     {viewEditor&&<SavedViewEditor key={viewEditor.mode+'-'+(viewEditor.view?.id??'new')} mode={viewEditor.mode} view={viewEditor.view} scope={viewEditor.scope} scopeName={viewEditor.scope==='all'?'Tất cả nhà trọ':houses.find(h=>h.id===viewEditor.scope)?.name??'Nhà đang chọn'} views={savedViews} initialChips={viewEditor.initialChips} availableTags={availableTags} onSave={saveView} onClose={()=>setViewEditor(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
     {dialog==='Nhập dữ liệu'?<RoomImportForm houses={houses} onImport={importRooms} onClose={()=>setDialog('')}/>:dialog==='Xuất dữ liệu'?<RoomExportForm houses={houses} details={exampleDetails} onClose={()=>setDialog('')}/>:dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
