@@ -1,4 +1,4 @@
-import {useId,useRef,useState} from 'react';
+import {useId,useRef,useState,useLayoutEffect} from 'react';
 import {PlusIcon,XIcon,DotsThreeIcon,DotsSixVerticalIcon,PencilSimpleIcon,CopyIcon,TrashIcon,MagnifyingGlassIcon,SlidersHorizontalIcon,LockSimpleIcon} from '@phosphor-icons/react';
 import {Dialog,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
@@ -63,19 +63,44 @@ export function SavedViewEditor({mode,view,scope,scopeName,views,initialChips=[]
 
 export function SavedViewManager({views,active,scopeName,onSelect,onCreate,onEdit,onDuplicate,onDelete,onMove}){
   const [open,setOpen]=useState(false),[menu,setMenu]=useState(null),[target,setTarget]=useState(null);
-  const trigger=useRef(null),create=useRef(null),menuTrigger=useRef(null),drag=useRef(null);
+  const trigger=useRef(null),create=useRef(null),menuTrigger=useRef(null),menuPanel=useRef(null),drag=useRef(null);
   const close=()=>{setOpen(false);setMenu(null);};
   const select=id=>{onSelect(id);close();};
   const action=fn=>{menuTrigger.current?.focus();setMenu(null);fn();};
+  useLayoutEffect(()=>{
+    if(!menu)return;
+    const anchor=menuTrigger.current,panel=menuPanel.current;
+    const scroll=anchor?.closest('.gk-dialog__body');
+    if(!anchor||!panel||!scroll)return;
+    const position=()=>{
+      const r=anchor.getBoundingClientRect(),bounds=scroll.getBoundingClientRect();
+      if(r.bottom<=bounds.top||r.top>=bounds.bottom){setMenu(null);return;}
+      const gap=4,edge=8;
+      panel.style.maxWidth=Math.max(0,bounds.width-2*edge)+'px';
+      const height=panel.scrollHeight+2,below=bounds.bottom-r.bottom-gap-edge,above=r.top-bounds.top-gap-edge;
+      const upward=below<height&&above>below;
+      panel.style.maxHeight=Math.max(0,upward?above:below)+'px';
+      panel.style.left=Math.max(bounds.left+edge,Math.min(r.right-panel.offsetWidth,bounds.right-panel.offsetWidth-edge))+'px';
+      panel.style.top=(upward?r.top-gap-panel.offsetHeight:r.bottom+gap)+'px';
+    };
+    const outside=e=>{if(!panel.contains(e.target)&&!anchor.contains(e.target))setMenu(null);};
+    position();
+    scroll.addEventListener('scroll',position,{passive:true});
+    window.addEventListener('resize',position);
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    return()=>{scroll.removeEventListener('scroll',position);window.removeEventListener('resize',position);document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);};
+  },[menu]);
+
   return <div className="saved-view-manager">
     <button ref={trigger} type="button" className="rooms-link saved-manager-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button>
     {open&&<Dialog title="Quản lý chế độ xem" className="saved-manager-drawer" closeSize="md" returnFocusRef={trigger} onClose={close} headerDetails={<p className="contract-form-context">Áp dụng cho: {scopeName}</p>}>
-      <div className="saved-manager-content" onPointerDown={e=>{if(menu&&!e.target.closest('.saved-manager-row[data-menu-open="true"]'))setMenu(null);}} onKeyDown={e=>{if(e.key==='Escape'&&menu){e.preventDefault();e.stopPropagation();setMenu(null);menuTrigger.current?.focus();}}}>
+      <div className="saved-manager-content" onKeyDown={e=>{if(e.key==='Escape'&&menu){e.preventDefault();e.stopPropagation();setMenu(null);menuTrigger.current?.focus();}}}>
         <Button ref={create} fullWidth variant="outline-brand" leadingIcon={<PlusIcon/>} onClick={onCreate}>Tạo chế độ xem mới</Button>
         <section className="saved-manager-section" aria-label="Mặc định"><div className="saved-manager-label"><span>MẶC ĐỊNH</span></div>{defaultViews.map((v,i)=><button type="button" key={v} className="saved-manager-select saved-manager-default" aria-pressed={active===v} onClick={()=>select(v)}><strong>{v}</strong><small>{defaultNotes[i]}</small><LockSimpleIcon size={16} aria-label="Chế độ xem mặc định"/></button>)}</section>
         <section className="saved-manager-section" aria-label="Tùy chỉnh"><div className="saved-manager-label"><span>TÙY CHỈNH</span><span>{views.length} chế độ xem</span></div>{!views.length&&<p className="contract-hint">Chưa có chế độ xem tùy chỉnh.</p>}{views.map((v,i)=><div key={v.id} className="saved-manager-row" data-menu-open={menu===v.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current!=null)onMove(drag.current,i);drag.current=null;}}>
           <div className="saved-manager-line"><DragHandle label={v.name} index={i} count={views.length} onMove={onMove} onDragStart={x=>drag.current=x}/><button type="button" className="saved-manager-select" aria-pressed={active===v.id} onClick={()=>select(v.id)}><strong>{v.name}</strong><small>{v.chips.map(viewChipText).join(', ')}</small></button><Button size="xs" iconOnly variant="outline-neutral" aria-label={'Thao tác '+v.name} aria-expanded={menu===v.id} onClick={e=>{menuTrigger.current=e.currentTarget;setMenu(menu===v.id?null:v.id);}}><DotsThreeIcon weight="bold"/></Button></div>
-          {menu===v.id&&<div className="saved-row-menu" role="group" aria-label={'Thao tác '+v.name}><button type="button" onClick={()=>action(()=>onEdit(v))}><PencilSimpleIcon size={18}/>Chỉnh sửa</button><button type="button" onClick={()=>action(()=>onDuplicate(v))}><CopyIcon size={18}/>Nhân bản</button><button type="button" data-danger onClick={()=>action(()=>setTarget(v))}><TrashIcon size={18}/>Xóa chế độ xem</button></div>}
+          {menu===v.id&&<div ref={menuPanel} className="saved-row-menu" role="group" aria-label={'Thao tác '+v.name}><button type="button" onClick={()=>action(()=>onEdit(v))}><PencilSimpleIcon size={18}/>Chỉnh sửa</button><button type="button" onClick={()=>action(()=>onDuplicate(v))}><CopyIcon size={18}/>Nhân bản</button><button type="button" data-danger onClick={()=>action(()=>setTarget(v))}><TrashIcon size={18}/>Xóa chế độ xem</button></div>}
         </div>)}</section>
       </div>
       {target&&<Dialog title="Xóa chế độ xem" className="contract-confirm-dialog" onClose={()=>setTarget(null)}><p>Bạn có chắc chắn muốn xóa <strong>{target.name}</strong>? Dữ liệu phòng và hợp đồng không bị ảnh hưởng.</p><DialogFooter><Button variant="outline-neutral" onClick={()=>setTarget(null)}>Hủy</Button><Button variant="danger" onClick={()=>{onDelete(target.id);setTarget(null);requestAnimationFrame(()=>create.current?.focus());}}>Xóa chế độ xem</Button></DialogFooter></Dialog>}

@@ -656,6 +656,13 @@ export const SavedViewInteractions = meta.story({
     await expect(canvas.getByRole('tab',{name:'Phòng có máy lạnh'})).toHaveAttribute('aria-selected','true');
     await userEvent.click(canvas.getByRole('button',{name:'Quản lý chế độ xem',exact:true}));
     let manager=within(canvas.getByRole('dialog',{name:'Quản lý chế độ xem'}));
+    const nextRow=manager.getByRole('button',{name:'Thao tác Phòng Deluxe'});
+    const before=nextRow.getBoundingClientRect().top;
+    await userEvent.click(manager.getByRole('button',{name:'Thao tác Phòng Standard'}));
+    await expect(manager.getByRole('group',{name:'Thao tác Phòng Standard'})).toBeVisible();
+    await expect(nextRow.getBoundingClientRect().top).toBe(before);
+    await userEvent.keyboard('{Escape}');
+    await expect(manager.queryByRole('group',{name:'Thao tác Phòng Standard'})).not.toBeInTheDocument();
     await userEvent.click(manager.getByRole('button',{name:'Thao tác Phòng có máy lạnh'}));
     await userEvent.click(manager.getByRole('button',{name:'Chỉnh sửa',exact:true}));
     editor=within(canvas.getByRole('dialog',{name:'Chỉnh sửa chế độ xem'}));

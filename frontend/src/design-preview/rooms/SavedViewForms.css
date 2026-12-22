@@ -45,7 +45,7 @@
 .saved-manager-select small {font-size:var(--type-body-sm-size);color:var(--color-text-secondary);overflow-wrap:anywhere;}
 .saved-manager-select[aria-pressed="true"] {background:var(--color-bg-surface-pressed);}
 .saved-manager-line>.gk-button {flex:none;}
-.saved-row-menu {width:min(208px,100%);box-sizing:border-box;margin:var(--semantic-spacing-1) 0 var(--spacing-icon-gap) auto;padding:var(--semantic-spacing-1);border:1px solid var(--color-border-subtle);border-radius:var(--radius-control);background:var(--color-bg-surface);box-shadow:var(--shadow-raised);}
+.saved-row-menu {position:fixed;z-index:var(--z-index-popover);width:208px;box-sizing:border-box;margin:0;overflow:auto;overscroll-behavior:contain;padding:var(--semantic-spacing-1);border:1px solid var(--color-border-subtle);border-radius:var(--radius-control);background:var(--color-bg-surface);box-shadow:var(--shadow-floating);}
 .saved-row-menu button {display:flex;align-items:center;gap:var(--spacing-icon-gap);width:100%;border:0;background:none;border-radius:var(--radius-control);padding:var(--spacing-icon-gap);color:var(--color-text-primary);font:inherit;cursor:pointer;text-align:start;}
 .saved-row-menu button[data-danger] {color:var(--semantic-foreground-danger-secondary);}
 @media(hover:hover){.saved-manager-select:hover,.saved-row-menu button:hover,.saved-drag:hover {background:var(--color-bg-surface-hover);}}
