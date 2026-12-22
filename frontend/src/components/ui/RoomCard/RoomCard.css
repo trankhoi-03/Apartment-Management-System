@@ -22,8 +22,12 @@
   gap: var(--semantic-spacing-1);
   min-inline-size: 0;
 }
-.gk-room-card__top { justify-content: space-between; flex-wrap: nowrap; gap:var(--semantic-spacing-2); }
-.gk-room-card__status {flex:none;max-inline-size:62%;}
+.gk-room-card__top { justify-content: space-between;align-items:flex-start;flex-wrap:nowrap;gap:var(--semantic-spacing-2); }
+.gk-room-card__identity {display:grid;gap:0;flex:1;min-inline-size:0;}
+.gk-room-card__room-label,.gk-room-card__name {
+  font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);
+}
+.gk-room-card__status {flex:none;max-inline-size:64%;}
 .gk-room-card__caption {
   color: var(--color-text-secondary);
   font: var(--type-caption-weight) var(--type-caption-size)/var(--type-caption-line-height) var(--type-caption-family);
@@ -31,7 +35,7 @@
 }
 .gk-room-card__name {
   font: var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);
-  flex:1;min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .gk-room-card__open {
   display: grid;
@@ -64,20 +68,23 @@
 }
 .gk-room-card__price strong { font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
 .gk-room-card__pricing {
-  margin-block-start:var(--spacing-control-gap);
+  margin-block-start:var(--spacing-field-gap);
   gap:var(--spacing-icon-gap);
 }
 .gk-room-card__water {
-  display:flex;align-items:baseline;gap:var(--semantic-spacing-1);min-inline-size:0;
-  min-block-size:var(--type-body-md-line-height);
+  display:flex;flex-direction:column;align-items:flex-start;gap:var(--semantic-spacing-1);min-inline-size:0;
 }
-.gk-room-card__water > p {flex:none;}
-.gk-room-card__water > span {min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gk-room-card__water > span {
+  display:block;max-inline-size:100%;min-inline-size:0;
+  background:var(--color-bg-subtle);color:var(--color-text-primary);border-radius:var(--radius-small);
+  padding:var(--semantic-spacing-1) var(--semantic-spacing-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .gk-room-card__tenant {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--semantic-spacing-2);
+  gap: var(--spacing-control-gap);
   padding: var(--spacing-control-gap);
   margin-block-start:var(--spacing-field-gap);
   background: var(--color-bg-canvas);
@@ -86,9 +93,11 @@
   min-inline-size: 0;
 }
 .gk-room-card__tenant strong { font-weight: var(--type-control-weight); overflow-wrap: anywhere; }
+.gk-room-card__tenant .gk-room-card__caption {text-transform:uppercase;}
+.gk-room-card__tenant-name {color:var(--semantic-foreground-brand-secondary);}
 .gk-room-card__date { font-weight: var(--type-label-md-weight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* One-line identity and tenant slots. Full strings remain available in room details.
-   Only the narrow-price layout reserves an additional line for the unit. */
+   Size the amount with the container so the unit stays on the same line where practical. */
 .gk-room-card__top { min-block-size:24px; }
 .gk-room-card__status .gk-badge__label { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .gk-room-card__meta { display:flex;align-items:baseline;gap:var(--semantic-spacing-1);min-block-size:var(--type-caption-line-height); }
@@ -99,7 +108,11 @@
 .gk-room-card__price-empty {align-self:center;}
 .gk-room-card__price > .gk-room-card__caption {white-space:nowrap;}
 @container room-card (width < 224px) {
-  .gk-room-card__price {display:grid;gap:0;min-block-size:calc(var(--type-heading-3-line-height) + var(--type-caption-line-height));}
+  .gk-room-card__price strong {font-size:var(--type-heading-4-size);line-height:var(--type-heading-4-line-height);}
+  .gk-room-card__price {min-block-size:var(--type-heading-4-line-height);}
+}
+@container room-card (width < 170px) {
+  .gk-room-card__price {display:grid;gap:0;min-block-size:calc(var(--type-heading-4-line-height) + var(--type-caption-line-height));}
   .gk-room-card__price-empty {align-self:start;}
 }
 .gk-room-card__tenant-value {min-block-size:var(--type-body-md-line-height);max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}

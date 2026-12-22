@@ -6,26 +6,35 @@
   color:var(--color-text-primary); font-variant-numeric:tabular-nums;
 }
 .gk-pagination__layout {
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:center;
   gap:var(--spacing-control-gap);
 }
 .gk-pagination__short-label {display:none;color:var(--color-text-secondary);}
 .gk-pagination__settings,.gk-pagination__navigation {
-  display:flex; align-items:center; flex-wrap:wrap; gap:var(--spacing-icon-gap); min-inline-size:0;
+  display:flex;align-items:center;gap:var(--spacing-icon-gap);min-inline-size:0;
 }
+.gk-pagination__size {display:flex;align-items:center;gap:var(--spacing-icon-gap);flex:none;min-inline-size:0;max-inline-size:100%;}
 .gk-pagination__settings .gk-select {display:flex; align-items:center; gap:var(--spacing-icon-gap); max-inline-size:100%}
 .gk-pagination__settings .gk-select__label {font:inherit;font-size:var(--type-body-md-size);color:var(--color-text-secondary)}
 .gk-pagination__settings .gk-select__control {inline-size:72px;flex:none}
 .gk-pagination__total,.gk-pagination__status strong {font-weight:var(--type-control-weight)}
+.gk-pagination__total,.gk-pagination__status {min-inline-size:0;overflow-wrap:anywhere;}
 .gk-pagination__status {color:var(--color-text-secondary)}
 .gk-pagination__status strong {color:var(--color-text-primary)}
 .gk-pagination__navigation {justify-content:flex-end;}
-@container pagination (width < 480px) {
-  .gk-pagination__layout {grid-template-columns:minmax(0,1fr);gap:var(--spacing-icon-gap);}
+/* Compact label first, then split into two complete, aligned rows. */
+@container pagination (width < 600px) {
   .gk-pagination__settings .gk-select__label {display:none;}
   .gk-pagination__short-label {display:block;}
-  .gk-pagination__total {margin-inline-start:auto;}
+}
+@container pagination (width < 440px) {
+  .gk-pagination__layout {grid-template-columns:minmax(0,1fr);gap:var(--spacing-icon-gap);}
+  .gk-pagination__settings {justify-content:space-between;}
+  .gk-pagination__total {text-align:end;}
   .gk-pagination__navigation {justify-content:space-between;}
+}
+@container pagination (width < 240px) {
+  .gk-pagination__size {flex:0 1 auto;}
 }
 .gk-pagination__buttons {display:inline-flex;flex:none}
 .gk-pagination__buttons .gk-button:first-child {border-start-end-radius:0;border-end-end-radius:0}

@@ -14,10 +14,12 @@ export function Pagination({ total, page, pageSize, onPageChange, onPageSizeChan
   return <nav className="gk-pagination" aria-label={'Phân trang · '+label}>
     <div className="gk-pagination__layout">
     <div className="gk-pagination__settings">
+      <div className="gk-pagination__size">
       <label htmlFor={sizeId} className="gk-pagination__short-label" aria-hidden="true">Mỗi trang</label>
       <Select id={sizeId} aria-label="Hiển thị mỗi trang" label="Hiển thị mỗi trang" size="sm" fullWidth={false} value={String(pageSize)}
         options={sizes.map(size=>({value:String(size),label:String(size)}))}
         disabled={total === 0} onChange={event=>onPageSizeChange(Number(event.target.value))}/>
+      </div>
       <strong className="gk-pagination__total">{total.toLocaleString('vi-VN')} {itemLabel}</strong>
     </div>
     <div className="gk-pagination__navigation">

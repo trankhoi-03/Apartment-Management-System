@@ -36,7 +36,10 @@ export function RoomCard({ room, onOpen }) {
     <Card className="gk-room-card" labelledBy={headingId}>
       <div className="gk-room-card__header">
         <div className="gk-room-card__top">
-          <h3 id={headingId} className="gk-room-card__name">{name}</h3>
+          <div className="gk-room-card__identity">
+            <span className="gk-room-card__room-label">Phòng</span>
+            <h3 id={headingId} className="gk-room-card__name">{name}</h3>
+          </div>
           <div className="gk-room-card__status">
             <Badge variant={variants[room.status] ?? 'neutral'}>{status}</Badge>
             <button type="button" className="gk-room-card__open" aria-label={'Xem chi tiết phòng ' + name} onClick={openDetails}><CaretRightIcon size={20} aria-hidden="true" /></button>
@@ -52,17 +55,17 @@ export function RoomCard({ room, onOpen }) {
           {price ? <><strong>{price}</strong><span className="gk-room-card__caption">/ tháng</span></> : <span className="gk-room-card__price-empty">Chưa có giá thuê</span>}
         </p>
         <div className="gk-room-card__water">
-          <p className="gk-room-card__caption">Tiền nước:</p>
+          <p className="gk-room-card__water-label">Tiền nước:</p>
           <span>{room.water || 'Chưa thiết lập'}</span>
         </div>
       </div>
       <div className="gk-room-card__tenant">
         <div className="gk-room-card__field">
           <p className="gk-room-card__caption">Khách thuê</p>
-          <strong className="gk-room-card__tenant-value">{tenant}</strong>
+          <strong className={'gk-room-card__tenant-value'+(!vacant && room.tenant ? ' gk-room-card__tenant-name' : '')}>{tenant}</strong>
         </div>
         <div className="gk-room-card__field">
-          <p className="gk-room-card__caption">{dateLabel}</p>
+          <p className="gk-room-card__caption" title={dateLabel}>{vacant ? dateLabel : 'HĐ hết hạn'}</p>
           <p className="gk-room-card__date">{date}</p>
         </div>
         <div className="gk-room-card__duration">{duration && <Badge variant={room.durationVariant ?? (room.status === 'Sắp hết hạn' ? 'warning' : 'neutral')} leadingIcon={vacant ? <CalendarBlankIcon /> : <ClockIcon />}>{room.duration}</Badge>}</div>

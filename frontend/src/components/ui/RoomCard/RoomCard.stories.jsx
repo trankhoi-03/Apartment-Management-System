@@ -13,15 +13,25 @@ const meta = preview.meta({
   component: RoomCard,
   tags: ['autodocs'],
   args: { room: occupied, onOpen: fn() },
-  parameters: { docs: { description: { component: 'Composite Room Card (Card + Badge + Phosphor). Padding 16px, radius 12px, tenant panel 12px/gap 8px. Mật độ compact: tên và khách thuê một dòng, giá chỉ dành dòng đơn vị ở vùng hẹp, nội dung rút gọn có chi tiết đầy đủ. Trạng thái và dữ liệu ngày do consumer cung cấp; dữ liệu mẫu cố định 21/12/2026. onOpen tùy chọn: mặc định mở dialog thông tin đầy đủ, không gọi API.' } } },
+  parameters: { docs: { description: { component: 'Composite Room Card (Card + Badge + Phosphor). Padding 16px, radius 12px, tenant panel 12px/gap 8px. Bố cục theo ref: Phòng và tên tách dòng, tag tiền nước tĩnh, nhãn khách thuê và hợp đồng viết hoa, tên khách dùng Brand 400. Giá và đơn vị cùng dòng khi đủ chỗ; nội dung rút gọn có chi tiết đầy đủ. Trạng thái và dữ liệu ngày do consumer cung cấp; dữ liệu mẫu cố định 21/12/2026. onOpen tùy chọn: mặc định mở dialog thông tin đầy đủ, không gọi API.' } } },
 });
 export const States = meta.story({
   render: ({ onOpen }) => <div lang="vi" style={grid}>{[occupied, vacant, expiring, {...occupied, name: 'Studio Phong Ánh Sáng', warning: 'Chưa đăng ký tạm trú'}].map(room => <RoomCard key={room.name} room={room} onOpen={onOpen} />)}</div>,
   play: async ({ canvas }) => {
+    await expect(canvas.getAllByText('Phòng', {exact:true})).toHaveLength(4);
     await expect(canvas.getByRole('heading', { name: 'Hoàng Gia Cao Cấp' })).toBeVisible();
     await expect(canvas.getByText('Chưa có khách thuê')).toBeVisible();
     await expect(canvas.getByText('Còn 10 ngày')).toBeVisible();
     await expect(canvas.getByText('Chưa đăng ký tạm trú')).toBeVisible();
+  },
+});
+export const ReferenceLayout = meta.story({
+  render:()=> <div lang="vi" style={{...grid,maxWidth:1028}}>{[occupied,vacant,expiring].map(room=><RoomCard key={room.name} room={room}/>)}</div>,
+  play:async({canvasElement})=>{
+    const cards=[...canvasElement.querySelectorAll('.gk-room-card')];
+    await expect(cards).toHaveLength(3);
+    await expect(new Set(cards.map(c=>Math.round(c.getBoundingClientRect().height))).size).toBe(1);
+    await expect(new Set(cards.map(c=>Math.round(c.querySelector('.gk-room-card__tenant').getBoundingClientRect().top-c.getBoundingClientRect().top))).size).toBe(1);
   },
 });
 export const Interactions = meta.story({
