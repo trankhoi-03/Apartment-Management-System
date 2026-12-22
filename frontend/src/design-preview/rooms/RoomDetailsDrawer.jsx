@@ -38,7 +38,7 @@ function Section({title,children}){
 }
 function ActionMenu({isOwner,hasContract,onAction}){
   const [open,setOpen]=useState(false);
-  const wrap=useRef(null),trigger=useRef(null);
+  const wrap=useRef(null),trigger=useRef(null),panel=useRef(null);
   const id=useId();
   useEffect(()=>{
     if(!open)return;
@@ -47,10 +47,27 @@ function ActionMenu({isOwner,hasContract,onAction}){
     document.addEventListener('focusin',dismiss);
     return()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('focusin',dismiss);};
   },[open]);
+  useEffect(()=>{
+    if(!open)return;
+    const menu=panel.current;
+    const head=menu.closest('.gk-dialog__head');
+    const drawer=head.closest('.room-details-drawer');
+    const footer=drawer.querySelector('.room-details-footer');
+    const update=()=>{
+      // The panel sits just below the header; leave the fixed footer reachable.
+      const gap=parseFloat(getComputedStyle(menu).marginBlockStart)||0;
+      const available=drawer.clientHeight-head.offsetHeight-(footer?.offsetHeight||0)-gap-8;
+      menu.style.setProperty('--room-menu-available', Math.max(44,available)+'px');
+    };
+    update();
+    const observer=new ResizeObserver(update);
+    [drawer,head,footer].filter(Boolean).forEach(element=>observer.observe(element));
+    return()=>observer.disconnect();
+  },[open]);
   const item=(label,Icon,danger=false)=><button type="button" data-danger={danger||undefined} onClick={()=>{setOpen(false);onAction(label,trigger.current);}}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>;
   return <div ref={wrap} className="room-details-menu" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}}}>
     <Button ref={trigger} size="sm" variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}>Thao tác</Button>
-    {open&&<div id={id} className="room-details-menu-panel" role="group" aria-label="Thao tác với phòng và hợp đồng">
+    {open&&<div ref={panel} id={id} className="room-details-menu-panel" role="group" aria-label="Thao tác với phòng và hợp đồng">
       <div className="room-details-menu-group"><span>Phòng</span>{isOwner&&<>{item('Sửa phòng',PencilSimpleIcon)}{item('Nhân bản phòng',CopyIcon)}</>}{item('Báo cáo sự cố',WarningIcon)}{isOwner&&item('Xóa phòng',TrashIcon,true)}</div>
       {isOwner&&hasContract&&<div className="room-details-menu-group"><span>Hợp đồng</span>{item('Sửa hợp đồng',PencilSimpleIcon)}{item('Xuất hợp đồng',DownloadSimpleIcon)}{item('Kết thúc hợp đồng',SignOutIcon,true)}</div>}
     </div>}

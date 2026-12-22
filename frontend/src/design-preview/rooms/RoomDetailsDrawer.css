@@ -71,6 +71,7 @@
   .gk-dialog.room-details-drawer {--drawer-padding:var(--spacing-field-gap);border-inline-start:0;}
 }
 @media (width < 640px) {
+  .room-details-menu-panel {max-height:min(400px,var(--room-menu-available,45dvh));}
   .room-details-drawer .gk-button,.room-details-disclosure summary,.room-details-menu-group button {min-height:var(--size-control-lg);}
   .room-details-drawer .gk-button[data-square] {min-width:var(--size-control-lg);}
 }
@@ -91,8 +92,11 @@
   .gk-dialog.room-details-drawer[open] {display:block;overflow-y:auto;overscroll-behavior:contain;}
   .room-details-drawer > .gk-dialog__body {display:block;}
   .room-details-scroll {overflow:visible;scrollbar-gutter:auto;}
-  .room-details-drawer > .gk-dialog__head:has(.room-details-menu-panel) {grid-template-rows:auto auto auto;}
-  .room-details-drawer > .gk-dialog__head:has(.room-details-menu-panel) .gk-dialog__actions {grid-column:1/-1;grid-row:3;justify-items:end;}
-  .room-details-menu {display:grid;justify-items:end;}
-  .room-details-menu-panel {position:static;width:min(244px,100%);max-height:none;overflow:visible;margin-block-start:var(--semantic-spacing-1);}
+  .room-details-drawer > .gk-dialog__head {grid-template-rows:auto auto;}
+  /* Keep close and trigger in the same cells whether the menu is open or not.
+     Flatten only generic wrappers; DOM focus order and dismissal stay intact. */
+  .room-details-drawer > .gk-dialog__head .gk-dialog__actions,.room-details-menu {display:contents;}
+  .room-details-drawer > .gk-dialog__head .gk-dialog__actions > .gk-button {grid-column:2;grid-row:1;justify-self:end;}
+  .room-details-menu > .gk-button {grid-column:2;grid-row:2;justify-self:end;align-self:start;}
+  .room-details-menu-panel {position:static;grid-column:1/-1;grid-row:3;justify-self:end;width:min(244px,100%);max-height:none;overflow:visible;margin-block-start:var(--semantic-spacing-1);}
 }
