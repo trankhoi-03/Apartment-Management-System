@@ -1,0 +1,47 @@
+/* Scoped drawer variant: no changes to the shared Dialog or approved outer page. */
+.gk-dialog.room-details-drawer {
+  inset: 0 0 0 auto; margin: 0; width: min(560px,100%); height:100dvh; max-height:100dvh;
+  border:0; border-inline-start:1px solid var(--color-border-subtle); border-radius:0; overflow:hidden;
+}
+.room-details-drawer[open],.room-details-drawer > .gk-dialog__body {display:flex;flex-direction:column;min-height:0;}
+.room-details-drawer > .gk-dialog__head {flex:none;align-items:flex-start;}
+.room-details-drawer > .gk-dialog__head h2 {overflow-wrap:anywhere;font:var(--type-heading-2-weight) var(--type-heading-2-size)/var(--type-heading-2-line-height) var(--type-heading-2-family);}
+.room-details-drawer > .gk-dialog__body {flex:1;padding:0;}
+.room-details-scroll {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding);display:flex;flex-direction:column;gap:var(--spacing-card-gap);}
+.room-details-identity {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-icon-gap);flex-wrap:wrap;}
+.room-details-drawer p {margin:0;overflow-wrap:anywhere;}
+.room-details-identity p,.room-details-person p,.room-details-furnishings > span,.room-details-notes > span,.room-details-residence > span {color:var(--color-text-secondary);}
+.room-details-section {display:grid;gap:var(--spacing-field-gap);border-block-start:1px solid var(--color-separator);padding-block-start:var(--spacing-card-padding);min-width:0;}
+.room-details-section-head {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-icon-gap);flex-wrap:wrap;}
+.room-details-section h3 {margin:0;font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);}
+.room-details-fields {display:grid;gap:var(--spacing-control-gap);grid-template-columns:repeat(2,minmax(0,1fr));margin:0;}
+.room-details-fields > div,.room-details-finance > div {display:grid;gap:var(--semantic-spacing-1);min-width:0;align-content:start;}
+.room-details-fields dt,.room-details-finance span {color:var(--color-text-secondary);font-size:var(--type-body-sm-size);}
+.room-details-fields dd {margin:0;font-weight:var(--type-label-md-weight);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.room-details-furnishings,.room-details-notes {display:grid;gap:var(--spacing-icon-gap);}
+.room-details-tags,.room-details-actions {display:flex;flex-wrap:wrap;gap:var(--spacing-icon-gap);}
+.room-details-person {display:flex;align-items:center;gap:var(--spacing-control-gap);}
+.room-details-person > div {min-width:0;overflow-wrap:anywhere;}
+.room-details-avatar {display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;border-radius:var(--radius-full);background:var(--icon-bg-accent);color:var(--icon-color-accent);}
+.room-details-person strong {font-weight:var(--type-control-weight);}
+.room-details-disclosure {border:1px solid var(--color-border-subtle);border-radius:var(--radius-control);padding:0 var(--spacing-control-gap);}
+.room-details-disclosure summary {cursor:pointer;padding-block:var(--spacing-control-gap);font-weight:var(--type-control-weight);overflow-wrap:anywhere;}
+.room-details-disclosure[open] {padding-block-end:var(--spacing-control-gap);}
+.room-details-disclosure p {margin-block-end:var(--spacing-icon-gap);color:var(--color-text-secondary);}
+.room-details-people {display:grid;gap:var(--spacing-icon-gap);list-style:none;margin:0;padding:0;}
+.room-details-people li,.room-details-residence {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-icon-gap);flex-wrap:wrap;overflow-wrap:anywhere;}
+.room-details-finance {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-field-gap);background:var(--color-bg-canvas);border:1px solid var(--color-border-subtle);border-radius:var(--radius-container);padding:var(--spacing-field-gap);}
+.room-details-finance strong {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.room-details-subheading {font-weight:var(--type-control-weight);border-block-start:1px solid var(--color-separator);padding-block-start:var(--spacing-control-gap);}
+.room-details-empty {display:grid;gap:var(--spacing-icon-gap);justify-items:start;color:var(--color-text-secondary);}
+.room-details-footer {flex:none;padding:var(--spacing-field-gap) var(--spacing-dialog-padding);border-block-start:1px solid var(--color-separator);background:var(--color-bg-surface);}
+.room-details-drawer summary:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px;border-radius:var(--radius-small);}
+@media (width < 640px) {
+  .room-details-drawer > .gk-dialog__head {padding-inline:var(--spacing-field-gap);}
+  .room-details-scroll,.room-details-footer {padding:var(--spacing-field-gap);}
+  .room-details-drawer .gk-button {min-height:var(--size-control-lg);}
+}
+@media (width < 380px) {
+  .room-details-fields,.room-details-finance {grid-template-columns:1fr;}
+  .room-details-actions > .gk-button {flex:1 1 100%;}
+}

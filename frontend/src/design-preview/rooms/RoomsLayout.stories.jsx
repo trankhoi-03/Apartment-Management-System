@@ -6,7 +6,7 @@ import RoomsLayout from './RoomsLayout';
 const meta = preview.meta({
   title: 'Pages/Rooms and Contracts',
   component: RoomsLayout,
-  parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review only: mock data, reusable Room Cards and filter chips, no product API or mutation.' } } },
+  parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review: mock data, reusable Room Cards, room and contract drawer, no product API or mutation.' } } },
 });
 // Match the Dashboard review workflow: one visible story, with a scenario control.
 const scenarios = [
@@ -252,4 +252,29 @@ export const KeyboardChecks = meta.story({
     await userEvent.keyboard('{Enter}');
     await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(room).toHaveFocus();});
   },
+});
+
+export const DrawerInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    const room=canvas.getAllByRole('button',{name:/^Xem chi tiết phòng P.101/})[0];
+    await userEvent.click(room);
+    const dialog=canvas.getByRole('dialog',{name:'Phòng P.101'});
+    await expect(dialog).toHaveClass('room-details-drawer');
+    await expect(canvas.getByRole('heading',{name:'Thông tin phòng'})).toBeVisible();
+    await expect(canvas.getByRole('heading',{name:'Khách thuê hiện tại'})).toBeVisible();
+    await expect(canvas.getByRole('heading',{name:'Hợp đồng hiện tại'})).toBeVisible();
+    await userEvent.click(canvas.getByText('Danh sách người ở (1)',{exact:true}));
+    await expect(canvas.getByText('Nguyễn Văn A (Đại diện)',{exact:true})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Ghi chỉ số & Tính tiền'}));
+    await expect(canvas.getByRole('dialog',{name:'Ghi chỉ số & Tính tiền'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Quay lại'}));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(room).toHaveFocus();});
+    await userEvent.click(canvas.getAllByRole('button',{name:/^Xem chi tiết phòng B.301/})[0]);
+    await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:'Thêm hợp đồng'})).toBeVisible();
+    await expect(canvas.queryByRole('heading',{name:'Khách thuê hiện tại'})).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+  }
 });

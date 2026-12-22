@@ -15,6 +15,7 @@ import { QuickFilter, FilterPopover } from '../../components/ui/QuickFilter';
 import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { houseData, statusVariant, tabs, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
+import RoomDetailsDrawer from './RoomDetailsDrawer';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -124,7 +125,7 @@ function PropertyPanel({ houses, house, setHouse, onAction }) {
   </Card>;
 }
 
-function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd}) {
+function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd,onOpen}) {
   const id=useId();
   const [open,setOpen]=useState(true);
   const [size,setSize]=useState(8);
@@ -142,7 +143,7 @@ function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd}) {
     <div id={id} hidden={!open}>
       {rooms.length>0 && <Pagination total={rooms.length} page={current} pageSize={size} itemLabel="phòng" label={house.name}
         onPageChange={setPage} onPageSizeChange={next=>{setSize(next);setPage(1);}}/>}
-      {rooms.length?<div className="rooms-grid">{result.rooms.map(room=><RoomCard key={room.id} room={room} contextLabel={house.name}/>)}</div>:<Card className="rooms-empty"><EmptyState Icon={house.rooms.length?MagnifyingGlassMinusIcon:DoorOpenIcon} title={house.rooms.length?'Không tìm thấy phòng':'Chưa có phòng'} action={<Button size="sm" variant="outline-neutral" onClick={house.rooms.length?onClear:onAdd}>{house.rooms.length?'Xóa bộ lọc':'Thêm phòng'}</Button>}>{house.rooms.length?'Thử thay đổi từ khóa hoặc bộ lọc.':'Thêm phòng để bắt đầu quản lý nhà này.'}</EmptyState></Card>}
+      {rooms.length?<div className="rooms-grid">{result.rooms.map(room=><RoomCard key={room.id} room={room} contextLabel={house.name} onOpen={room=>onOpen({room,house})}/>)}</div>:<Card className="rooms-empty"><EmptyState Icon={house.rooms.length?MagnifyingGlassMinusIcon:DoorOpenIcon} title={house.rooms.length?'Không tìm thấy phòng':'Chưa có phòng'} action={<Button size="sm" variant="outline-neutral" onClick={house.rooms.length?onClear:onAdd}>{house.rooms.length?'Xóa bộ lọc':'Thêm phòng'}</Button>}>{house.rooms.length?'Thử thay đổi từ khóa hoặc bộ lọc.':'Thêm phòng để bắt đầu quản lý nhà này.'}</EmptyState></Card>}
     </div>
   </section>;
 }
@@ -154,6 +155,7 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
   const setTab=next=>setCriteria(old=>selectView(next,old.chips));
   const setChips=update=>setCriteria(old=>applyChips(old.tab,old.chips,typeof update==='function'?update(old.chips):update));
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
+  const [roomDetails,setRoomDetails]=useState(null);
   const viewId = useId();
   const mainId = viewId + '-main';
   const panelRef=useRef(null);
@@ -217,9 +219,10 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
     <div className="rooms-groups" role="tabpanel" ref={panelRef} tabIndex={-1} id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)} aria-busy={loadState==='loading'}>
       {loadState==='loading'?<div className="rooms-grid rooms-loading">{Array.from({length:4},(_,i)=><Card key={i} className="rooms-skeleton-card"><Skeleton width="55%" height={24}/><Skeleton width="75%" height={16}/><Skeleton width="65%" height={28}/><Skeleton height={120}/></Card>)}</div>:
        loadState==='error'?<InlineFeedback variant="error" title="Không thể tải danh sách phòng" action={<Button size="sm" variant="outline-neutral" onClick={()=>{setLoadState('ready');panelRef.current?.focus();}}>Thử lại</Button>}><p>Kiểm tra kết nối và thử lại.</p></InlineFeedback>:
-       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setDialog('Thêm phòng')}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
+       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setDialog('Thêm phòng')} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
     </div>
   </main></div></ResponsiveNavigation>
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} onClose={()=>setRoomDetails(null)}/>}
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
