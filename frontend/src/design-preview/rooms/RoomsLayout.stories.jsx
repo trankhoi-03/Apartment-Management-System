@@ -448,3 +448,40 @@ export const BillingFormInteractions = meta.story({
     await expect(pending.queryByRole('button',{name:'Tính tiền',exact:true})).not.toBeInTheDocument();
   }
 });
+
+export const HouseFormInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với nhà'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm nhà',exact:true}));
+    await expect(canvas.getByRole('dialog',{name:'Thêm nhà trọ mới'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm nhà trọ',exact:true}));
+    await expect(canvas.getByText('Vui lòng nhập tên nhà trọ.')).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox',{name:'Tên nhà trọ'}),'Nhà mới thử nghiệm');
+    await userEvent.type(canvas.getByRole('textbox',{name:'Giá điện',exact:true}),'-1');
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm nhà trọ',exact:true}));
+    await expect(canvas.getByText(/Nhập số không âm/)).toBeVisible();
+    await userEvent.clear(canvas.getByRole('textbox',{name:'Giá điện',exact:true}));
+    await userEvent.type(canvas.getByRole('textbox',{name:'Giá điện',exact:true}),'3500');
+    await userEvent.click(canvas.getByRole('radio',{name:'Tím',exact:true}));
+    await expect(canvas.getByRole('radio',{name:'Tím',exact:true})).toBeChecked();
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm nhà trọ',exact:true}));
+    await expect(canvas.getByRole('combobox',{name:'Nhà đang chọn'})).toHaveDisplayValue('Nhà mới thử nghiệm');
+    await expect(canvas.getByRole('region',{name:'Nhà mới thử nghiệm'})).toBeVisible();
+    await expect(canvas.getByText('Chưa có phòng')).toBeVisible();
+  }
+});
+
+export const ResidenceEditShortcut = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng P.205 · Nhà Phạm Văn Xảo'}));
+    const trigger=canvas.getByRole('button',{name:'Đăng ký tạm trú',exact:true});
+    await userEvent.click(trigger);
+    await expect(canvas.getByRole('dialog',{name:'Sửa hợp đồng'})).toBeVisible();
+    await waitFor(()=>expect(canvas.getByRole('heading',{name:'Người ở & đăng ký cư trú'})).toHaveFocus());
+    await expect(canvas.getAllByRole('checkbox',{name:'Đăng ký tạm trú'})[0]).not.toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+  }
+});
