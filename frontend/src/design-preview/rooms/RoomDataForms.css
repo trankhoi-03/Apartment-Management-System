@@ -7,7 +7,7 @@
 .data-icon-circle {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--color-bg-surface-pressed);color:var(--color-text-secondary);}
 .data-dropzone {border:2px dashed var(--color-border-control);border-radius:var(--radius-container);padding:var(--spacing-dialog-padding) var(--spacing-field-gap);background:var(--color-bg-canvas);}
 .data-dropzone[data-drag] {border-color:var(--color-focus-ring);background:var(--color-bg-surface-hover);}
-.data-file-input {position:absolute;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}
+.data-file-input {position:absolute;inline-size:1px;block-size:1px;opacity:0;}
 .data-selected-file {display:flex;align-items:center;gap:var(--spacing-control-gap);padding:var(--spacing-field-gap);border:1px solid var(--color-separator);border-radius:var(--radius-container);min-width:0;}
 .data-selected-file>svg {flex:none;color:var(--color-text-secondary);}
 .data-selected-file>div {flex:1;min-width:0;overflow-wrap:anywhere;}
