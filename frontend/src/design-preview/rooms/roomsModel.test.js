@@ -106,3 +106,22 @@ test('export contains all rooms and historical/active contracts, and produces va
   const bytes=await blob.arrayBuffer();assert.equal(new DataView(bytes).getUint32(0,true),0x04034b50);
   assert.ok(new TextDecoder().decode(bytes).includes('xl/worksheets/sheet2.xml'));
 });
+
+import {initialViews,visibleViews,validateView,uniqueViewName,moveItem,setViewRange,dateFilter,typeFilter} from './savedViews.js';
+test('saved views scope, naming, ordering, and range validation',()=>{
+  const views=[...initialViews,{id:'local',name:'Phòng tốt',houseId:'px',chips:['Máy lạnh']}];
+  assert.equal(visibleViews(views,'all').length,3);
+  assert.equal(visibleViews(views,'px').length,4);
+  assert.match(validateView('Phòng tốt',['Máy lạnh'],views,'px'),/đã tồn tại/);
+  assert.equal(uniqueViewName('Phòng tốt',views,'px'),'Phòng tốt (bản sao)');
+  assert.match(validateView('Mới',setViewRange([],'Diện tích',30,20),views,'px'),/lớn hơn/);
+  assert.deepEqual(moveItem(['A','B','C'],0,2),['B','C','A']);
+});
+test('saved view room filters cover incidents, active contract date, type and extra amenities',()=>{
+  const custom=[{...rooms[0],amenities:['Máy lạnh','Bếp'],contractPreview:{start:'2026-03-01',end:'2027-03-01'}}];
+  assert.equal(filterRooms(custom,'Tất cả','',['Bếp',{label:dateFilter,min:'2026-12-01',max:'2026-12-31'}]).length,1);
+  assert.equal(filterRooms(custom,'Tất cả','',[{label:dateFilter,min:'2028-01-01',max:null}]).length,0);
+  assert.equal(filterRooms(custom,'Tất cả','',['Máy giặt']).length,0);
+  assert.equal(filterRooms(rooms,'Tất cả','',[{label:typeFilter,value:'Phòng VIP'}]).length,filterRooms(rooms,'Phòng VIP','',[]).length);
+  assert.ok(filterRooms(rooms,'Tất cả','',['Có sự cố']).every(r=>r.warnings.some(w=>w.includes('sự cố'))));
+});

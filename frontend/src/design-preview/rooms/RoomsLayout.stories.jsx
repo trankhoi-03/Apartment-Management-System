@@ -641,3 +641,32 @@ export const RoomDataInteractions = meta.story({
     await expect(exportForm.getByText('Đã tạo file Excel')).toBeVisible();
   }
 });
+
+export const SavedViewInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm chế độ xem'}));
+    let editor=within(canvas.getByRole('dialog',{name:'Tạo chế độ xem'}));
+    await userEvent.click(editor.getByRole('button',{name:'Tạo chế độ xem',exact:true}));
+    await expect(editor.getByText('Vui lòng nhập tên chế độ xem.')).toBeVisible();
+    await userEvent.type(editor.getByRole('textbox',{name:'Tên chế độ xem'}),'Phòng có máy lạnh');
+    await userEvent.click(editor.getByRole('button',{name:'Tiện ích',exact:true}));
+    await userEvent.click(editor.getByRole('checkbox',{name:'Máy lạnh',exact:true}));
+    await userEvent.click(editor.getByRole('button',{name:'Tạo chế độ xem',exact:true}));
+    await expect(canvas.getByRole('tab',{name:'Phòng có máy lạnh'})).toHaveAttribute('aria-selected','true');
+    await userEvent.click(canvas.getByRole('button',{name:'Quản lý chế độ xem',exact:true}));
+    let manager=within(canvas.getByRole('group',{name:'Quản lý chế độ xem'}));
+    await userEvent.click(manager.getByRole('button',{name:'Thao tác Phòng có máy lạnh'}));
+    await userEvent.click(manager.getByRole('button',{name:'Chỉnh sửa',exact:true}));
+    editor=within(canvas.getByRole('dialog',{name:'Chỉnh sửa chế độ xem'}));
+    await expect(editor.getByRole('textbox',{name:'Tên chế độ xem'})).toHaveValue('Phòng có máy lạnh');
+    await userEvent.click(editor.getByRole('button',{name:'Lưu thành chế độ xem mới'}));
+    await expect(canvas.getByRole('tab',{name:'Phòng có máy lạnh (bản sao)'})).toHaveAttribute('aria-selected','true');
+    await userEvent.click(canvas.getByRole('button',{name:'Quản lý chế độ xem',exact:true}));
+    manager=within(canvas.getByRole('group',{name:'Quản lý chế độ xem'}));
+    await userEvent.click(manager.getByRole('button',{name:'Thao tác Phòng có máy lạnh (bản sao)'}));
+    await userEvent.click(manager.getByRole('button',{name:'Xóa chế độ xem',exact:true}));
+    await userEvent.click(within(canvas.getByRole('dialog',{name:'Xóa chế độ xem'})).getByRole('button',{name:'Xóa chế độ xem',exact:true}));
+    await expect(canvas.queryByRole('tab',{name:'Phòng có máy lạnh (bản sao)'})).not.toBeInTheDocument();
+  }
+});

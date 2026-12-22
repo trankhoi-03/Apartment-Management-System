@@ -56,12 +56,25 @@ function inRange(value,range){
 export function filterRooms(rooms,tab,query,chips){
   const selected=chips.filter(c=>typeof c==='string');
   const matchesGroup=(options,value)=>{const active=options.filter(o=>selected.includes(o));return !active.length||active.includes(value);};
-  const amenities=filterDefs[1].slice(1).filter(o=>selected.includes(o));
+  const statuses=[...filterDefs[0].slice(1),'Có sự cố'];
+  const reserved=new Set([...statuses,...extraFilters.flatMap(([, ...options])=>options)]);
+  const amenities=selected.filter(o=>!reserved.has(o));
+  const statusSelection=statuses.filter(o=>selected.includes(o));
+  const type=chips.find(c=>typeof c==='object'&&c.label==='Loại phòng')?.value;
+  const dates=readRange(chips,'Ngày hiệu lực hợp đồng');
+  const activeDuring=r=>{
+    if(dates.min==null&&dates.max==null)return true;
+    if(r.status==='Trống')return false;
+    const end=r.contractPreview?.end??r.dateISO;
+    const start=r.contractPreview?.start??(end?String(Number(end.slice(0,4))-1)+end.slice(4):null);
+    return Boolean(start)&&(!dates.max||start<=dates.max)&&(!dates.min||!end||end>=dates.min);
+  };
   const q=normalize(query);
   return rooms.filter(r=>
     (tab==='Tất cả'||r.status===tab||r.type===tab) &&
-    matchesGroup(filterDefs[0].slice(1),r.status) &&
-    amenities.every(a=>r.amenities.includes(a)) &&
+    (!statusSelection.length||statusSelection.includes(r.status)||statusSelection.includes('Có sự cố')&&(r.warnings??[]).some(w=>w.toLocaleLowerCase('vi').includes('sự cố'))) &&
+    (!type||r.type===type) && activeDuring(r) &&
+    amenities.every(a=>(r.amenities??[]).includes(a)) &&
     matchesGroup(extraFilters[0].slice(1),r.floor) &&
     matchesGroup(extraFilters[1].slice(1),r.water) &&
     inRange(r.price,readRange(chips,'Giá thuê')) &&
