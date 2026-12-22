@@ -72,7 +72,8 @@ function ActionMenu({isOwner,hasContract,onAction}){
   return <div ref={wrap} className="room-details-menu" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}}}>
     <Button ref={trigger} size="sm" variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}>Thao tác</Button>
     {open&&<div ref={panel} id={id} className="room-details-menu-panel" role="group" aria-label="Thao tác với phòng và hợp đồng">
-      <div className="room-details-menu-group"><span>Phòng</span>{isOwner&&<>{item('Sửa phòng',PencilSimpleIcon)}{item('Nhân bản phòng',CopyIcon)}</>}{item('Báo cáo sự cố',WarningIcon)}{isOwner&&item('Xóa phòng',TrashIcon,true)}</div>
+      <div className="room-details-menu-group">{item('Báo cáo sự cố',WarningIcon)}</div>
+      {isOwner&&<div className="room-details-menu-group"><span>Phòng</span>{item('Sửa phòng',PencilSimpleIcon)}{item('Nhân bản phòng',CopyIcon)}{item('Xóa phòng',TrashIcon,true)}</div>}
       {isOwner&&hasContract&&<div className="room-details-menu-group"><span>Hợp đồng</span>{item('Sửa hợp đồng',PencilSimpleIcon)}{item('Xuất hợp đồng',DownloadSimpleIcon)}{item('Kết thúc hợp đồng',SignOutIcon,true)}</div>}
     </div>}
   </div>;
