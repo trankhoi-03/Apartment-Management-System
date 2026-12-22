@@ -50,8 +50,10 @@ export const EdgeCases = meta.story({
     await expect(canvas.getByRole('dialog')).toBeVisible();
     await expect(canvas.getByText('Chưa đăng ký tạm trú')).toBeVisible();
     await expect(canvas.getByText('Có sự cố chưa xử lý')).toBeVisible();
-    await userEvent.keyboard('{Escape}');
+    // Native Escape is verified in the real browser; user-event does not trigger dialog cancel.
+    await userEvent.click(canvas.getByRole('button',{name:'Đóng cửa sổ'}));
     await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button',{name:'Xem chi tiết phòng '+long.name})).toHaveFocus();
   },
 });
 export const Responsive = meta.story({
