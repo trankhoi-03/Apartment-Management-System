@@ -338,7 +338,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />} onClick={()=>setDialog('Nhập dữ liệu')}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />} onClick={()=>setDialog('Xuất dữ liệu')}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setRoomForm({houseId:house})}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={changeHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
-      <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><SavedViewManager key={house} views={scopedViews} active={tab} onSelect={setTab} onCreate={()=>openView()} onEdit={view=>openView('edit',view)} onDuplicate={view=>openView('duplicate',view)} onDelete={deleteView} onMove={moveViews}/></div>
+      <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><SavedViewManager key={house} scopeName={selectedHouse?.name??'Tất cả nhà trọ'} views={scopedViews} active={tab} onSelect={setTab} onCreate={()=>openView()} onEdit={view=>openView('edit',view)} onDuplicate={view=>openView('duplicate',view)} onDelete={deleteView} onMove={moveViews}/></div>
       <Tabs items={viewTabs} value={tab} onChange={setTab}
         label="Chế độ xem" id={viewId} panelId={panelId}
         action={<button type="button" className="rooms-link" aria-label="Thêm chế độ xem" onClick={()=>openView()}><PlusIcon size={16} aria-hidden="true"/>Thêm</button>}/>

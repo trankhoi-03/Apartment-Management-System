@@ -1,5 +1,5 @@
-import {useEffect,useId,useRef,useState} from 'react';
-import {PlusIcon,XIcon,DotsThreeIcon,DotsSixVerticalIcon,PencilSimpleIcon,CopyIcon,TrashIcon,MagnifyingGlassIcon,SlidersHorizontalIcon} from '@phosphor-icons/react';
+import {useId,useRef,useState} from 'react';
+import {PlusIcon,XIcon,DotsThreeIcon,DotsSixVerticalIcon,PencilSimpleIcon,CopyIcon,TrashIcon,MagnifyingGlassIcon,SlidersHorizontalIcon,LockSimpleIcon} from '@phosphor-icons/react';
 import {Dialog,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Input} from '../../components/ui/Input';
@@ -61,23 +61,24 @@ export function SavedViewEditor({mode,view,scope,scopeName,views,initialChips=[]
   </Dialog>;
 }
 
-export function SavedViewManager({views,active,onSelect,onCreate,onEdit,onDuplicate,onDelete,onMove}){
+export function SavedViewManager({views,active,scopeName,onSelect,onCreate,onEdit,onDuplicate,onDelete,onMove}){
   const [open,setOpen]=useState(false),[menu,setMenu]=useState(null),[target,setTarget]=useState(null);
-  const anchor=useRef(null),trigger=useRef(null),drag=useRef(null),id=useId();
+  const trigger=useRef(null),create=useRef(null),menuTrigger=useRef(null),drag=useRef(null);
   const close=()=>{setOpen(false);setMenu(null);};
-  const action=fn=>{close();trigger.current?.focus();fn();};
-  useEffect(()=>{if(!open)return;const outside=e=>{if(!anchor.current?.contains(e.target))close();};document.addEventListener('pointerdown',outside);document.addEventListener('focusin',outside);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);};},[open]);
-  return <div className="saved-view-manager" ref={anchor} onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();if(menu)setMenu(null);else{close();trigger.current?.focus();}}}}>
-    <button ref={trigger} type="button" className="rooms-link saved-manager-trigger" aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(v=>!v);setMenu(null);}}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button>
-    {open&&<div className="saved-manager-panel" id={id} role="group" aria-label="Quản lý chế độ xem">
-      <div className="saved-manager-head"><strong>Quản lý chế độ xem</strong><Button size="xs" iconOnly variant="outline-neutral" aria-label="Đóng quản lý chế độ xem" onClick={()=>{close();trigger.current?.focus();}}><XIcon/></Button></div>
-      <button type="button" className="rooms-link saved-create" onClick={()=>action(onCreate)}><PlusIcon size={16}/>Tạo chế độ xem mới</button>
-      <div className="saved-manager-section"><span>MẶC ĐỊNH</span>{defaultViews.map((v,i)=><button type="button" key={v} className="saved-manager-select" aria-pressed={active===v} onClick={()=>action(()=>onSelect(v))}><strong>{v}</strong><small>{defaultNotes[i]}</small></button>)}</div>
-      <div className="saved-manager-section"><span>TÙY CHỈNH</span>{!views.length&&<p className="contract-hint">Chưa có chế độ xem tùy chỉnh.</p>}{views.map((v,i)=><div key={v.id} className="saved-manager-row" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current!=null)onMove(drag.current,i);drag.current=null;}}>
-        <div className="saved-manager-line"><DragHandle label={v.name} index={i} count={views.length} onMove={onMove} onDragStart={x=>drag.current=x}/><button type="button" className="saved-manager-select" aria-pressed={active===v.id} onClick={()=>action(()=>onSelect(v.id))}><strong>{v.name}</strong><small>{v.chips.map(viewChipText).join(', ')}</small></button><Button size="xs" iconOnly variant="outline-neutral" aria-label={'Thao tác '+v.name} aria-expanded={menu===v.id} onClick={()=>setMenu(menu===v.id?null:v.id)}><DotsThreeIcon weight="bold"/></Button></div>
-        {menu===v.id&&<div className="saved-row-menu" role="group" aria-label={'Thao tác '+v.name}><button type="button" onClick={()=>action(()=>onEdit(v))}><PencilSimpleIcon size={18}/>Chỉnh sửa</button><button type="button" onClick={()=>action(()=>onDuplicate(v))}><CopyIcon size={18}/>Nhân bản</button><button type="button" data-danger onClick={()=>{setTarget(v);setMenu(null);}}><TrashIcon size={18}/>Xóa chế độ xem</button></div>}
-      </div>)}</div>
-    </div>}
-    {target&&<Dialog title="Xóa chế độ xem" className="contract-confirm-dialog" onClose={()=>setTarget(null)}><p>Bạn có chắc chắn muốn xóa <strong>{target.name}</strong>? Dữ liệu phòng và hợp đồng không bị ảnh hưởng.</p><DialogFooter><Button variant="outline-neutral" onClick={()=>setTarget(null)}>Hủy</Button><Button variant="danger" onClick={()=>{onDelete(target.id);setTarget(null);requestAnimationFrame(()=>trigger.current?.focus());}}>Xóa chế độ xem</Button></DialogFooter></Dialog>}
+  const select=id=>{onSelect(id);close();};
+  const action=fn=>{menuTrigger.current?.focus();setMenu(null);fn();};
+  return <div className="saved-view-manager">
+    <button ref={trigger} type="button" className="rooms-link saved-manager-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button>
+    {open&&<Dialog title="Quản lý chế độ xem" className="saved-manager-drawer" closeSize="md" returnFocusRef={trigger} onClose={close} headerDetails={<p className="contract-form-context">Áp dụng cho: {scopeName}</p>}>
+      <div className="saved-manager-content" onPointerDown={e=>{if(menu&&!e.target.closest('.saved-manager-row[data-menu-open="true"]'))setMenu(null);}} onKeyDown={e=>{if(e.key==='Escape'&&menu){e.preventDefault();e.stopPropagation();setMenu(null);menuTrigger.current?.focus();}}}>
+        <Button ref={create} fullWidth variant="outline-brand" leadingIcon={<PlusIcon/>} onClick={onCreate}>Tạo chế độ xem mới</Button>
+        <section className="saved-manager-section" aria-label="Mặc định"><div className="saved-manager-label"><span>MẶC ĐỊNH</span></div>{defaultViews.map((v,i)=><button type="button" key={v} className="saved-manager-select saved-manager-default" aria-pressed={active===v} onClick={()=>select(v)}><strong>{v}</strong><small>{defaultNotes[i]}</small><LockSimpleIcon size={16} aria-label="Chế độ xem mặc định"/></button>)}</section>
+        <section className="saved-manager-section" aria-label="Tùy chỉnh"><div className="saved-manager-label"><span>TÙY CHỈNH</span><span>{views.length} chế độ xem</span></div>{!views.length&&<p className="contract-hint">Chưa có chế độ xem tùy chỉnh.</p>}{views.map((v,i)=><div key={v.id} className="saved-manager-row" data-menu-open={menu===v.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current!=null)onMove(drag.current,i);drag.current=null;}}>
+          <div className="saved-manager-line"><DragHandle label={v.name} index={i} count={views.length} onMove={onMove} onDragStart={x=>drag.current=x}/><button type="button" className="saved-manager-select" aria-pressed={active===v.id} onClick={()=>select(v.id)}><strong>{v.name}</strong><small>{v.chips.map(viewChipText).join(', ')}</small></button><Button size="xs" iconOnly variant="outline-neutral" aria-label={'Thao tác '+v.name} aria-expanded={menu===v.id} onClick={e=>{menuTrigger.current=e.currentTarget;setMenu(menu===v.id?null:v.id);}}><DotsThreeIcon weight="bold"/></Button></div>
+          {menu===v.id&&<div className="saved-row-menu" role="group" aria-label={'Thao tác '+v.name}><button type="button" onClick={()=>action(()=>onEdit(v))}><PencilSimpleIcon size={18}/>Chỉnh sửa</button><button type="button" onClick={()=>action(()=>onDuplicate(v))}><CopyIcon size={18}/>Nhân bản</button><button type="button" data-danger onClick={()=>action(()=>setTarget(v))}><TrashIcon size={18}/>Xóa chế độ xem</button></div>}
+        </div>)}</section>
+      </div>
+      {target&&<Dialog title="Xóa chế độ xem" className="contract-confirm-dialog" onClose={()=>setTarget(null)}><p>Bạn có chắc chắn muốn xóa <strong>{target.name}</strong>? Dữ liệu phòng và hợp đồng không bị ảnh hưởng.</p><DialogFooter><Button variant="outline-neutral" onClick={()=>setTarget(null)}>Hủy</Button><Button variant="danger" onClick={()=>{onDelete(target.id);setTarget(null);requestAnimationFrame(()=>create.current?.focus());}}>Xóa chế độ xem</Button></DialogFooter></Dialog>}
+    </Dialog>}
   </div>;
 }
