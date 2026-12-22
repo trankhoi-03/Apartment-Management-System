@@ -17,6 +17,7 @@ import { houseData, referenceDate, statusVariant, tabs, filterDefs, rangeDefs, e
 import './RoomsLayout.css';
 import RoomDetailsDrawer from './RoomDetailsDrawer';
 import RoomForm,{roomCost} from './RoomForm';
+import HouseForm from './HouseForm';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -52,12 +53,12 @@ const iconProps={size:20,'aria-hidden':true};
 
 const rateGroups = rates => [
   { title: 'Điện', Icon: LightningIcon, rows: [
-    { label:'Theo đồng hồ',amount:fmt(rates.electricity),unit:'đ/kWh' },
+    { label:'Theo đồng hồ',amount:rates.electricity==null?null:fmt(rates.electricity),unit:'đ/kWh' },
     { label:'Chia hóa đơn tổng',description:rates.allocation },
   ] },
   { title:'Nước', Icon: DropIcon, rows:[
-    { label:'Theo đồng hồ',amount:fmt(rates.waterMeter),unit:'đ/m³' },
-    { label:'Theo tháng',amount:fmt(rates.waterMonthly),unit:'đ/người/tháng' },
+    { label:'Theo đồng hồ',amount:rates.waterMeter==null?null:fmt(rates.waterMeter),unit:'đ/m³' },
+    { label:'Theo tháng',amount:rates.waterMonthly==null?null:fmt(rates.waterMonthly),unit:'đ/người/tháng' },
   ] },
 ];
 function PropertyPanel({ houses, house, setHouse, onAction }) {
@@ -116,7 +117,7 @@ function PropertyPanel({ houses, house, setHouse, onAction }) {
             <dl>{rows.map(({ label, amount, unit, description }) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{amount ? <><span className="rooms-rate-amount">{amount}</span>{' '}<span className="rooms-rate-unit">{unit}</span></> : description}</dd>
+                <dd>{amount ? <><span className="rooms-rate-amount">{amount}</span>{' '}<span className="rooms-rate-unit">{unit}</span></> : description??'Chưa thiết lập'}</dd>
               </div>
             ))}</dl>
           </section>
@@ -161,7 +162,12 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const [roomForm,setRoomForm]=useState(null);
   const [availableTags,setAvailableTags]=useState(()=>[...new Set(initialHouses.flatMap(h=>h.rooms.flatMap(r=>r.amenities??[])))]);
   const [saveMessage,setSaveMessage]=useState('');
-  const nextRoomId=useRef(1);
+  const nextRoomId=useRef(1),nextHouseId=useRef(1);
+  function saveHouse(values){
+    const next={...values,id:'preview-house-'+nextHouseId.current++,rooms:[],count:0};
+    setHouses(old=>[...old,next]);setHouse(next.id);reset();setDialog('');
+    setSaveMessage('Đã thêm nhà '+next.name);
+  }
   // Preview-only mutation. Main owns the real room API and contract lifecycle.
   function saveRoom({mode,room,houseId,name,cost,area,water,amenities}){
     const edit=mode==='edit';
@@ -290,7 +296,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
     {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
-    {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
+    {dialog==='Thêm nhà'?<HouseForm onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
 
