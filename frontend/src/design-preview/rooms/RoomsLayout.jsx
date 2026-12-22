@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon } from '@phosphor-icons/react';
+import { UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -151,7 +151,7 @@ function HouseGroup({house,rooms,initialPage=1}) {
   const pages=Math.max(1,Math.ceil(rooms.length/size)), current=Math.min(page,pages);
   return <section className="rooms-group" aria-label={house.name}>
     <button type="button" className="rooms-group-heading" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
-      <span className="rooms-house-title"><HouseIcon size={20} aria-hidden="true"/><span className="rooms-house-identity"><strong>{house.name}</strong><span>{house.address}</span></span></span>
+      <span className="rooms-house-identity"><strong>{house.name}</strong><span>{house.address}</span></span>
       <span className="rooms-house-meta">{Object.entries(statusVariant).map(([status,variant])=><Badge key={status} variant={variant}>{rooms.filter(r=>r.status===status).length+' '+status}</Badge>)}</span>
       <span className="rooms-house-caret">{open?<CaretUpIcon {...iconProps}/>:<CaretDownIcon {...iconProps}/>}</span>
     </button>

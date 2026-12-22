@@ -13,7 +13,7 @@ const meta = preview.meta({
   component: RoomCard,
   tags: ['autodocs'],
   args: { room: occupied, onOpen: fn() },
-  parameters: { docs: { description: { component: 'Composite Room Card (Card + Badge + Phosphor). Padding 16px, radius 12px, tenant panel 8px/12px. Các vùng dành trước số dòng, tên dài được rút gọn và có chi tiết đầy đủ. Trạng thái và dữ liệu ngày do consumer cung cấp; dữ liệu mẫu cố định 21/12/2026. onOpen tùy chọn: mặc định mở dialog thông tin đầy đủ, không gọi API.' } } },
+  parameters: { docs: { description: { component: 'Composite Room Card (Card + Badge + Phosphor). Padding 16px, radius 12px, tenant panel 12px/gap 8px. Mật độ compact: tên và khách thuê một dòng, giá chỉ dành dòng đơn vị ở vùng hẹp, nội dung rút gọn có chi tiết đầy đủ. Trạng thái và dữ liệu ngày do consumer cung cấp; dữ liệu mẫu cố định 21/12/2026. onOpen tùy chọn: mặc định mở dialog thông tin đầy đủ, không gọi API.' } } },
 });
 export const States = meta.story({
   render: ({ onOpen }) => <div lang="vi" style={grid}>{[occupied, vacant, expiring, {...occupied, name: 'Studio Phong Ánh Sáng', warning: 'Chưa đăng ký tạm trú'}].map(room => <RoomCard key={room.name} room={room} onOpen={onOpen} />)}</div>,
@@ -57,5 +57,23 @@ export const EdgeCases = meta.story({
   },
 });
 export const Responsive = meta.story({
-  render: ({ onOpen }) => <div lang="vi" style={{display:'flex', flexWrap:'wrap', alignItems:'flex-start', gap:'var(--spacing-card-gap)'}}>{[220,242,320].map(width => <div key={width} style={{width, maxWidth:'100%', display:'grid', gap:'var(--semantic-spacing-2)'}}><p style={{margin:0,color:'var(--color-text-secondary)',fontSize:'var(--type-caption-size)'}}>{width} px</p><RoomCard room={expiring} onOpen={onOpen} /></div>)}</div>,
+  render: () => <div lang="vi" style={{display:'grid',gap:'var(--spacing-card-gap)'}}>
+    {[220,242,320].map(width => <div key={width} style={{maxWidth:'100%',display:'grid',gap:'var(--semantic-spacing-2)'}}>
+      <p style={{margin:0,color:'var(--color-text-secondary)',fontSize:'var(--type-caption-size)'}}>{width} px</p>
+      <div data-room-width={width} style={{...grid,gridTemplateColumns:`repeat(auto-fit,minmax(min(100%,${width}px),1fr))`,maxWidth:width*2+20}}>
+        {[long, missing, vacant, expiring].map(room=><RoomCard room={room} key={room.name}/>)}
+      </div>
+    </div>)}
+  </div>,
+  play:async({canvasElement})=>{
+    for(const group of canvasElement.querySelectorAll('[data-room-width]')){
+      const cards=[...group.querySelectorAll('.gk-room-card')];
+      await expect(new Set(cards.map(c=>Math.round(c.getBoundingClientRect().height))).size).toBe(1);
+      for(const card of cards) {
+        await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth+1);
+        const price=card.querySelector('.gk-room-card__price strong');
+        if(price) await expect(price.scrollWidth).toBeLessThanOrEqual(price.clientWidth+1);
+      }
+    }
+  },
 });

@@ -36,13 +36,12 @@ export function RoomCard({ room, onOpen }) {
     <Card className="gk-room-card" labelledBy={headingId}>
       <div className="gk-room-card__header">
         <div className="gk-room-card__top">
-          <span className="gk-room-card__caption">Phòng</span>
+          <h3 id={headingId} className="gk-room-card__name">{name}</h3>
           <div className="gk-room-card__status">
             <Badge variant={variants[room.status] ?? 'neutral'}>{status}</Badge>
             <button type="button" className="gk-room-card__open" aria-label={'Xem chi tiết phòng ' + name} onClick={openDetails}><CaretRightIcon size={20} aria-hidden="true" /></button>
           </div>
         </div>
-        <h3 id={headingId} className="gk-room-card__name">{name}</h3>
         <p className="gk-room-card__caption gk-room-card__meta">
           <span className="gk-room-card__location">{room.location || 'Chưa có vị trí'}</span>
           {area && <span className="gk-room-card__area">· {area}</span>}
@@ -50,17 +49,17 @@ export function RoomCard({ room, onOpen }) {
       </div>
       <div className="gk-room-card__pricing">
         <p className="gk-room-card__price">
-          {price ? <><strong>{price}</strong><span className="gk-room-card__caption">/ tháng</span></> : <span>Chưa có giá thuê</span>}
+          {price ? <><strong>{price}</strong><span className="gk-room-card__caption">/ tháng</span></> : <span className="gk-room-card__price-empty">Chưa có giá thuê</span>}
         </p>
         <div className="gk-room-card__water">
-          <p className="gk-room-card__caption">Tiền nước</p>
+          <p className="gk-room-card__caption">Tiền nước:</p>
           <span>{room.water || 'Chưa thiết lập'}</span>
         </div>
       </div>
       <div className="gk-room-card__tenant">
         <div className="gk-room-card__field">
           <p className="gk-room-card__caption">Khách thuê</p>
-          <strong className={'gk-room-card__tenant-value'+(!vacant && room.tenant ? ' gk-room-card__tenant-name' : '')}>{tenant}</strong>
+          <strong className="gk-room-card__tenant-value">{tenant}</strong>
         </div>
         <div className="gk-room-card__field">
           <p className="gk-room-card__caption">{dateLabel}</p>
