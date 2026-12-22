@@ -1,4 +1,5 @@
 import { expect, within, waitFor } from 'storybook/test';
+import {workbookBlob} from './roomDataPreview';
 import {initialChips, sameRateHouses, emptyHouse} from './roomsModel';
 import preview from '../../../.storybook/preview';
 import RoomsLayout from './RoomsLayout';
@@ -612,5 +613,31 @@ export const ContractExportInteractions = meta.story({
     await userEvent.click(exportForm.getByRole('button',{name:'Tải file Word'}));
     await expect(exportForm.getByText('Đã tạo file Word')).toBeVisible();
     await expect(exportForm.getByRole('button',{name:'Tải lại'})).toBeVisible();
+  }
+});
+
+export const RoomDataInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Nhập dữ liệu',exact:true}));
+    const importForm=within(canvas.getByRole('dialog',{name:'Nhập dữ liệu'}));
+    await expect(importForm.getByRole('button',{name:'Tải file mẫu .xlsx'})).toBeVisible();
+    await userEvent.click(importForm.getByRole('tab',{name:'Nhập dữ liệu'}));
+    await expect(importForm.getByRole('button',{name:'Tiếp tục'})).toBeDisabled();
+    const sample=workbookBlob([['Nhà mới thử nghiệm','P.999',2200000,24,'Trống','Có','Bàn']],[],true);
+    await userEvent.upload(importForm.getByLabel('Tệp Excel'),new File([sample],'phong-mau.xlsx',{type:sample.type}));
+    await userEvent.click(importForm.getByRole('button',{name:'Tiếp tục'}));
+    const review=within(await canvas.findByRole('dialog',{name:'Kiểm tra dữ liệu'}));
+    await expect(review.getByText('P.999',{exact:true})).toBeVisible();
+    await userEvent.click(review.getByRole('button',{name:'Nhập dữ liệu',exact:true}));
+    const success=within(await canvas.findByRole('dialog',{name:'Đã nhập dữ liệu'}));
+    await expect(success.getByText('Nhập dữ liệu thành công')).toBeVisible();
+    await userEvent.click(success.getByRole('button',{name:'Đóng',exact:true}));
+    await expect(canvas.getByRole('region',{name:'Nhà mới thử nghiệm'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Xuất dữ liệu',exact:true}));
+    const exportForm=within(canvas.getByRole('dialog',{name:'Xuất dữ liệu'}));
+    await expect(exportForm.getByText('51 phòng',{exact:true})).toBeVisible();
+    await userEvent.click(exportForm.getByRole('button',{name:'Xuất dữ liệu',exact:true}));
+    await expect(exportForm.getByText('Đã tạo file Excel')).toBeVisible();
   }
 });

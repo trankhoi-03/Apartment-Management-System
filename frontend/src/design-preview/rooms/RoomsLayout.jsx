@@ -18,6 +18,7 @@ import './RoomsLayout.css';
 import RoomDetailsDrawer,{exampleDetails} from './RoomDetailsDrawer';
 import RoomForm,{roomCost} from './RoomForm';
 import HouseForm,{HouseDeleteDialog} from './HouseForm';
+import {RoomImportForm,RoomExportForm} from './RoomDataForms';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -247,6 +248,21 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
     setSaveMessage('Đã báo cáo sự cố phòng '+room.name);
   }
+  // Apply only validated room information to mock data, never to production APIs.
+  function importRooms(plan){
+    const next=houses.map(h=>({...h,rooms:[...h.rooms]}));
+    for(const entry of plan.entries){
+      let target=next.find(h=>h.name===entry.houseName);
+      if(!target){target={id:'preview-house-'+nextHouseId.current++,name:entry.houseName,address:'',rates:null,rooms:[],count:0};next.push(target);}
+      const index=target.rooms.findIndex(r=>r.name===entry.name);
+      const fields={name:entry.name,cost:entry.cost,area:entry.area,water:entry.water,amenities:entry.amenities};
+      if(index>=0){const current=target.rooms[index];target.rooms[index]={...current,...fields,...(current.status!=='Trống'?{contractPreview:exampleDetails(current,target).contract}: {})};}
+      else target.rooms.push({id:'preview-room-'+nextRoomId.current++,status:'Trống',price:null,dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày',warnings:[],...fields});
+      target.count=target.rooms.length;
+    }
+    setHouses(next);setAvailableTags(old=>[...new Set([...old,...plan.entries.flatMap(e=>e.amenities)])]);
+    setHouse('all');reset();setSaveMessage('Đã nhập dữ liệu phòng');
+  }
   // Storybook-only destination. Production integrates the tenant link with /tenants.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
   const [tenantRoomId,setTenantRoomId]=useState(readTenantHash);
@@ -298,7 +314,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     <div className="rooms-workspace"><main id={mainId} tabIndex={-1} className="rooms-layout">
     {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#" target="_self">Quay lại Phòng và hợp đồng</a></header>
       <Card className="rooms-groups"><h2>{tenantRoom.tenant}</h2><p>Phòng {tenantRoom.name} · {tenantHouse.name}</p></Card></>:<>
-    <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setRoomForm({houseId:house})}>Thêm phòng</Button></div></header>
+    <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />} onClick={()=>setDialog('Nhập dữ liệu')}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />} onClick={()=>setDialog('Xuất dữ liệu')}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setRoomForm({houseId:house})}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={setHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
       <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button" onClick={()=>setDialog('Quản lý chế độ xem')}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
@@ -336,7 +352,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
     {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} onIncidentReported={reportIncident} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
-    {dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
+    {dialog==='Nhập dữ liệu'?<RoomImportForm houses={houses} onImport={importRooms} onClose={()=>setDialog('')}/>:dialog==='Xuất dữ liệu'?<RoomExportForm houses={houses} details={exampleDetails} onClose={()=>setDialog('')}/>:dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
 

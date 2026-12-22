@@ -87,3 +87,22 @@ test('contract export creates Word archive and sanitizes sample filename',async(
   assert.ok(contents.includes('Khách &lt;A&gt;'));
   assert.throws(()=>contractSampleDocx(room,{},null),/chưa có hợp đồng/);
 });
+
+import {roomColumns,planImport,workbookBlob,checkFile,exportRows} from './roomDataPreview.js';
+test('room import validates required columns, errors and duplicate room names before mutation',()=>{
+  const rows=[{line:1,cells:roomColumns},{line:2,cells:['Nhà Phạm Văn Xảo','P.101','2500000','24','Đang thuê','Có','Bàn']},{line:3,cells:['Nhà mới','P.999','1000000','20','Trống','Không','']}];
+  const result=planImport(rows,houseData);
+  assert.deepEqual([result.added,result.updated,result.newHouses],[1,1,1]);
+  assert.throws(()=>planImport([{line:1,cells:['Số Phòng']}],houseData),/thiếu cột/);
+  assert.throws(()=>planImport([...rows,{line:4,cells:rows[2].cells}],houseData),/trùng/);
+  assert.throws(()=>planImport([rows[0],{line:2,cells:['Nhà','P.1','abc']}],houseData),/không hợp lệ/);
+  assert.throws(()=>checkFile({name:'a.pdf',size:200}),/xlsx/);
+});
+test('export contains all rooms and historical/active contracts, and produces valid XLSX ZIP',async()=>{
+  const {rooms,contracts}=exportRows(houseData,(r)=>({cost:100,contract:r.status==='Trống'?null:{name:r.tenant,rent:r.price}}));
+  assert.equal(rooms.length,50);assert.equal(contracts.length,houseData.flatMap(h=>h.rooms).filter(r=>r.status!=='Trống').length);
+  const blob=workbookBlob(rooms,contracts);
+  assert.equal(blob.type,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const bytes=await blob.arrayBuffer();assert.equal(new DataView(bytes).getUint32(0,true),0x04034b50);
+  assert.ok(new TextDecoder().decode(bytes).includes('xl/worksheets/sheet2.xml'));
+});
