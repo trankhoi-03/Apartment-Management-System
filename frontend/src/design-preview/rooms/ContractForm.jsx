@@ -1,4 +1,4 @@
-import {useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {CalendarBlankIcon,DownloadSimpleIcon} from '@phosphor-icons/react';
 import {Dialog,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
@@ -13,7 +13,7 @@ import './ContractForm.css';
 const digits=v=>String(v??'').replace(/\D/g,'');
 const format=v=>String(v??'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const methods=[{value:'fixed_price',label:'Đơn giá cố định'},{value:'split_ratio',label:'Chia hóa đơn tổng'}];
-function Section({title,children}){return <section className="contract-form-section"><h3>{title}</h3>{children}</section>;}
+function Section({title,children,headingRef}){return <section className="contract-form-section"><h3 ref={headingRef} tabIndex={headingRef?-1:undefined}>{title}</h3>{children}</section>;}
 function Pair({children}){return <div className="contract-form-pair">{children}</div>;}
 function DateField({label,name,value,onChange,error,required,helperText,disabled}){
   const picker=useRef(null);
@@ -33,14 +33,19 @@ function Notes({value,onChange,disabled}){
     <span id={id+'-hint'}>Ghi lại tình trạng nội thất hoặc các thỏa thuận riêng.</span>
   </div>;
 }
-export default function ContractForm({mode,room,house,contract,onClose,onSave,returnFocusRef}){
+export default function ContractForm({mode,room,house,contract,onClose,onSave,returnFocusRef,focusResidence=false}){
   const edit=mode==='edit',meter=room.water==='Nước đồng hồ';
   const [initial]=useState(()=>initialContract(room,house,edit?contract:null));
   const [form,setForm]=useState(initial);
   const values=activeContractValues(form),dirty=hasContractChanges(form,initial);
   const [errors,setErrors]=useState({}),[saving,setSaving]=useState(false),[message,setMessage]=useState(''),[confirmation,setConfirmation]=useState('');
   const [pending,setPending]=useState(null);
-  const formRef=useRef(null),busy=useRef(false);
+  const formRef=useRef(null),busy=useRef(false),residenceHeading=useRef(null);
+  useEffect(()=>{
+    if(!focusResidence)return;
+    const frame=requestAnimationFrame(()=>{const heading=residenceHeading.current;heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start"});});
+    return()=>cancelAnimationFrame(frame);
+  },[focusResidence]);
   // Mock eligible invoices only; production fetches them when updateRate is checked.
   const bills=room.previewBills??previewBills,eligible=bills.filter(b=>b.status==='pending'||b.status==='sent');
   const set=(key,value)=>{
@@ -105,7 +110,7 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
           <Pair>{numeric('service_fee','Phí dịch vụ / tháng','₫',{placeholder:'0'})}{numeric('cleaning_fee','Phí vệ sinh / tháng','₫',{placeholder:'0'})}</Pair>
           <Pair>{numeric('internet_fee','Phí internet / tháng','₫',{placeholder:'0'})}{count('payment_day','Ngày thu tiền hàng tháng',1,{placeholder:'5'})}</Pair>
         </Section>
-        <Section title="Người ở & đăng ký cư trú">
+        <Section title="Người ở & đăng ký cư trú" headingRef={focusResidence?residenceHeading:undefined}>
           <Pair>{count('num_tenants','Số người thuê',1)}{count('num_vehicles','Số lượng xe',0)}</Pair>
           <h4>Người đại diện</h4>{residence(form,null)}
           {values.co_tenants.length>0&&<div className="contract-co-tenants"><h4>Người ở cùng ({values.co_tenants.length})</h4>
