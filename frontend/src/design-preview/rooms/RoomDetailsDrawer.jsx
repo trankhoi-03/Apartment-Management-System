@@ -82,7 +82,7 @@ export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner
         {expiry&&<p>Gia hạn nếu khách tiếp tục thuê hoặc chốt điện nước trước khi kết thúc hợp đồng.</p>}
       </InlineFeedback>}
       {c?<><Section title="Khách thuê hiện tại">
-        <div className="room-details-person"><span className="room-details-avatar" aria-hidden="true">{initials}</span><div><strong>{c.name&&tenantHref?<a className="room-details-tenant-link" href={tenantHref}>{c.name}<ArrowRightIcon size={16} aria-hidden="true"/></a>:c.name||'Chưa có thông tin'}</strong><p>Người đại diện · {c.tenants} người ở · {c.vehicles} xe</p></div></div>
+        <div className="room-details-person"><span className="room-details-avatar" aria-hidden="true">{initials}</span><div><strong>{c.name&&tenantHref?<a className="room-details-tenant-link" href={tenantHref} target="_self">{c.name}<ArrowRightIcon size={16} aria-hidden="true"/></a>:c.name||'Chưa có thông tin'}</strong><p>Người đại diện · {c.tenants} người ở · {c.vehicles} xe</p></div></div>
         <Fields items={[[ 'Số điện thoại',c.phone],['Email',c.email||'Chưa có']]}/>
         <div className="room-details-residence"><span>Tạm trú</span><Badge appearance="outline" variant={c.registered?'success':'warning'}>{c.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></div>
         {!c.registered&&isOwner&&<Button className="room-details-residence-action" size="md" variant="outline-neutral" onClick={demo('Đăng ký tạm trú')}>Đăng ký tạm trú</Button>}

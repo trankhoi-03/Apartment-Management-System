@@ -205,7 +205,7 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
       onSelect={id=>{if(id==='rooms'&&tenantRoom)window.location.hash='';else if(id!=='rooms'&&!(id==='tenants'&&tenantRoom))setDialog(navigationItems.find(n=>n.id===id).label);}}
       onSettings={()=>setDialog('Cài đặt')} onSignOut={()=>setDialog('Đăng xuất')}>
     <div className="rooms-workspace"><main id={mainId} tabIndex={-1} className="rooms-layout">
-    {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#">Quay lại Phòng và hợp đồng</a></header>
+    {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#" target="_self">Quay lại Phòng và hợp đồng</a></header>
       <Card className="rooms-groups"><h2>{tenantRoom.tenant}</h2><p>Phòng {tenantRoom.name} · {tenantHouse.name}</p></Card></>:<>
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setDialog('Thêm phòng')}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={setHouse} onAction={setDialog}/>
