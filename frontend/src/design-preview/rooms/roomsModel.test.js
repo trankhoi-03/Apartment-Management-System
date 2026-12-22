@@ -65,3 +65,25 @@ test('checkout: full monthly rent, duplicate period guard, no overdue acknowledg
   assert.deepEqual(validateBilling(next,contract,true,{endContract:true,history}),{});
   assert.equal(calculateBill(next,contract,true,false).total_amount,3730000);
 });
+
+import {makeIncident,contractFilename,contractSampleDocx} from './roomActionsPreview.js';
+test('incident requires description and trims optional handler',()=>{
+  const room={id:'test-room'};
+  assert.throws(()=>makeIncident(room,'  ','Thợ điện'),/Vui lòng nhập/);
+  assert.deepEqual(makeIncident(room,' Hỏng đèn ','   '),{room_id:'test-room',description:'Hỏng đèn',handler_info:null,status:'received'});
+  assert.equal(makeIncident(room,'Hỏng đèn',' Thợ A ').handler_info,'Thợ A');
+});
+test('contract export creates Word archive and sanitizes sample filename',async()=>{
+  const room={name:'A/101',water:'Nước đồng hồ',amenities:['Máy lạnh']};
+  const doc=contractSampleDocx(room,{name:'Nhà A & B'},{name:'Khách <A>',rent:3500000});
+  assert.equal(doc.type,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  assert.equal(contractFilename(room),'Hợp Đồng Phòng A-101 - Mẫu.docx');
+  const bytes=await doc.arrayBuffer(),view=new DataView(bytes);
+  assert.equal(view.getUint32(0,true),0x04034b50);
+  assert.equal(view.getUint32(bytes.byteLength-22,true),0x06054b50);
+  const contents=new TextDecoder().decode(bytes);
+  assert.ok(contents.includes('word/document.xml'));
+  assert.ok(contents.includes('Nhà A &amp; B'));
+  assert.ok(contents.includes('Khách &lt;A&gt;'));
+  assert.throws(()=>contractSampleDocx(room,{},null),/chưa có hợp đồng/);
+});

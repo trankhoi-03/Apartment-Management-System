@@ -575,3 +575,42 @@ export const CheckoutInteractions = meta.story({
     await expect(canvas.getByRole('button',{name:'Thêm hợp đồng'})).toBeVisible();
   }
 });
+
+export const ReportIncidentInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng B.301 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Báo cáo sự cố',exact:true}));
+    const report=within(canvas.getByRole('dialog',{name:'Báo cáo sự cố'}));
+    await userEvent.click(report.getByRole('button',{name:'Báo cáo',exact:true}));
+    await expect(report.getByText('Vui lòng nhập mô tả sự cố.')).toBeVisible();
+    await userEvent.type(report.getByRole('textbox',{name:'Mô tả sự cố / hư hỏng'}),'Hỏng bóng đèn phòng');
+    await userEvent.type(report.getByRole('textbox',{name:'Thông tin bên xử lý (tùy chọn)'}),'Thợ điện A');
+    await userEvent.click(report.getByRole('button',{name:'Báo cáo',exact:true}));
+    const success=within(canvas.getByRole('dialog',{name:'Đã báo cáo sự cố'}));
+    await expect(success.getByText('Đã tiếp nhận')).toBeVisible();
+    await expect(success.getByText('Hỏng bóng đèn phòng')).toBeVisible();
+    await userEvent.click(success.getByRole('button',{name:'Đóng',exact:true}));
+    await expect(within(canvas.getByRole('dialog',{name:'Phòng B.301'})).getByText('Có sự cố chưa xử lý')).toBeVisible();
+  }
+});
+
+export const ContractExportInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng B.301 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await expect(canvas.queryByRole('button',{name:'Xuất hợp đồng',exact:true})).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');await userEvent.keyboard('{Escape}');
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng P.101 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Xuất hợp đồng',exact:true}));
+    const exportForm=within(canvas.getByRole('dialog',{name:'Xuất hợp đồng'}));
+    await expect(exportForm.getByText('Word (.docx)')).toBeVisible();
+    await expect(exportForm.getByText('Hợp Đồng Phòng P.101 - Mẫu.docx')).toBeVisible();
+    await userEvent.click(exportForm.getByRole('button',{name:'Tải file Word'}));
+    await expect(exportForm.getByText('Đã tạo file Word')).toBeVisible();
+    await expect(exportForm.getByRole('button',{name:'Tải lại'})).toBeVisible();
+  }
+});

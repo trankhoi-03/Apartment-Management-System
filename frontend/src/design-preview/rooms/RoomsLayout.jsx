@@ -163,7 +163,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const [availableTags,setAvailableTags]=useState(()=>[...new Set(initialHouses.flatMap(h=>h.rooms.flatMap(r=>r.amenities??[])))]);
   const [saveMessage,setSaveMessage]=useState('');
   const nextRoomId=useRef(1),nextHouseId=useRef(1);
-  const detachedHistory=useRef([]);
+  const detachedHistory=useRef([]),detachedIncidents=useRef([]);
   const selectedHouse=houses.find(h=>h.id===house);
   function saveHouse(values,mode='add'){
     if(mode==='edit'){
@@ -224,6 +224,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     const current=houses.find(h=>h.id===ownerHouse.id)?.rooms.find(r=>r.id===room.id);
     if(!current||current.status!=='Trống')throw Error('Chỉ có thể xóa phòng không có hợp đồng đang hoạt động.');
     detachedHistory.current.push(...(current.endedContracts??[]).map(c=>({...c,roomId:null})));
+    detachedIncidents.current.push(...(current.previewIncidents??[]).map(incident=>({...incident,room_id:null})));
     setHouses(old=>old.map(h=>{if(h.id!==ownerHouse.id)return h;const rooms=h.rooms.filter(r=>r.id!==room.id);return {...h,rooms,count:rooms.length};}));
     setSaveMessage('Đã xóa phòng '+room.name);
   }
@@ -235,6 +236,16 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
     setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
     setSaveMessage('Đã kết thúc hợp đồng phòng '+room.name+(bill?' và tạo hóa đơn cuối':''));
+  }
+  // Record the incident only in the Storybook room snapshot; production POSTs to /incidents.
+  function reportIncident(room,ownerHouse,incident){
+    const current=houses.find(h=>h.id===ownerHouse.id)?.rooms.find(r=>r.id===room.id);
+    if(!current)throw Error('Không tìm thấy phòng để báo cáo sự cố.');
+    const next={...current,previewIncidents:[...(current.previewIncidents??[]),incident],
+      warnings:[...new Set([...(current.warnings??[]),'Có sự cố chưa xử lý'])]};
+    const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
+    setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
+    setSaveMessage('Đã báo cáo sự cố phòng '+room.name);
   }
   // Storybook-only destination. Production integrates the tenant link with /tenants.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
@@ -323,7 +334,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     </>}
   </main></div></ResponsiveNavigation>
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} onIncidentReported={reportIncident} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
     {dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;

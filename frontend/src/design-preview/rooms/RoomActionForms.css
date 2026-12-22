@@ -1,0 +1,3 @@
+.room-action-form .contract-notes textarea[aria-invalid="true"] {border-color:var(--color-text-error);}
+.room-action-form .room-action-description {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.room-action-form .gk-feedback__body {min-width:0;overflow-wrap:anywhere;}
