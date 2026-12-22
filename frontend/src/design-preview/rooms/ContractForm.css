@@ -16,7 +16,7 @@
 .contract-form-section + .contract-form-section {border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-dialog-padding);}
 .contract-form-section h3 {margin:0;font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);}
 .contract-form-section h4,.contract-person legend {margin:0;font:var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);}
-.contract-form-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-field-gap);}
+.contract-form-pair {display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-field-gap);}
 .contract-form-pair > * {min-width:0;}
 .contract-form-pair .gk-input__value {font-variant-numeric:tabular-nums;}
 .contract-form-pair:has(> :only-child) {grid-template-columns:minmax(0,1fr);}
