@@ -17,7 +17,7 @@ export function Dialog({ title, onClose, children, className = '', returnFocusRe
   useEffect(() => { heading.current?.focus(); }, [title]);
   const closeButton = <Button iconOnly leadingIcon={<XIcon weight="regular" />} size={closeSize} variant="outline-neutral" aria-label="Đóng cửa sổ" onClick={onClose} />;
   return <dialog className={`gk-dialog ${className}`.trim()} ref={ref} aria-labelledby={id}
-    onCancel={event => { event.preventDefault(); onClose(); }}
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose(); } }}>
     <header className="gk-dialog__head"><h2 id={id} ref={heading} tabIndex={-1}>{title}</h2>
       {headerActions ? <div className="gk-dialog__actions">{closeButton}{headerActions}</div> : closeButton}

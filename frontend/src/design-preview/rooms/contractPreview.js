@@ -31,6 +31,20 @@ export function initialContract(room,house,contract){
     notes:c.notes||'',updateRate:false,rateApplyMode:'future',selectedRateBillId:'',effective_from:referenceDate,
   };
 }
+// Preserve off-screen co-tenant drafts until this form session ends.
+const activePeopleCount=num=>Math.min(99,Math.max(0,(Number(num)||1)-1));
+export function resizeCoTenantDrafts(people,num){
+  const size=activePeopleCount(num);
+  return size<=people.length?people:[...people,...Array.from({length:size-people.length},emptyPerson)];
+}
+export function activeContractValues(form){
+  return {...form,co_tenants:form.co_tenants.slice(0,activePeopleCount(form.num_tenants))};
+}
+export function hasContractChanges(form,initial){
+  const active=activeContractValues(form);
+  return JSON.stringify(active)!==JSON.stringify(initial)
+    || form.co_tenants.slice(active.co_tenants.length).some(person=>Object.values(person).some(Boolean));
+}
 // Demo invoices reproduce only the eligible-bill selection; no actual billing mutation.
 export const previewBills=[
   {id:'preview-dec',month:'12/2026',status:'sent'},

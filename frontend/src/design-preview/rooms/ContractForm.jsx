@@ -7,7 +7,7 @@ import {Select} from '../../components/ui/Select';
 import {Checkbox} from '../../components/ui/Checkbox';
 import {SegmentedControl} from '../../components/ui/SegmentedControl';
 import {InlineFeedback} from '../../components/ui/Feedback';
-import {emptyPerson,initialContract,displayDate,parseDate,isDate,validateContract,toPreviewContract,previewBills} from './contractPreview';
+import {initialContract,displayDate,parseDate,isDate,validateContract,toPreviewContract,previewBills,resizeCoTenantDrafts,activeContractValues,hasContractChanges} from './contractPreview';
 import './ContractForm.css';
 
 const digits=v=>String(v??'').replace(/\D/g,'');
@@ -35,7 +35,9 @@ function Notes({value,onChange,disabled}){
 }
 export default function ContractForm({mode,room,house,contract,onClose,onSave,returnFocusRef}){
   const edit=mode==='edit',meter=room.water==='Nước đồng hồ';
-  const [form,setForm]=useState(()=>initialContract(room,house,edit?contract:null));
+  const [initial]=useState(()=>initialContract(room,house,edit?contract:null));
+  const [form,setForm]=useState(initial);
+  const values=activeContractValues(form),dirty=hasContractChanges(form,initial);
   const [errors,setErrors]=useState({}),[saving,setSaving]=useState(false),[message,setMessage]=useState(''),[confirmation,setConfirmation]=useState('');
   const [pending,setPending]=useState(null);
   const formRef=useRef(null),busy=useRef(false);
@@ -45,9 +47,8 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
     setForm(old=>{
       const next={...old,[key]:value};
       if(key==='num_tenants'){
-        const size=Math.max(0,(Number(value)||1)-1);
-        // Bounded fixture rendering for pathological input; see validation below.
-        next.co_tenants=Array.from({length:Math.min(99,size)},(_,i)=>old.co_tenants[i]||emptyPerson());
+        // Keep removed people in memory; only render/validate/save the active count.
+        next.co_tenants=resizeCoTenantDrafts(old.co_tenants,value);
       }
       if(key==='updateRate'&&value){next.rateApplyMode=eligible.length?'bill':'future';next.selectedRateBillId=eligible[0]?.id||'';if(!eligible.length&&bills.length)next.effective_from='2027-01-01';}
       if(key==='rateApplyMode'&&value==='future'&&bills.length)next.effective_from='2027-01-01';
@@ -80,15 +81,15 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
   }
   function submit(e){
     e.preventDefault();if(busy.current)return;
-    const invalid=validateContract(form,{edit,contract,meter,bills});
+    const invalid=validateContract(values,{edit,contract,meter,bills});
     if(Number(form.num_tenants)>100)invalid.num_tenants='Bản xem trước hỗ trợ tối đa 100 người; nhập số nhỏ hơn để review.';
     setErrors(invalid);
     if(Object.keys(invalid).length){requestAnimationFrame(()=>formRef.current?.elements.namedItem(Object.keys(invalid)[0])?.focus());return;}
-    if(edit&&form.phone.trim()!==String(contract.phone||'').replace(/\s/g,'')){setPending(form);setConfirmation('phone');return;}
-    persist(form);
+    if(edit&&form.phone.trim()!==String(contract.phone||'').replace(/\s/g,'')){setPending(values);setConfirmation('phone');return;}
+    persist(values);
   }
-  const close=()=>{if(!busy.current)onClose();};
   const success=confirmation==='export'||confirmation==='export-unavailable';
+  const close=()=>{if(!busy.current){if(success||!dirty)onClose();else setConfirmation('discard');}};
   return <Dialog title={edit?'Sửa hợp đồng':'Thêm hợp đồng'} className="contract-form-dialog" onClose={close} closeSize="md" returnFocusRef={returnFocusRef}
     headerDetails={<p className="contract-form-context">Phòng {room.name} · {house.name}</p>}>
     <form ref={formRef} className="contract-form" onSubmit={submit} noValidate aria-busy={saving}>
@@ -107,8 +108,8 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
         <Section title="Người ở & đăng ký cư trú">
           <Pair>{count('num_tenants','Số người thuê',1)}{count('num_vehicles','Số lượng xe',0)}</Pair>
           <h4>Người đại diện</h4>{residence(form,null)}
-          {form.co_tenants.length>0&&<div className="contract-co-tenants"><h4>Người ở cùng ({form.co_tenants.length})</h4>
-            {form.co_tenants.map((p,i)=><fieldset key={i} className="contract-person"><legend>Người thứ {i+2}</legend>
+          {values.co_tenants.length>0&&<div className="contract-co-tenants"><h4>Người ở cùng ({values.co_tenants.length})</h4>
+            {values.co_tenants.map((p,i)=><fieldset key={i} className="contract-person"><legend>Người thứ {i+2}</legend>
               <Pair><Input label="Họ tên" name={'ct_'+i+'_full_name'} value={p.full_name} onChange={e=>person(i,'full_name',e.target.value)} placeholder="Nguyễn Văn B" disabled={saving}/><Input label="CCCD" name={'ct_'+i+'_id_card_number'} value={p.id_card_number} onChange={e=>person(i,'id_card_number',e.target.value)} maxLength={12} inputMode="numeric" placeholder="12 chữ số" disabled={saving}/></Pair>
               {residence(p,i)}
             </fieldset>)}
@@ -118,7 +119,7 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
         <Section title="Đơn giá điện & nước">
           <div className="contract-choice"><span className="gk-input__label">Phương thức tính tiền điện</span><SegmentedControl label="Phương thức tính tiền điện" options={methods} value={form.electric_calc_method} onChange={v=>set('electric_calc_method',v)} disabled={saving}/></div>
           {form.electric_calc_method==='split_ratio'&&<InlineFeedback variant="info" title="Chia theo tỷ lệ tiêu thụ">Tiền điện = (Số điện phòng / Tổng số điện cả nhà) × Tổng tiền hóa đơn. Nhập hóa đơn tổng khi tính tiền hàng tháng.</InlineFeedback>}
-          {edit&&<div className="contract-current-rate"><p>Đơn giá hiện tại: {contract.split?'Điện theo hóa đơn tổng':format(contract.electricity)+' ₫/kWh'} · Nước {format(contract.water)} ₫/{meter?'m³':'người/tháng'}</p>{checkbox('updateRate','Cập nhật đơn giá mới')}</div>}
+          {edit&&<div className="contract-current-rate"><p>Đơn giá hiện tại: {contract.split?'Điện theo hóa đơn tổng':format(contract.electricity)+' ₫/kWh'} · Nước {format(contract.water)} ₫/{meter?'m³':'người/tháng'}</p>{checkbox('updateRate','Cập nhật đơn giá mới')}<p className="contract-hint">{form.updateRate?'Phạm vi bên dưới áp dụng cho đơn giá mới.':form.electric_calc_method!==(contract.split?'split_ratio':'fixed_price')?'Phương thức tính điện sẽ thay đổi khi lưu. Đơn giá hiện tại được giữ nguyên; bật cập nhật đơn giá nếu muốn thay đổi.':'Chỉ bật khi cần thay đổi đơn giá. Phương thức tính điện được lưu riêng.'}</p></div>}
           {(!edit||form.updateRate)&&<>
             {edit&&<div className="contract-rate-scope">
               <Select label="Phạm vi áp dụng đơn giá mới" name="rateApplyMode" value={form.rateApplyMode} options={[...(eligible.length?[{value:'bill',label:'Cập nhật hóa đơn đã tồn tại'}]:[]),{value:'future',label:'Áp dụng cho kỳ chưa có hóa đơn'}]} onChange={e=>set('rateApplyMode',e.target.value)} disabled={saving}/>
@@ -138,6 +139,10 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
       </div>
       <div className="contract-form-footer"><Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button><Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{edit?'Lưu thay đổi':'Tạo hợp đồng'}</Button></div>
     </form>
+    {confirmation==='discard'&&<Dialog className="contract-confirm-dialog" closeSize="md" title="Hủy thay đổi?" onClose={()=>setConfirmation('')}>
+      <p className="contract-form-context">Thông tin hợp đồng chưa được lưu. Các thay đổi sẽ bị mất nếu bạn thoát.</p>
+      <DialogFooter><Button variant="outline-neutral" onClick={()=>setConfirmation('')}>Tiếp tục chỉnh sửa</Button><Button variant="danger" onClick={onClose}>Hủy thay đổi</Button></DialogFooter>
+    </Dialog>}
     {confirmation==='phone'&&<Dialog className="contract-confirm-dialog" closeSize="md" title="Xác nhận đổi số điện thoại" onClose={()=>setConfirmation('')}>
       <InlineFeedback variant="warning" title="Khách thuê đang có hợp đồng hoạt động">Chỉ đổi sang số mới nếu khách thuê đã mất số cũ. Xác nhận đổi từ {contract.phone} sang {pending?.phone}?</InlineFeedback>
       <DialogFooter><Button variant="outline-neutral" onClick={()=>setConfirmation('')}>Quay lại</Button><Button onClick={()=>{setConfirmation('');persist(pending);}}>Xác nhận đổi số</Button></DialogFooter>
