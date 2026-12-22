@@ -1,0 +1,24 @@
+/* Compose the approved contract dialog layout without changing its CSS. */
+.billing-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-icon-gap);flex-wrap:wrap;min-width:0;}
+.billing-section-head h3{min-width:0;}
+.billing-rows{margin:0;display:grid;gap:var(--spacing-icon-gap);min-width:0;}
+.billing-rows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:var(--spacing-control-gap);}
+.billing-rows dt{color:var(--color-text-secondary);min-width:0;overflow-wrap:anywhere;}
+.billing-rows dd{margin:0;min-width:0;text-align:end;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.billing-inset,.billing-due,.billing-total{display:grid;gap:var(--spacing-field-gap);padding:var(--spacing-field-gap);background:var(--color-bg-canvas);border-radius:var(--radius-container);min-width:0;}
+.billing-due{gap:var(--spacing-icon-gap);}
+.billing-inset h4{margin:0;}
+.billing-total>strong{font:var(--type-heading-2-weight) var(--type-heading-2-size)/var(--type-heading-2-line-height) var(--type-heading-2-family);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.billing-total .billing-rows{border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-field-gap);}
+.billing-total-compact{gap:var(--spacing-icon-gap);}
+.billing-summary-footer{grid-template-columns:minmax(0,1fr);}
+.billing-summary{min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+.billing-review-content{display:grid;gap:var(--spacing-field-gap);margin-block-start:var(--spacing-field-gap);}
+.billing-review-content>.billing-rows+.billing-rows{border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-field-gap);}
+.billing-phase-actions{display:flex;gap:var(--spacing-icon-gap);flex-wrap:wrap;margin-block-start:var(--spacing-icon-gap);}
+.billing-ack{margin-block-start:var(--spacing-field-gap);border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-icon-gap);}
+.billing-ack p{margin:var(--spacing-icon-gap) 0 0;}
+.billing-form-dialog .gk-feedback__body{min-width:0;}
+.billing-form-dialog .gk-feedback__body p{overflow-wrap:anywhere;}
+.billing-form-dialog .gk-checkbox{max-width:100%;}
+@media(width < 640px){.billing-review-dialog .gk-dialog__foot{display:grid;grid-template-columns:minmax(0,1fr);}.billing-review-dialog .gk-dialog__foot .gk-button{min-height:var(--size-control-lg);}.billing-total>strong{font-size:var(--type-heading-3-size);}.billing-phase-actions>.gk-button{flex:1 1 100%;}}

@@ -187,12 +187,19 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     const status=days!==null&&days<=7?'Sắp hết hạn':'Đang thuê';
     const warnings=(room.warnings??[]).filter(w=>w!=='Chưa đăng ký tạm trú');
     if(!contract.registered||contract.coTenants.some(p=>!p.registered))warnings.push('Chưa đăng ký tạm trú');
-    const next={...room,cost:roomCost(room),contractPreview:contract,tenant:contract.name,price:contract.rent,status,warnings,
+    const next={...room,...(room.status==='Trống'?{billingPreviewBills:[]}:{}),cost:roomCost(room),contractPreview:contract,tenant:contract.name,price:contract.rent,status,warnings,
       dateISO:contract.end,date:contract.end?contract.end.split('-').reverse().join('/'):'Không kỳ hạn',
       duration:days===null?'':days<0?'Đã hết hạn '+(-days)+' ngày':days===0?'Hết hạn hôm nay':days<30?'Còn '+days+' ngày':'Còn khoảng '+Math.round(days/30.44)+' tháng'};
     const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
     setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
     setSaveMessage('Đã lưu hợp đồng phòng '+room.name);
+  }
+  // Preview-only bill snapshot: reopening shows the pending bill instead of generating another.
+  function saveBill(room,ownerHouse,bill,history){
+    const next={...room,billingPreviewBills:history};
+    const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
+    setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
+    setSaveMessage('Đã tạo hóa đơn phòng '+room.name);
   }
   // Storybook-only destination. Production integrates the tenant link with /tenants.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
@@ -281,7 +288,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     </>}
   </main></div></ResponsiveNavigation>
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;

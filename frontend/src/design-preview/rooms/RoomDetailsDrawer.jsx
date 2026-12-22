@@ -8,6 +8,7 @@ import {fmt, statusVariant, referenceDate} from './roomsModel';
 import './RoomDetailsDrawer.css';
 import RoomForm,{roomCost} from './RoomForm';
 import ContractForm from './ContractForm';
+import BillingForm from './BillingForm';
 
 const money=n=>n==null?'Chưa có thông tin':fmt(n)+' ₫';
 const date=iso=>iso?.split('-').reverse().join('/') || 'Chưa có thông tin';
@@ -77,7 +78,7 @@ function ActionMenu({isOwner,hasContract,onAction}){
 }
 const labelRate=(value,unit)=>value==null?'Chưa thiết lập':money(value)+' / '+unit;
 
-export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true,houses=[house],availableTags=[],onRoomSaved,onContractSaved}){
+export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true,houses=[house],availableTags=[],onRoomSaved,onContractSaved,onBillSaved}){
   const [action,setAction]=useState('');
   const actionReturn=useRef(null);
   const {cost,meter,furnishings,contract:c}=exampleDetails(room,house);
@@ -124,6 +125,6 @@ export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner
       </Section>}
     </div>
     {(c||isOwner)&&<div className="room-details-footer"><Button fullWidth leadingIcon={c?<ReceiptIcon/>:<PlusIcon/>} onClick={demo(c?'Ghi chỉ số & Tính tiền':'Thêm hợp đồng')}>{c?'Ghi chỉ số & Tính tiền':'Thêm hợp đồng'}</Button></div>}
-    {(action==='Sửa phòng'||action==='Nhân bản phòng')?<RoomForm mode={action==='Sửa phòng'?'edit':'duplicate'} room={room} houseId={house.id} houses={houses} availableTags={availableTags} onSave={values=>{onRoomSaved?.(values);setAction('');}} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>: (action==='Thêm hợp đồng'||action==='Sửa hợp đồng')?<ContractForm mode={action==='Sửa hợp đồng'?'edit':'add'} room={room} house={house} contract={c} onSave={values=>onContractSaved?.(room,house,values)} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>:action&&<Dialog title={action} onClose={()=>setAction('')} returnFocusRef={actionReturn}><InlineFeedback variant={destructive?'warning':'info'} title={destructive?'Thao tác cần xác nhận':'Thao tác minh họa'}>{destructive?'Thao tác này cần bước xác nhận riêng trước khi thay đổi dữ liệu. ':''}Bản review chỉ minh họa vị trí thao tác, chưa kết nối API.</InlineFeedback><DialogFooter><Button variant="outline-neutral" onClick={()=>setAction('')}>Quay lại</Button></DialogFooter></Dialog>}
+    {(action==='Sửa phòng'||action==='Nhân bản phòng')?<RoomForm mode={action==='Sửa phòng'?'edit':'duplicate'} room={room} houseId={house.id} houses={houses} availableTags={availableTags} onSave={values=>{onRoomSaved?.(values);setAction('');}} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>: (action==='Thêm hợp đồng'||action==='Sửa hợp đồng')?<ContractForm mode={action==='Sửa hợp đồng'?'edit':'add'} room={room} house={house} contract={c} onSave={values=>onContractSaved?.(room,house,values)} onClose={()=>setAction('')} returnFocusRef={actionReturn}/>:action==='Ghi chỉ số & Tính tiền'&&c?<BillingForm room={room} house={house} contract={c} onClose={()=>setAction('')} onSave={(bill,history)=>onBillSaved?.(room,house,bill,history)} onRequestEditContract={isOwner?()=>setAction('Sửa hợp đồng'):undefined} onRequestEndContract={isOwner?()=>setAction('Kết thúc hợp đồng'):undefined} returnFocusRef={actionReturn}/>:action&&<Dialog title={action} onClose={()=>setAction('')} returnFocusRef={actionReturn}><InlineFeedback variant={destructive?'warning':'info'} title={destructive?'Thao tác cần xác nhận':'Thao tác minh họa'}>{destructive?'Thao tác này cần bước xác nhận riêng trước khi thay đổi dữ liệu. ':''}Bản review chỉ minh họa vị trí thao tác, chưa kết nối API.</InlineFeedback><DialogFooter><Button variant="outline-neutral" onClick={()=>setAction('')}>Quay lại</Button></DialogFooter></Dialog>}
   </Dialog>;
 }

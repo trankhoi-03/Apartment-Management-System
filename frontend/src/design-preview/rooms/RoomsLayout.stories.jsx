@@ -290,7 +290,7 @@ export const DrawerInteractions = meta.story({
     await expect(canvas.getByText('Nguyễn Văn A (Đại diện)',{exact:true})).toBeVisible();
     await userEvent.click(canvas.getByRole('button',{name:'Ghi chỉ số & Tính tiền'}));
     await expect(canvas.getByRole('dialog',{name:'Ghi chỉ số & Tính tiền'})).toBeVisible();
-    await userEvent.click(canvas.getByRole('button',{name:'Quay lại'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Hủy',exact:true}));
     await userEvent.keyboard('{Escape}');
     await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(room).toHaveFocus();});
     await userEvent.click(canvas.getAllByRole('button',{name:/^Xem chi tiết phòng B.301/})[0]);
@@ -418,5 +418,31 @@ export const ContractFormInteractions = meta.story({
     const confirm=within(canvas.getByRole('dialog',{name:'Xác nhận đổi số điện thoại'}));
     await userEvent.click(confirm.getByRole('button',{name:'Xác nhận đổi số'}));
     await expect(canvas.getByText('0987654321',{exact:true})).toBeVisible();
+  }
+});
+
+
+export const BillingFormInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng P.101 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Ghi chỉ số & Tính tiền'}));
+    const bill=within(canvas.getByRole('dialog',{name:'Ghi chỉ số & Tính tiền'}));
+    await expect(bill.getByRole('textbox',{name:'Chỉ số điện đầu kỳ'})).toHaveValue('220');
+    await expect(bill.getByRole('textbox',{name:'Chỉ số nước đầu kỳ'})).toHaveValue('18');
+    await userEvent.click(bill.getByRole('button',{name:'Tính tiền',exact:true}));
+    await expect(bill.getByText('Nhập chỉ số điện cuối kỳ.')).toBeVisible();
+    await userEvent.type(bill.getByRole('textbox',{name:'Chỉ số điện cuối kỳ'}),'270');
+    await userEvent.type(bill.getByRole('textbox',{name:'Chỉ số nước cuối kỳ'}),'23');
+    await userEvent.click(bill.getByRole('button',{name:'Tính tiền',exact:true}));
+    const review=within(canvas.getByRole('dialog',{name:'Xác nhận số liệu'}));
+    await expect(review.getByText('3.730.000 ₫',{exact:true})).toBeVisible();
+    await userEvent.click(review.getByRole('button',{name:'Tạo hóa đơn'}));
+    await expect(bill.getByText('Đã tạo hóa đơn',{exact:true})).toBeVisible();
+    await userEvent.click(bill.getByRole('button',{name:'Đóng (gửi email sau)'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Ghi chỉ số & Tính tiền'}));
+    const pending=within(canvas.getByRole('dialog',{name:'Ghi chỉ số & Tính tiền'}));
+    await expect(pending.getByText('Kỳ này đã có hóa đơn',{exact:true})).toBeVisible();
+    await expect(pending.queryByRole('button',{name:'Tính tiền',exact:true})).not.toBeInTheDocument();
   }
 });
