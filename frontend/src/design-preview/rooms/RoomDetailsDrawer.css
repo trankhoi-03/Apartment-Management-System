@@ -26,7 +26,7 @@
 .room-details-menu-group button:focus-visible,.room-details-disclosure summary:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:-2px;}
 .room-details-scroll {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding) var(--drawer-padding);display:flex;flex-direction:column;gap:var(--spacing-dialog-padding);scrollbar-gutter:stable;}
 .room-details-scroll>* {flex:none;min-width:0;}
-.room-details-alert-list {margin:var(--semantic-spacing-1) 0;padding-inline-start:var(--spacing-field-gap);}
+.room-details-alert-list {list-style:disc;margin:var(--semantic-spacing-1) 0;padding-inline-start:var(--spacing-field-gap);}
 .room-details-scroll .gk-feedback p {margin-block-start:var(--semantic-spacing-1);}
 .room-details-section {display:grid;gap:var(--spacing-control-gap);min-width:0;}
 .room-details-section + .room-details-section {border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-dialog-padding);}
@@ -67,4 +67,15 @@
   .room-details-finance {grid-template-columns:1fr;gap:var(--spacing-control-gap);}
   .room-details-finance > div + div {border-inline-start:0;padding-inline-start:0;border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-control-gap);}
   .room-details-fields > div {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--spacing-icon-gap);}
+}
+
+/* At short viewport heights (landscape / zoom), fixed chrome can consume
+   the entire reading area. Keep every control reachable in one scroll. */
+@media (max-height: 420px) {
+  .gk-dialog.room-details-drawer[open] {display:block;overflow-y:auto;overscroll-behavior:contain;}
+  .room-details-drawer > .gk-dialog__body {display:block;}
+  .room-details-scroll {overflow:visible;scrollbar-gutter:auto;}
+  .room-details-header-actions:has(.room-details-menu-panel) {display:grid;grid-template-columns:minmax(0,1fr);}
+  .room-details-menu {display:grid;justify-items:end;}
+  .room-details-menu-panel {position:static;width:min(244px,100%);max-height:none;overflow:visible;margin-block-start:var(--semantic-spacing-1);}
 }

@@ -269,6 +269,8 @@ export const DrawerInteractions = meta.story({
     await expect(canvas.queryByRole('button',{name:'Xóa phòng'})).not.toBeInTheDocument();
     await userEvent.click(actions);
     await expect(canvas.getByRole('button',{name:'Xóa phòng'})).toBeVisible();
+    await expect(canvas.getByRole('button',{name:'Nhân bản phòng'})).toBeVisible();
+    await expect(canvas.queryByRole('button',{name:'Sao chép phòng'})).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await expect(actions).toHaveAttribute('aria-expanded','false');
     await expect(actions).toHaveFocus();
