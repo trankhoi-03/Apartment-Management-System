@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {PencilSimpleIcon, CopyIcon, TrashIcon, WarningIcon, ReceiptIcon, PlusIcon, DownloadSimpleIcon, CaretDownIcon, SignOutIcon, ArrowRightIcon} from '@phosphor-icons/react';
 import {Dialog, DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
@@ -14,7 +14,7 @@ const money=n=>n==null?'Chưa có thông tin':fmt(n)+' ₫';
 const date=iso=>iso?.split('-').reverse().join('/') || 'Chưa có thông tin';
 
 // Example data only: consistent with the selected card and house, not production data.
-function exampleDetails(room,house){
+export function exampleDetails(room,house){
   const vacant=room.status==='Trống';
   const meter=room.water==='Nước đồng hồ';
   const unregistered=(room.warnings||[]).includes('Chưa đăng ký tạm trú');
@@ -80,7 +80,17 @@ const labelRate=(value,unit)=>value==null?'Chưa thiết lập':money(value)+' /
 
 export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true,houses=[house],availableTags=[],onRoomSaved,onContractSaved,onBillSaved}){
   const [action,setAction]=useState('');
-  const actionReturn=useRef(null);
+  const actionReturn=useRef(null),scrollRef=useRef(null);
+  useLayoutEffect(()=>{
+    const scroll=scrollRef.current;
+    if(!scroll)return;
+    // The header/footer have no gutter; include the actual native scrollbar in the body's right margin.
+    const sync=()=>scroll.style.setProperty('--drawer-scrollbar-width',Math.max(0,scroll.offsetWidth-scroll.clientWidth)+'px');
+    sync();
+    const observer=new ResizeObserver(sync);
+    observer.observe(scroll);
+    return()=>observer.disconnect();
+  },[]);
   const {cost,meter,furnishings,contract:c}=exampleDetails(room,house);
   const days=c?.end?Math.round((Date.parse(c.end)-Date.parse(referenceDate))/86400000):null;
   const issue=(room.warnings||[]).filter(w=>w!=='Chưa đăng ký tạm trú');
@@ -96,7 +106,7 @@ export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner
       <p>{house.name}{room.location?' · '+room.location:''}</p>
       <Badge variant={statusVariant[room.status]||'neutral'}>{room.status}</Badge>
     </div>}>
-    <div className="room-details-scroll">
+    <div className="room-details-scroll" ref={scrollRef}>
       {alerts.length>0&&<InlineFeedback variant={days!==null&&days<0?'error':'warning'} title={alerts.length===1?alerts[0]:'Cần chú ý · '+alerts.length+' vấn đề'}>
         {alerts.length>1&&<ul className="room-details-alert-list">{alerts.map(w=><li key={w}>{w}</li>)}</ul>}
         {expiry&&<p>Gia hạn nếu khách tiếp tục thuê hoặc chốt điện nước trước khi kết thúc hợp đồng.</p>}
