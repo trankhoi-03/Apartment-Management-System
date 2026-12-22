@@ -49,3 +49,19 @@ test('rates: selected house, shared, mixed, missing',()=>{
   assert.equal(getRateState([],'all').kind,'missing');
   assert.equal(getRateState([{...emptyHouse,rates:null}],'all').kind,'missing');
 });
+
+import {initialCheckout, validateBilling, calculateBill} from './billingPreview.js';
+test('checkout: full monthly rent, duplicate period guard, no overdue acknowledgement, meter validation',()=>{
+  const contract={start:'2026-01-01',end:'2026-11-30',rent:3500000,payment_day:5,electricity:3000,water:16000,initialElectric:100,initialWater:10};
+  const history=[{billing_month:'2026-12',status:'pending',electric_new:220,water_new:18}];
+  const {form,existing}=initialCheckout(contract,true,history);
+  assert.equal(existing,null);
+  assert.equal(form.rent,'3500000');
+  assert.equal(form.adjust,false);
+  assert.ok(validateBilling(form,contract,true,{endContract:true,history}).month);
+  const next={...form,month:'2027-01',electricOld:'220',electricNew:'219',waterOld:'18',waterNew:'23'};
+  assert.ok(validateBilling(next,contract,true,{endContract:true,history}).electricNew);
+  next.electricNew='270';
+  assert.deepEqual(validateBilling(next,contract,true,{endContract:true,history}),{});
+  assert.equal(calculateBill(next,contract,true,false).total_amount,3730000);
+});
