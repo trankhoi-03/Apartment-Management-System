@@ -83,6 +83,6 @@
 .gk-room-card__tenant strong { font-weight: var(--type-control-weight); overflow-wrap: anywhere; }
 .gk-room-card__tenant-name { color: var(--semantic-foreground-brand-secondary); }
 .gk-room-card__date { font-weight: var(--type-label-md-weight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.gk-room-card__warnings { display: grid; gap: var(--semantic-spacing-1); list-style: none; padding: 0; color: var(--color-danger-text); font: var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family); }
+.gk-room-card__warnings { display: grid; gap: var(--semantic-spacing-1); list-style: none; padding: 0; color: var(--semantic-foreground-danger-secondary); font: var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family); }
 .gk-room-card__warnings li { display: flex; align-items: flex-start; gap: var(--semantic-spacing-1); overflow-wrap: anywhere; }
 .gk-room-card__warnings svg { flex: none; }
