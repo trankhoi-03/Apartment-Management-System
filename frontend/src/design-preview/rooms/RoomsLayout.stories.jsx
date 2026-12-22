@@ -22,6 +22,9 @@ const scenarios = [
 export const Layout = meta.story({
   args: {initialScenario:'normal'},
   argTypes: {
+    houses:{control:false,table:{disable:true}},
+    initialFilters:{control:false,table:{disable:true}},
+    initialState:{control:false,table:{disable:true}},
     initialScenario: {
       name:'Trạng thái dữ liệu',
       options:scenarios.map(([value])=>value),
