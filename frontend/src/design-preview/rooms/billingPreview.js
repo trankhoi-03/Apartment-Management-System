@@ -39,9 +39,16 @@ export function initialBilling(c,meter,bills){
     additional:'',additionalReason:'',discount:'',discountReason:'',ackMonth:''
   }};
 }
-export function validateBilling(f,c,meter){
+export function initialCheckout(c,meter,bills){
+  const initial=initialBilling(c,meter,bills);
+  return {...initial,existing:null,form:{...initial.form,adjust:false,combo:false,days:'',rent:str(c.rent),fixedWater:meter?'':str(c.water)}};
+}
+export function validateBilling(f,c,meter,{endContract=false,history=[]}={}){
+
   const e={};const nonnegative=k=>f[k]!==''&&Number.isFinite(Number(f[k]))&&Number(f[k])>=0;
-  if(phaseFor(f.month,c)==='overdue'&&f.ackMonth!==f.month)e.ackMonth='Xác nhận khách vẫn đang ở hoặc chọn gia hạn/kết thúc hợp đồng.';
+  if(endContract&&history.some(b=>period(b)===f.month))e.month='Kỳ này đã có hóa đơn. Chọn kỳ khác hoặc kết thúc trực tiếp nếu đã chốt đủ công nợ.';
+  if(endContract&&c.start&&f.month<c.start.slice(0,7))e.month='Kỳ hóa đơn không được trước tháng bắt đầu hợp đồng.';
+  if(!endContract&&phaseFor(f.month,c)==='overdue'&&f.ackMonth!==f.month)e.ackMonth='Xác nhận khách vẫn đang ở hoặc chọn gia hạn/kết thúc hợp đồng.';
   if(!nonnegative('rent'))e.rent='Nhập tiền thuê hợp lệ (từ 0 ₫).';
   if(f.adjust&&(f.days===''||!Number.isFinite(Number(f.days))||Number(f.days)<0||Number(f.days)>daysInMonth(f.month)))e.days='Nhập số ngày từ 0 đến '+daysInMonth(f.month)+'.';
   for(const [old,newer,unit] of [['electricOld','electricNew','điện'],...(meter?[['waterOld','waterNew','nước']]:[])]){
