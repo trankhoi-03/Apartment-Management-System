@@ -1,4 +1,4 @@
-import { expect, within, fireEvent } from 'storybook/test';
+import { expect, within, waitFor } from 'storybook/test';
 import {initialChips, sameRateHouses, emptyHouse} from './roomsModel';
 import preview from '../../../.storybook/preview';
 import RoomsLayout from './RoomsLayout';
@@ -60,10 +60,8 @@ export const LayoutInteractions = meta.story({
     await userEvent.click(openRoom);
     const dialog=canvas.getByRole('dialog',{name:'Phòng P.101'});
     await expect(dialog).toBeVisible();
-    // Synthetic keyboard events do not trigger the native dialog cancel default action.
-    fireEvent(dialog,new Event('cancel',{cancelable:true}));
-    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
-    await expect(openRoom).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole('button',{name:'Đóng cửa sổ'}));
+    await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(openRoom).toHaveFocus();});
   },
 });
 
@@ -226,9 +224,10 @@ export const KeyboardChecks = meta.story({
     await userEvent.keyboard('{Enter}');
     const dialog=canvas.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    // Native Escape was also checked using a real browser key press.
-    fireEvent(dialog,new Event('cancel',{cancelable:true}));
-    await expect(dialog).not.toBeInTheDocument();
-    await expect(room).toHaveFocus();
+    // Escape is checked with a real browser key press, not synthetic events.
+    const close=within(dialog).getByRole('button',{name:'Đóng cửa sổ'});
+    close.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(room).toHaveFocus();});
   },
 });
