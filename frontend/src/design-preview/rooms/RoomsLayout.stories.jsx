@@ -29,7 +29,7 @@ export const Layout = meta.story({
     },
   },
   parameters: {
-    controls:{disable:false,include:['initialScenario']},
+    controls:{disable:false},
     docs:{description:{story:'Chọn trạng thái trong Controls. Dữ liệu giả lập, không kết nối API.'}},
   },
   render:({initialScenario})=><RoomsLayout key={initialScenario} {...(scenarios.find(([value])=>value===initialScenario)?.[2] ?? {})}/>,
