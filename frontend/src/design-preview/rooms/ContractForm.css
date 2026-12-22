@@ -1,5 +1,5 @@
 /* Room and contract preview composition; all shared controls retain their DS styles. */
-.gk-dialog.contract-form-dialog {width:min(680px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:hidden;}
+.gk-dialog.contract-form-dialog {width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:hidden;}
 .contract-form-dialog[open] {display:flex;flex-direction:column;}
 .contract-form-dialog > .gk-dialog__head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--semantic-spacing-1) var(--spacing-control-gap);flex:none;}
 .contract-form-dialog > .gk-dialog__head h2 {overflow-wrap:anywhere;}
@@ -51,13 +51,3 @@
   .contract-form-scroll {overflow:visible;}
 }
 
-/* Match the approved room form. Keep the existing drawer visible beside edit/billing
-   dialogs when both surfaces fit; narrower viewports retain the centred modal. */
-.gk-dialog.contract-form-dialog.compact-room-action {
-  width:min(520px,calc(100% - 32px));
-}
-@media (min-width:1050px) {
-  .room-details-drawer .gk-dialog.compact-room-action {
-    inset-inline-end:480px;
-  }
-}
