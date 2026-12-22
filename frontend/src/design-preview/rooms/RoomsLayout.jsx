@@ -15,9 +15,9 @@ import { QuickFilter, FilterPopover } from '../../components/ui/QuickFilter';
 import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { houseData, referenceDate, statusVariant, tabs, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
-import RoomDetailsDrawer from './RoomDetailsDrawer';
+import RoomDetailsDrawer,{exampleDetails} from './RoomDetailsDrawer';
 import RoomForm,{roomCost} from './RoomForm';
-import HouseForm from './HouseForm';
+import HouseForm,{HouseDeleteDialog} from './HouseForm';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -163,10 +163,22 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const [availableTags,setAvailableTags]=useState(()=>[...new Set(initialHouses.flatMap(h=>h.rooms.flatMap(r=>r.amenities??[])))]);
   const [saveMessage,setSaveMessage]=useState('');
   const nextRoomId=useRef(1),nextHouseId=useRef(1);
-  function saveHouse(values){
+  const selectedHouse=houses.find(h=>h.id===house);
+  function saveHouse(values,mode='add'){
+    if(mode==='edit'){
+      if(!selectedHouse)throw Error('Không tìm thấy nhà.');
+      // Preserve all existing example contracts when default prices change.
+      setHouses(old=>old.map(h=>h.id!==selectedHouse.id?h:{...h,...values,rooms:h.rooms.map(r=>r.status==='Trống'||r.contractPreview?r:{...r,contractPreview:exampleDetails(r,h).contract})}));
+      setDialog('');setSaveMessage('Đã cập nhật nhà '+values.name);return;
+    }
     const next={...values,id:'preview-house-'+nextHouseId.current++,rooms:[],count:0};
     setHouses(old=>[...old,next]);setHouse(next.id);reset();setDialog('');
-    setSaveMessage('Đã thêm nhà '+next.name);
+    setSaveMessage((mode==='duplicate'?'Đã nhân bản nhà ':'Đã thêm nhà ')+next.name);
+  }
+  function deleteHouse(id){
+    const target=houses.find(h=>h.id===id);
+    if(!target||target.rooms.length)throw Error('Chỉ có thể xóa nhà khi không còn phòng nào.');
+    setHouses(old=>old.filter(h=>h.id!==id));setHouse('all');reset();setSaveMessage('Đã xóa nhà '+target.name);
   }
   // Preview-only mutation. Main owns the real room API and contract lifecycle.
   function saveRoom({mode,room,houseId,name,cost,area,water,amenities}){
@@ -296,7 +308,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
     {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
-    {dialog==='Thêm nhà'?<HouseForm onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
+    {dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
 
