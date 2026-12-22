@@ -156,6 +156,23 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
   const setChips=update=>setCriteria(old=>applyChips(old.tab,old.chips,typeof update==='function'?update(old.chips):update));
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
   const [roomDetails,setRoomDetails]=useState(null);
+  // Storybook-only destination. Production integrates the tenant link with /tenants.
+  const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
+  const [tenantRoomId,setTenantRoomId]=useState(readTenantHash);
+  const tenantHouse=houses.find(h=>h.rooms.some(r=>r.id===tenantRoomId&&r.tenant));
+  const tenantRoom=tenantHouse?.rooms.find(r=>r.id===tenantRoomId);
+  const tenantHeading=useRef(null);
+  const previousTenant=useRef(Boolean(tenantRoom));
+  useEffect(()=>{
+    const sync=()=>{const next=readTenantHash();setTenantRoomId(next);if(next)setRoomDetails(null);};
+    window.addEventListener('hashchange',sync);
+    return()=>window.removeEventListener('hashchange',sync);
+  },[]);
+  useEffect(()=>{
+    if(tenantRoom)tenantHeading.current?.focus();
+    else if(previousTenant.current)document.getElementById(mainId)?.focus();
+    previousTenant.current=Boolean(tenantRoom);
+  },[tenantRoomId]);
   const viewId = useId();
   const mainId = viewId + '-main';
   const panelRef=useRef(null);
@@ -184,10 +201,12 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
   const resetFocus=()=>{reset();focusView('Tất cả');};
   return <div className="rooms-shell" lang="vi">
     <a className="rooms-skip-link" href={'#'+mainId} onClick={e=>{e.preventDefault();document.getElementById(mainId)?.focus();}}>Chuyển đến nội dung chính</a>
-    <ResponsiveNavigation items={navigationItems} appearance="white" activeId="rooms" account={account}
-      onSelect={id=>{if(id!=='rooms')setDialog(navigationItems.find(n=>n.id===id).label);}}
+    <ResponsiveNavigation items={navigationItems} appearance="white" activeId={tenantRoom?"tenants":"rooms"} account={account}
+      onSelect={id=>{if(id==='rooms'&&tenantRoom)window.location.hash='';else if(id!=='rooms'&&!(id==='tenants'&&tenantRoom))setDialog(navigationItems.find(n=>n.id===id).label);}}
       onSettings={()=>setDialog('Cài đặt')} onSignOut={()=>setDialog('Đăng xuất')}>
     <div className="rooms-workspace"><main id={mainId} tabIndex={-1} className="rooms-layout">
+    {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#">Quay lại Phòng và hợp đồng</a></header>
+      <Card className="rooms-groups"><h2>{tenantRoom.tenant}</h2><p>Phòng {tenantRoom.name} · {tenantHouse.name}</p></Card></>:<>
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setDialog('Thêm phòng')}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={setHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
@@ -221,8 +240,9 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
        loadState==='error'?<InlineFeedback variant="error" title="Không thể tải danh sách phòng" action={<Button size="sm" variant="outline-neutral" onClick={()=>{setLoadState('ready');panelRef.current?.focus();}}>Thử lại</Button>}><p>Kiểm tra kết nối và thử lại.</p></InlineFeedback>:
        results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setDialog('Thêm phòng')} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
     </div>
+    </>}
   </main></div></ResponsiveNavigation>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} onClose={()=>setRoomDetails(null)}/>}
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }

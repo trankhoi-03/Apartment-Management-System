@@ -20,7 +20,7 @@ export function Dialog({ title, onClose, children, className = '', returnFocusRe
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose(); } }}>
     <header className="gk-dialog__head"><h2 id={id} ref={heading} tabIndex={-1}>{title}</h2>
-      {headerActions ? <div className="gk-dialog__actions">{headerActions}{closeButton}</div> : closeButton}
+      {headerActions ? <div className="gk-dialog__actions">{closeButton}{headerActions}</div> : closeButton}
       {headerDetails && <div className="gk-dialog__details">{headerDetails}</div>}</header>
     <div className="gk-dialog__body">{children}</div>
   </dialog>;

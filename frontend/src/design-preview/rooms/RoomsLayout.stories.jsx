@@ -267,6 +267,9 @@ export const DrawerInteractions = meta.story({
     await expect(Array.from(dialog.querySelectorAll('.room-details-section h3'),node=>node.textContent)).toEqual(['Khách thuê hiện tại','Hợp đồng hiện tại','Thông tin phòng','Điện & nước']);
     const actions=canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'});
     await expect(actions).toHaveTextContent('Thao tác');
+    await expect(actions).toHaveAttribute('data-size','sm');
+    await expect(dialog.querySelector('.room-details-residence .gk-badge')).toHaveAttribute('data-appearance','outline');
+    await expect(within(dialog).getByRole('link',{name:'Nguyễn Văn A'})).toHaveAttribute('href','#tenant-preview/px-1');
     await expect(dialog.querySelector('.gk-dialog__head')).toContainElement(actions);
     await expect(dialog.querySelector('.gk-dialog__head')).toContainElement(dialog.querySelector('.room-details-identity'));
 
@@ -292,8 +295,15 @@ export const DrawerInteractions = meta.story({
     await waitFor(async()=>{await expect(dialog).not.toBeInTheDocument();await expect(room).toHaveFocus();});
     await userEvent.click(canvas.getAllByRole('button',{name:/^Xem chi tiết phòng B.301/})[0]);
     await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
+    await expect(canvas.getByRole('dialog').querySelector('.room-details-empty .gk-badge')).toBeNull();
     await expect(canvas.getByRole('button',{name:'Thêm hợp đồng'})).toBeVisible();
     await expect(canvas.queryByRole('heading',{name:'Khách thuê hiện tại'})).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
+    await userEvent.click(room);
+    await userEvent.click(canvas.getByRole('link',{name:'Nguyễn Văn A'}));
+    await waitFor(async()=>await expect(canvas.getByRole('heading',{name:'Khách thuê',exact:true})).toHaveFocus());
+    await expect(canvas.getByRole('heading',{name:'Nguyễn Văn A'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('link',{name:'Quay lại Phòng và hợp đồng'}));
+    await waitFor(async()=>await expect(canvas.getByRole('heading',{name:'Phòng và hợp đồng'})).toBeVisible());
   }
 });

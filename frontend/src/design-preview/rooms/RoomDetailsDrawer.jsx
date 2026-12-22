@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {PencilSimpleIcon, CopyIcon, TrashIcon, WarningIcon, ReceiptIcon, PlusIcon, DownloadSimpleIcon, CaretDownIcon, SignOutIcon} from '@phosphor-icons/react';
+import {PencilSimpleIcon, CopyIcon, TrashIcon, WarningIcon, ReceiptIcon, PlusIcon, DownloadSimpleIcon, CaretDownIcon, SignOutIcon, ArrowRightIcon} from '@phosphor-icons/react';
 import {Dialog, DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Badge} from '../../components/ui/Badge';
@@ -49,7 +49,7 @@ function ActionMenu({isOwner,hasContract,onAction}){
   },[open]);
   const item=(label,Icon,danger=false)=><button type="button" data-danger={danger||undefined} onClick={()=>{setOpen(false);onAction(label,trigger.current);}}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>;
   return <div ref={wrap} className="room-details-menu" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}}}>
-    <Button ref={trigger} size="md" variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}>Thao tác</Button>
+    <Button ref={trigger} size="sm" variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}>Thao tác</Button>
     {open&&<div id={id} className="room-details-menu-panel" role="group" aria-label="Thao tác với phòng và hợp đồng">
       <div className="room-details-menu-group"><span>Phòng</span>{isOwner&&<>{item('Sửa phòng',PencilSimpleIcon)}{item('Nhân bản phòng',CopyIcon)}</>}{item('Báo cáo sự cố',WarningIcon)}{isOwner&&item('Xóa phòng',TrashIcon,true)}</div>
       {isOwner&&hasContract&&<div className="room-details-menu-group"><span>Hợp đồng</span>{item('Sửa hợp đồng',PencilSimpleIcon)}{item('Xuất hợp đồng',DownloadSimpleIcon)}{item('Kết thúc hợp đồng',SignOutIcon,true)}</div>}
@@ -58,7 +58,7 @@ function ActionMenu({isOwner,hasContract,onAction}){
 }
 const labelRate=(value,unit)=>value==null?'Chưa thiết lập':money(value)+' / '+unit;
 
-export default function RoomDetailsDrawer({room,house,onClose,isOwner=true}){
+export default function RoomDetailsDrawer({room,house,onClose,tenantHref,isOwner=true}){
   const [action,setAction]=useState('');
   const actionReturn=useRef(null);
   const {cost,meter,furnishings,contract:c}=exampleDetails(room,house);
@@ -82,17 +82,17 @@ export default function RoomDetailsDrawer({room,house,onClose,isOwner=true}){
         {expiry&&<p>Gia hạn nếu khách tiếp tục thuê hoặc chốt điện nước trước khi kết thúc hợp đồng.</p>}
       </InlineFeedback>}
       {c?<><Section title="Khách thuê hiện tại">
-        <div className="room-details-person"><span className="room-details-avatar" aria-hidden="true">{initials}</span><div><strong>{c.name||'Chưa có thông tin'}</strong><p>Người đại diện · {c.tenants} người ở · {c.vehicles} xe</p></div></div>
+        <div className="room-details-person"><span className="room-details-avatar" aria-hidden="true">{initials}</span><div><strong>{c.name&&tenantHref?<a className="room-details-tenant-link" href={tenantHref}>{c.name}<ArrowRightIcon size={16} aria-hidden="true"/></a>:c.name||'Chưa có thông tin'}</strong><p>Người đại diện · {c.tenants} người ở · {c.vehicles} xe</p></div></div>
         <Fields items={[[ 'Số điện thoại',c.phone],['Email',c.email||'Chưa có']]}/>
-        <div className="room-details-residence"><span>Tạm trú</span><Badge variant={c.registered?'success':'warning'}>{c.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></div>
+        <div className="room-details-residence"><span>Tạm trú</span><Badge appearance="outline" variant={c.registered?'success':'warning'}>{c.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></div>
         {!c.registered&&isOwner&&<Button className="room-details-residence-action" size="md" variant="outline-neutral" onClick={demo('Đăng ký tạm trú')}>Đăng ký tạm trú</Button>}
-        <details className="room-details-disclosure"><summary>Danh sách người ở ({c.tenants})</summary><ul className="room-details-people"><li><span>{c.name} (Đại diện)</span><Badge variant={c.registered?'success':'warning'}>{c.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></li>{c.coTenants.map(person=><li key={person.name}><span>{person.name}</span><Badge variant={person.registered?'success':'warning'}>{person.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></li>)}</ul></details>
+        <details className="room-details-disclosure"><summary>Danh sách người ở ({c.tenants})</summary><ul className="room-details-people"><li><span>{c.name} (Đại diện)</span><Badge appearance="outline" variant={c.registered?'success':'warning'}>{c.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></li>{c.coTenants.map(person=><li key={person.name}><span>{person.name}</span><Badge appearance="outline" variant={person.registered?'success':'warning'}>{person.registered?'Đã đăng ký':'Chưa đăng ký'}</Badge></li>)}</ul></details>
       </Section>
       <Section title="Hợp đồng hiện tại">
         <div className="room-details-finance"><div><span>Tiền thuê / tháng</span><strong>{money(c.rent)}</strong></div><div><span>Tiền đặt cọc</span><strong>{money(c.deposit)}</strong></div></div>
         <Fields items={[[ 'Ngày bắt đầu',date(c.start)],['Ngày kết thúc',date(c.end)]]}/>
         <div className="room-details-notes"><span>Ghi chú / Nội thất</span><p>{c.notes||'Không có ghi chú'}</p></div>
-      </Section></>:<Section title="Hợp đồng hiện tại"><div className="room-details-empty"><Badge variant="neutral">Chưa có hợp đồng</Badge><p>Phòng chưa có khách thuê. {isOwner?'Thêm hợp đồng để bắt đầu quản lý cho thuê.':''}</p></div></Section>}
+      </Section></>:<Section title="Hợp đồng hiện tại"><InlineFeedback className="room-details-empty" title="Chưa có hợp đồng"><p>{isOwner?'Thêm hợp đồng khi có khách thuê để bắt đầu quản lý cho thuê.':'Phòng hiện chưa có khách thuê.'}</p></InlineFeedback></Section>}
       <Section title="Thông tin phòng">
         <Fields items={[[ 'Giá vốn',cost==null?null:money(cost)+' / tháng'],...(!c?[['Giá thuê',room.price==null?null:money(room.price)+' / tháng']]:[]),['Diện tích',room.area==null?null:fmt(room.area)+' m²'],['Đồng hồ nước',meter?'Có':'Không'],['Loại phòng',room.type]]}/>
         <div className="room-details-furnishings"><span>Đặc điểm & nội thất</span><div className="room-details-tags">{furnishings.length?furnishings.map(f=><Badge key={f} appearance="outline">{f}</Badge>):<span>Không có</span>}</div></div>
