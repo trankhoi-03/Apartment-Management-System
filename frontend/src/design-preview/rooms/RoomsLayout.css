@@ -5,7 +5,7 @@
 .rooms-layout * {box-sizing:border-box}
 .rooms-layout h1,.rooms-layout h2,.rooms-layout h3,.rooms-layout p {margin:0}
 .rooms-layout h1 {font-family:var(--type-heading-1-family);font-weight:600;font-size:28px;line-height:36px;letter-spacing:var(--type-heading-1-letter-spacing)}
-.rooms-layout h2,.rooms-tile h3 {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family)}
+.rooms-layout h2 {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family)}
 .rooms-page-header {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-card-gap);margin-bottom:var(--semantic-spacing-6);min-block-size:calc(var(--type-label-md-line-height) + var(--semantic-spacing-1) + var(--size-control-md))}
 .rooms-page-header p {color:var(--color-text-secondary);margin-top:var(--semantic-spacing-1);font:var(--type-label-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family)}
 .rooms-actions {display:flex;align-items:end;gap:var(--spacing-control-gap);flex-wrap:wrap}
@@ -79,27 +79,11 @@
 .rooms-pagination label {color:var(--color-text-secondary)}
 .rooms-pagination select {min-height:var(--size-control-sm);padding-inline:var(--semantic-spacing-2);background:var(--color-bg-surface);border:1px solid var(--color-border-control);border-radius:var(--radius-control);font:inherit}
 .rooms-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--room-gap);align-items:stretch}
-.rooms-tile {display:flex;flex-direction:column;gap:var(--semantic-spacing-1);min-height:408px}
-.rooms-tile-top {display:flex;justify-content:space-between;align-items:start;gap:var(--semantic-spacing-1)}
-.rooms-tile-top h3 {min-width:0;flex:1}
-.rooms-tile-top h3 span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rooms-tile-status {display:flex;gap:var(--semantic-spacing-1);align-items:center;flex:none}
-.rooms-small {font-size:var(--type-caption-size);line-height:var(--type-caption-line-height);color:var(--color-text-secondary)}
-.rooms-price {margin-top:var(--spacing-field-gap)!important;font-variant-numeric:tabular-nums}
-.rooms-price strong {font-size:var(--type-heading-3-size);font-weight:var(--type-control-weight)}
-.rooms-water {align-self:flex-start;background:var(--color-bg-subtle);padding:var(--semantic-spacing-1) var(--semantic-spacing-2);border-radius:var(--radius-small)}
-.rooms-tenant {background:var(--color-bg-canvas);border:1px solid var(--color-border-subtle);border-radius:var(--radius-container);padding:var(--spacing-control-gap);margin-top:var(--spacing-control-gap);display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:var(--semantic-spacing-1)}
-.rooms-tenant strong {overflow-wrap:anywhere;font-weight:var(--type-control-weight)}
-.rooms-tenant-name {color:var(--color-accent-text)}
-.rooms-date-label {margin-top:var(--semantic-spacing-2)!important}
-.rooms-date {font-variant-numeric:tabular-nums;font-weight:var(--type-label-md-weight)}
-.rooms-tenant .gk-badge {margin-top:var(--semantic-spacing-2)}
-.rooms-warning {display:flex;align-items:center;gap:var(--semantic-spacing-1);color:var(--color-danger-text);font-size:var(--type-body-sm-size);margin-top:var(--semantic-spacing-1)!important}
 .rooms-empty {padding:var(--spacing-card-padding);color:var(--color-text-secondary)}
 .rooms-layout button:focus-visible,.rooms-layout select:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px}
 @container (width < 960px) {.rooms-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (width < 720px) {.rooms-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.rooms-group-heading {align-items:flex-start;flex-wrap:wrap}.rooms-house-meta {flex:1;justify-content:flex-start}}
-@container (width < 460px) {.rooms-grid {grid-template-columns:1fr}.rooms-tile {min-height:0}}
+@container (width < 460px) {.rooms-grid {grid-template-columns:1fr}}
 
 @container (width < 1050px) {
   .rooms-page-header {flex-wrap:wrap}

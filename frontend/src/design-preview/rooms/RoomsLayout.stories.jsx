@@ -5,7 +5,7 @@ import RoomsLayout from './RoomsLayout';
 const meta = preview.meta({
   title: 'Pages/Rooms and Contracts',
   component: RoomsLayout,
-  parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review only: mock data, provisional room cards and filter chips, no product API or mutation.' } } },
+  parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review only: mock data, reusable Room Cards and filter chips, no product API or mutation.' } } },
 });
 export const Layout = meta.story({});
 export const LayoutInteractions = meta.story({
@@ -45,6 +45,12 @@ export const LayoutInteractions = meta.story({
     await userEvent.selectOptions(canvas.getByRole('combobox',{name:'Nhà đang chọn'}),'ls');
     await expect(canvas.queryByRole('region',{name:'Nhà Phạm Văn Xảo'})).not.toBeInTheDocument();
     await expect(canvas.getByRole('region',{name:'Nhà Lê Văn Sỹ'})).toBeVisible();
+    const openRoom = canvas.getAllByRole('button',{name:'Xem chi tiết phòng P.101'})[0];
+    await userEvent.click(openRoom);
+    await expect(canvas.getByRole('dialog',{name:'Phòng P.101'})).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(openRoom).toHaveFocus();
   },
 });
 

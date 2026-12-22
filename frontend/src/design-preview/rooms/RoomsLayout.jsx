@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { HouseIcon, UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, FunnelSimpleIcon } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
 import { Input } from '../../components/ui/Input';
 import { Card } from '../../components/ui/Card';
+import { RoomCard } from '../../components/ui/RoomCard';
 import { ResponsiveNavigation } from '../../components/ui/Navigation';
 import { Dialog, DialogFooter } from '../../components/ui/Dialog';
 import { Tabs } from '../../components/ui/Tabs';
@@ -24,11 +25,12 @@ const navigationItems = [
 ].map(([id, label, Icon]) => ({ id, label, Icon }));
 const account = { name: 'Quản lý', organization: 'GK Rentkit' };
 const statusVariant = { 'Trống': 'neutral', 'Đang thuê': 'success', 'Sắp hết hạn': 'warning' };
+// Fixed illustrative reference date: 21/12/2026 (not production data).
 const samples = [
-  {name:'P.101', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước đồng hồ', tenant:'Nguyễn Văn A', date:'21/06/2027', duration:'Còn 7 tháng'},
-  {name:'B.301', status:'Trống', location:'Tòa B · Tầng 3', area:20, price:2500000, water:'Nước đồng hồ', date:'21/10/2026', duration:'Đã trống 19 ngày'},
-  {name:'Hoàng Gia Ca…', status:'Sắp hết hạn', location:'Tầng 2', area:30, price:4000000, water:'Nước cố định', tenant:'Trần Ngọc B', date:'31/12/2026', duration:'Còn 1 tháng', warning:'Có sự cố chưa xử lý'},
-  {name:'Studio Phong …', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước cố định', tenant:'Phan Ngọc Minh', date:'01/09/2027', duration:'Còn 10 tháng'},
+  {name:'P.101', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước đồng hồ', tenant:'Nguyễn Văn A', date:'21/06/2027', duration:'Còn 6 tháng'},
+  {name:'B.301', status:'Trống', location:'Tòa B · Tầng 3', area:20, price:2500000, water:'Nước đồng hồ', date:'21/10/2026', duration:'Đã trống 61 ngày'},
+  {name:'Hoàng Gia Cao Cấp', status:'Sắp hết hạn', location:'Tầng 2', area:30, price:4000000, water:'Nước cố định', tenant:'Trần Ngọc B', date:'31/12/2026', duration:'Còn 10 ngày', warning:'Có sự cố chưa xử lý'},
+  {name:'Studio Phong Ánh Sáng', status:'Đang thuê', location:'Tầng 1', area:24, price:3500000, water:'Nước cố định', tenant:'Phan Ngọc Minh', date:'01/09/2027', duration:'Còn 8 tháng'},
 ];
 const houseData = [
   {id:'px',name:'Nhà Phạm Văn Xảo',address:'15 Phạm Văn Xảo, Phường abc',count:21},
@@ -140,22 +142,7 @@ function PropertyPanel({ house, setHouse, onAction }) {
   </Card>;
 }
 
-function RoomTile({room}) {
-  return <Card className="rooms-tile">
-    <div className="rooms-tile-top"><h3><span>Phòng</span><span title={room.name}>{room.name}</span></h3><div className="rooms-tile-status"><Badge variant={statusVariant[room.status]}>{room.status}</Badge><CaretRightIcon size={20} aria-hidden="true"/></div></div>
-    <p className="rooms-small">{room.location} · {room.area}m²</p>
-    <p className="rooms-price"><strong>{fmt(room.price)} ₫</strong><span> / tháng</span></p>
-    <p>Tiền nước:</p><span className="rooms-water">{room.water}</span>
-    <div className="rooms-tenant">
-      <p className="rooms-small">KHÁCH THUÊ</p><strong className={room.tenant?'rooms-tenant-name':''}>{room.tenant||'Chưa có khách thuê'}</strong>
-      <p className="rooms-small rooms-date-label">{room.tenant?'HĐ HẾT HẠN':'TRỐNG TỪ'}</p><p className="rooms-date">{room.date}</p>
-      <Badge variant={room.status==='Sắp hết hạn'?'warning':'neutral'} leadingIcon={room.tenant?<ClockIcon/>:<CalendarBlankIcon/>}>{room.duration}</Badge>
-    </div>
-    {room.warning&&<p className="rooms-warning"><WarningCircleIcon size={16} aria-hidden="true"/>{room.warning}</p>}
-  </Card>;
-}
-
-function HouseGroup({house,rooms,initialPage=1}) {
+function HouseGroup({house,rooms,initialPage=1,onOpenRoom}) {
   const id=useId();
   const [open,setOpen]=useState(true);
   const [size,setSize]=useState(8);
@@ -168,7 +155,7 @@ function HouseGroup({house,rooms,initialPage=1}) {
     </button>
     {open&&<div id={id}>
       <div className="rooms-pagination"><div><label htmlFor={id+'-size'}>Hiển thị mỗi trang</label><select id={id+'-size'} value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1);}}>{[4,8,12].map(n=><option key={n}>{n}</option>)}</select><strong>{rooms.length} phòng</strong></div><div><span>Trang <strong>{current} / {pages}</strong></span><span className="rooms-pager"><Button size="sm" variant="outline-neutral" iconOnly disabled={current===1} aria-label={'Trang trước · '+house.name} onClick={()=>setPage(current-1)}><CaretLeftIcon/></Button><Button size="sm" variant="outline-neutral" iconOnly disabled={current===pages} aria-label={'Trang sau · '+house.name} onClick={()=>setPage(current+1)}><CaretRightIcon/></Button></span></div></div>
-      {rooms.length?<div className="rooms-grid">{rooms.slice((current-1)*size,current*size).map(room=><RoomTile key={room.id} room={room}/>)}</div>:<p className="rooms-empty">Không có phòng phù hợp.</p>}
+      {rooms.length?<div className="rooms-grid">{rooms.slice((current-1)*size,current*size).map(room=><RoomCard key={room.id} room={room} onOpen={onOpenRoom}/>)}</div>:<p className="rooms-empty">Không có phòng phù hợp.</p>}
     </div>}
   </section>;
 }
@@ -226,7 +213,7 @@ export default function RoomsLayout() {
         <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);}}>Xóa tất cả</button>
       </>}</div>
     </section>
-    <div className="rooms-groups" role="tabpanel" id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)}>{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>
+    <div className="rooms-groups" role="tabpanel" id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)}>{visibleHouses.map(h=><HouseGroup key={h.id+'-'+tab+'-'+query} house={h} onOpenRoom={room=>setDialog('Phòng '+room.name)} initialPage={h.id==='px'&&tab==='Tất cả'&&!query?2:1} rooms={h.rooms.filter((r,i)=>(tab==='Tất cả'||r.status===tab||(['Phòng Standard','Phòng Deluxe','Phòng VIP'].includes(tab)&&i%3===tabs.indexOf(tab)-4))&&(!query||[r.name,r.tenant,r.location].some(v=>v?.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))))}/>)}</div>
   </main></div></ResponsiveNavigation>
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;

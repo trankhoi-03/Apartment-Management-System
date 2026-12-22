@@ -1,0 +1,51 @@
+import { expect, fn } from 'storybook/test';
+import preview from '../../../../.storybook/preview';
+import { RoomCard } from './index';
+
+const occupied = { name: 'P.101', status: 'Đang thuê', location: 'Tầng 1', area: 24, price: 3500000, water: 'Nước đồng hồ', tenant: 'Nguyễn Văn A', date: '21/06/2027', duration: 'Còn 6 tháng' };
+const vacant = { name: 'B.301', status: 'Trống', location: 'Tòa B · Tầng 3', area: 20, price: 2500000, water: 'Nước đồng hồ', date: '21/10/2026', duration: 'Đã trống 61 ngày' };
+const expiring = { name: 'Hoàng Gia Cao Cấp', status: 'Sắp hết hạn', location: 'Tầng 2', area: 30, price: 4000000, water: 'Nước cố định', tenant: 'Trần Ngọc B', date: '31/12/2026', duration: 'Còn 10 ngày', warning: 'Có sự cố chưa xử lý' };
+const missing = { name: 'P.105', status: 'Đang thuê', location: 'Tầng 1' };
+const long = { ...occupied, name: 'Studio Phong Ánh Sáng — căn góc ban công hướng Đông', tenant: 'Nguyễn Thị Minh Phương Anh', price: 125000000, date: '20/12/2026', duration: 'Quá hạn 1 ngày', durationVariant: 'error', warnings: ['Chưa đăng ký tạm trú', 'Có sự cố chưa xử lý'] };
+const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,220px),1fr))', gap: 'var(--spacing-card-gap)', maxWidth: 1028, alignItems: 'stretch' };
+const meta = preview.meta({
+  title: 'Components/Room Card',
+  component: RoomCard,
+  tags: ['autodocs'],
+  args: { room: occupied, onOpen: fn() },
+  parameters: { docs: { description: { component: 'Composite Room Card (Card + Badge + Phosphor). Padding 16px, radius 12px, tenant panel 8px/12px. Không cắt tên; chiều cao theo nội dung. Trạng thái và dữ liệu ngày do consumer cung cấp; dữ liệu mẫu cố định 21/12/2026. onOpen tùy chọn: toàn card kích hoạt bằng chuột hoặc bàn phím, không gọi API.' } } },
+});
+export const States = meta.story({
+  render: ({ onOpen }) => <div lang="vi" style={grid}>{[occupied, vacant, expiring, {...occupied, name: 'Studio Phong Ánh Sáng', warning: 'Chưa đăng ký tạm trú'}].map(room => <RoomCard key={room.name} room={room} onOpen={onOpen} />)}</div>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Hoàng Gia Cao Cấp' })).toBeVisible();
+    await expect(canvas.getByText('Chưa có khách thuê')).toBeVisible();
+    await expect(canvas.getByText('Còn 10 ngày')).toBeVisible();
+    await expect(canvas.getByText('Chưa đăng ký tạm trú')).toBeVisible();
+  },
+});
+export const Interactions = meta.story({
+  render: args => <div lang="vi" style={{width:'min(100%,242px)'}}><RoomCard {...args} /></div>,
+  play: async ({ canvas, userEvent, args }) => {
+    const button = canvas.getByRole('button', { name: 'Xem chi tiết phòng P.101' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onOpen).toHaveBeenCalledWith(occupied);
+    await userEvent.click(button);
+    await expect(args.onOpen).toHaveBeenCalledTimes(2);
+  },
+});
+export const EdgeCases = meta.story({
+  render: ({ onOpen }) => <div lang="vi" style={grid}><RoomCard room={long} onOpen={onOpen} /><RoomCard room={missing} onOpen={onOpen} /><RoomCard room={vacant} /></div>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: long.name })).toBeVisible();
+    await expect(canvas.getByText('125.000.000 ₫')).toBeVisible();
+    await expect(canvas.getByText('Quá hạn 1 ngày')).toBeVisible();
+    await expect(canvas.getByText('Chưa có giá thuê')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Xem chi tiết phòng B.301' })).not.toBeInTheDocument();
+  },
+});
+export const Responsive = meta.story({
+  render: ({ onOpen }) => <div lang="vi" style={{display:'flex', flexWrap:'wrap', alignItems:'flex-start', gap:'var(--spacing-card-gap)'}}>{[220,242,320].map(width => <div key={width} style={{width, maxWidth:'100%', display:'grid', gap:'var(--semantic-spacing-2)'}}><p style={{margin:0,color:'var(--color-text-secondary)',fontSize:'var(--type-caption-size)'}}>{width} px</p><RoomCard room={expiring} onOpen={onOpen} /></div>)}</div>,
+});
