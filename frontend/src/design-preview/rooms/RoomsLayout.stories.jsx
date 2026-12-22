@@ -523,3 +523,55 @@ export const HouseManagementInteractions = meta.story({
     await expect(canvas.queryByRole('option',{name:'Nhà đã sửa_copy'})).not.toBeInTheDocument();
   }
 });
+
+export const RoomLifecycleInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    const room=name=>canvas.getByRole('button',{name:'Xem chi tiết phòng '+name+' · Nhà Phạm Văn Xảo'});
+    const open=async name=>{await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));await userEvent.click(canvas.getByRole('button',{name,exact:true}));};
+    await userEvent.click(room('B.301'));
+    await open('Xóa phòng');
+    let modal=within(canvas.getByRole('dialog',{name:'Xóa phòng',exact:true}));
+    await userEvent.click(modal.getByRole('button',{name:'Hủy',exact:true}));
+    await open('Xóa phòng');
+    modal=within(canvas.getByRole('dialog',{name:'Xóa phòng',exact:true}));
+    await userEvent.click(modal.getByRole('button',{name:'Xóa phòng',exact:true}));
+    await userEvent.click(within(canvas.getByRole('dialog',{name:'Đã xóa phòng'})).getByRole('button',{name:'Đóng',exact:true}));
+    await expect(canvas.queryByRole('button',{name:'Xem chi tiết phòng B.301 · Nhà Phạm Văn Xảo'})).not.toBeInTheDocument();
+    await userEvent.click(room('P.101'));
+    await open('Xóa phòng');
+    const blocked=within(canvas.getByRole('dialog',{name:'Không thể xóa phòng'}));
+    await expect(blocked.getByText('Phòng còn hợp đồng đang hoạt động')).toBeVisible();
+    await userEvent.click(blocked.getByRole('button',{name:'Kết thúc hợp đồng'}));
+    const end=within(canvas.getByRole('dialog',{name:'Kết thúc hợp đồng'}));
+    await userEvent.click(end.getByRole('button',{name:'Kết thúc hợp đồng',exact:true}));
+    const confirm=within(canvas.getByRole('dialog',{name:'Xác nhận kết thúc hợp đồng'}));
+    await userEvent.click(confirm.getByRole('button',{name:'Quay lại'}));
+    await userEvent.click(end.getByRole('button',{name:'Kết thúc hợp đồng',exact:true}));
+    await userEvent.click(within(canvas.getByRole('dialog',{name:'Xác nhận kết thúc hợp đồng'})).getByRole('button',{name:'Xác nhận kết thúc'}));
+    await expect(end.getByText('Đã kết thúc hợp đồng',{exact:true})).toBeVisible();
+    await userEvent.click(end.getByRole('button',{name:'Đóng',exact:true}));
+    await expect(canvas.getByRole('button',{name:'Thêm hợp đồng'})).toBeVisible();
+  }
+});
+
+export const CheckoutInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Xem chi tiết phòng P.101 · Nhà Phạm Văn Xảo'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Kết thúc hợp đồng',exact:true}));
+    const end=within(canvas.getByRole('dialog',{name:'Kết thúc hợp đồng'}));
+    await userEvent.click(end.getByRole('button',{name:'Chốt hóa đơn cuối'}));
+    await userEvent.click(end.getByRole('button',{name:'Tính hóa đơn cuối'}));
+    await expect(end.getByText('Nhập chỉ số điện cuối kỳ.')).toBeVisible();
+    await userEvent.type(end.getByRole('textbox',{name:'Chỉ số điện cuối kỳ'}),'270');
+    await userEvent.type(end.getByRole('textbox',{name:'Chỉ số nước cuối kỳ'}),'23');
+    await userEvent.click(end.getByRole('button',{name:'Tính hóa đơn cuối'}));
+    await userEvent.click(within(canvas.getByRole('dialog',{name:'Xác nhận hóa đơn & kết thúc'})).getByRole('button',{name:'Kết thúc & tạo hóa đơn'}));
+    await expect(end.getByText('Đã kết thúc hợp đồng',{exact:true})).toBeVisible();
+    await expect(end.getByText('Chờ thanh toán',{exact:true})).toBeVisible();
+    await userEvent.click(end.getByRole('button',{name:'Đóng (gửi email sau)'}));
+    await expect(canvas.getByRole('button',{name:'Thêm hợp đồng'})).toBeVisible();
+  }
+});
