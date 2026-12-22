@@ -1,14 +1,6 @@
 .house-form-section {display:grid;gap:var(--spacing-field-gap);min-width:0;margin:0;padding:var(--spacing-field-gap) 0 0;border:0;border-block-start:var(--border-width-default) solid var(--color-separator);}
-.house-form-section h3,.house-form-section legend {margin:0;font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);}
+.house-form-section h3 {margin:0;font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);}
 .house-form-section p {margin:0;color:var(--color-text-secondary);font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);overflow-wrap:anywhere;}
-.house-color-field {padding-block-start:var(--spacing-field-gap);}
-.house-color-field legend {padding-inline:0 var(--spacing-icon-gap);}
-.house-color-options {display:flex;flex-wrap:wrap;gap:var(--spacing-icon-gap);}
-.house-color-option {position:relative;display:grid;place-items:center;inline-size:var(--size-control-md);block-size:var(--size-control-md);cursor:pointer;}
-.house-color-option input {position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;}
-.house-color-swatch {display:grid;place-items:center;inline-size:var(--size-control-xs);block-size:var(--size-control-xs);border-radius:50%;border:var(--border-width-default) solid var(--color-border-subtle);}
-.house-color-option input:checked + .house-color-swatch {outline:var(--focus-ring-width) solid var(--color-text-primary);outline-offset:2px;}
-.house-color-option input:focus-visible + .house-color-swatch {outline:var(--focus-ring-width) solid var(--color-focus-ring);outline-offset:var(--focus-ring-offset);}
-.house-color-check {display:grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;background:var(--color-bg-surface);color:var(--color-text-primary);}
-.house-color-option:has(input:disabled) {cursor:default;opacity:.6;}
-@media(width < 640px){.house-color-option{inline-size:var(--size-control-lg);block-size:var(--size-control-lg);}}
+.house-delete-copy {margin:0;color:var(--color-text-primary);overflow-wrap:anywhere;}
+.house-delete-single {grid-template-columns:minmax(0,1fr);}
+.house-form-dialog .gk-feedback p {margin:0;overflow-wrap:anywhere;}
