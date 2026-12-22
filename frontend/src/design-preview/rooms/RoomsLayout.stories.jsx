@@ -432,7 +432,9 @@ export const BillingFormInteractions = meta.story({
     await expect(bill.getByRole('textbox',{name:'Chỉ số nước đầu kỳ'})).toHaveValue('18');
     await userEvent.click(bill.getByRole('button',{name:'Tính tiền',exact:true}));
     await expect(bill.getByText('Nhập chỉ số điện cuối kỳ.')).toBeVisible();
+    await expect(bill.getByRole('textbox',{name:'Chỉ số điện cuối kỳ'})).toHaveFocus();
     await userEvent.type(bill.getByRole('textbox',{name:'Chỉ số điện cuối kỳ'}),'270');
+    await expect(bill.getByText('Nhập chỉ số nước cuối kỳ.')).toBeVisible();
     await userEvent.type(bill.getByRole('textbox',{name:'Chỉ số nước cuối kỳ'}),'23');
     await userEvent.click(bill.getByRole('button',{name:'Tính tiền',exact:true}));
     const review=within(canvas.getByRole('dialog',{name:'Xác nhận số liệu'}));

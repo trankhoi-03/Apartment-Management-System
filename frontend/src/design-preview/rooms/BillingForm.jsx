@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {Dialog,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Input} from '../../components/ui/Input';
@@ -28,10 +28,11 @@ function ChargeRows({bill,meter}){
   ]}/>;
 }
 function Summary({bill,meter,headingRef,existing}){
+  const totalId=useId();
   return <div className="contract-form-scroll billing-summary">
     <InlineFeedback variant={existing?'info':'success'} title={existing?'Kỳ này đã có hóa đơn':'Đã tạo hóa đơn'}>{existing?'Hóa đơn đang chờ thanh toán. Xem lại số tiền bên dưới; chỉnh sửa tại trang Hóa đơn nếu cần.':'Hóa đơn đã được ghi nhận ở trạng thái chờ thanh toán. Chưa gửi email cho khách thuê.'}</InlineFeedback>
-    <div className="billing-total"><div className="billing-section-head"><span>Tổng cộng</span><Badge variant="warning" appearance="outline">Chờ thanh toán</Badge></div><strong>{cash(bill.total_amount)}</strong><Rows items={[['Kỳ hóa đơn',monthLabel(bill.billing_month)],['Hạn thanh toán',dateLabel(bill.due_date)]]}/></div>
-    <section className="contract-form-section"><h3 ref={headingRef} tabIndex={-1}>Chi tiết hóa đơn</h3><ChargeRows bill={bill} meter={meter}/></section>
+    <div className="billing-total"><div className="billing-section-head"><h3 ref={headingRef} tabIndex={-1} aria-describedby={totalId}>Tổng cộng</h3><Badge variant="warning" appearance="outline">Chờ thanh toán</Badge></div><strong id={totalId}>{cash(bill.total_amount)}</strong><Rows items={[['Kỳ hóa đơn',monthLabel(bill.billing_month)],['Hạn thanh toán',dateLabel(bill.due_date)]]}/></div>
+    <section className="contract-form-section"><h3>Chi tiết hóa đơn</h3><ChargeRows bill={bill} meter={meter}/></section>
     {!bill.rent_only&&<section className="contract-form-section"><h3>Chỉ số đã ghi</h3><Rows items={[
       ['Điện đầu kỳ → cuối kỳ',fmt(bill.electric_old)+' → '+fmt(bill.electric_new)+' kWh'],
       ...(meter?[['Nước đầu kỳ → cuối kỳ',fmt(bill.water_old)+' → '+fmt(bill.water_new)+' m³']]:[]),
@@ -46,18 +47,20 @@ export default function BillingForm({room,house,contract,onClose,onSave,onReques
   const [initial]=useState(()=>initialBilling(c,meter,history));
   const [form,setForm]=useState(initial.form),[preview,setPreview]=useState(initial.existing),[confirmation,setConfirmation]=useState(''),[errors,setErrors]=useState({}),[error,setError]=useState(''),[saving,setSaving]=useState(false);
   const [nextAction,setNextAction]=useState(null);
-  const formRef=useRef(null),summaryHeading=useRef(null),busy=useRef(false);
+  const formRef=useRef(null),summaryHeading=useRef(null),errorRef=useRef(null),busy=useRef(false);
+  const ackErrorId=useId();
   const first=initial.first,phase=phaseFor(form.month,c),due=dueDate(form.month,c.payment_day,c.start,first),dirty=JSON.stringify(form)!==JSON.stringify(initial.form);
   useEffect(()=>{if(preview)summaryHeading.current?.focus();},[preview]);
   const set=(key,value)=>{
-    setForm(old=>{
-      const next={...old,[key]:value};
+    const next={...form,[key]:value};
       if(key==='month'){Object.assign(next,readingDefaults(history,value,c,meter));next.ackMonth='';}
       if(['month','adjust','combo','days'].includes(key)){
         if(!next.adjust)next.rent=String(c.rent??0);
         else if(next.days!==''&&Number(next.days)>=0&&Number(next.days)<=daysInMonth(next.month))next.rent=String(adjustedRent(c,next.month,next.days,next.combo));
-      }return next;
-    });setErrors({});setError('');
+      }
+    setForm(next);
+    const remaining=validateBilling(next,c,meter);
+    setErrors(old=>Object.fromEntries(Object.keys(old).filter(field=>remaining[field]).map(field=>[field,remaining[field]])));setError('');
   };
   const numeric=(key,label,suffix,props={})=><Input {...props} name={key} label={label} value={formatted(form[key])} suffix={suffix} inputMode="numeric" onChange={e=>set(key,digits(e.target.value))} error={errors[key]} disabled={saving}/>;
   const field=(key,label,placeholder)=><Input name={key} label={label} value={form[key]} placeholder={placeholder} onChange={e=>set(key,e.target.value)} disabled={saving}/>;
@@ -68,18 +71,18 @@ export default function BillingForm({room,house,contract,onClose,onSave,onReques
     e.preventDefault();if(busy.current)return;
     const invalid=validateBilling(form,c,meter);setErrors(invalid);setError('');
     if(Object.keys(invalid).length){requestAnimationFrame(()=>formRef.current?.elements.namedItem(Object.keys(invalid)[0])?.focus());return;}
-    try{calculateBill(form,c,meter,first);setConfirmation('generate');}catch(e){setError(e.message);}
+    try{calculateBill(form,c,meter,first);setConfirmation('generate');}catch(e){setError(e.message);requestAnimationFrame(()=>errorRef.current?.focus());}
   }
   async function generate(){
     if(busy.current)return;busy.current=true;setSaving(true);setConfirmation('');
     try{const bill=calculateBill(form,c,meter,first);await onSave?.(bill,[...history,bill]);setPreview(bill);}
-    catch(e){setError(e.message||'Không thể tính tiền. Vui lòng thử lại.');}finally{busy.current=false;setSaving(false);}
+    catch(e){setError(e.message||'Không thể tính tiền. Vui lòng thử lại.');requestAnimationFrame(()=>errorRef.current?.focus());}finally{busy.current=false;setSaving(false);}
   }
   const year=Number(form.month.slice(0,4)),yearOptions=Array.from({length:17},(_,i)=>String(year-8+i)).map(value=>({value,label:value}));
   const used=(old,newer)=>form[old]!==''&&form[newer]!==''&&Number(form[newer])>=Number(form[old])?Number(form[newer])-Number(form[old]):null;
   const electricUsage=used('electricOld','electricNew'),waterUsage=used('waterOld','waterNew');
   const splitEstimate=c.split&&electricUsage!=null&&Number(form.electricTotal)>0&&form.electricCost!==''?electricUsage/Number(form.electricTotal)*Number(form.electricCost):null;
-  return <Dialog title="Ghi chỉ số & Tính tiền" className="contract-form-dialog billing-form-dialog" closeSize="md" onClose={()=>requestClose()} returnFocusRef={returnFocusRef}
+  return <Dialog title="Ghi chỉ số & Tính tiền" className="contract-form-dialog compact-room-action billing-form-dialog" closeSize="md" onClose={()=>requestClose()} returnFocusRef={returnFocusRef}
     headerDetails={<p className="contract-form-context">Phòng {room.name} · {c.name} · {house.name}</p>}>
     {preview?<><Summary bill={preview} meter={meter} existing={Boolean(initial.existing)} headingRef={summaryHeading}/><div className="contract-form-footer billing-summary-footer"><Button fullWidth onClick={onClose}>Đóng (gửi email sau)</Button></div></>:
     <form ref={formRef} noValidate className="contract-form" onSubmit={submit} aria-busy={saving}>
@@ -90,7 +93,7 @@ export default function BillingForm({room,house,contract,onClose,onSave,onReques
           <div className="billing-due"><Rows items={[[ 'Hạn thanh toán',dateLabel(due) ],['Ngày thu tiền hàng tháng','Ngày '+(c.payment_day||5)]]}/></div>
           {phase&&<InlineFeedback variant={phase==='overdue'?'error':'warning'} title={phase==='overdue'?'Kỳ ngoài thời hạn hợp đồng':'Hóa đơn cuối của hợp đồng'}><p>Hợp đồng kết thúc ngày {dateLabel(c.end)}. Gia hạn nếu khách tiếp tục ở, hoặc kết thúc hợp đồng nếu khách trả phòng.</p>
             {(onRequestEditContract||onRequestEndContract)&&<div className="billing-phase-actions">{onRequestEditContract&&<Button size="sm" variant="outline-neutral" onClick={()=>requestClose(onRequestEditContract)}>Gia hạn (Sửa hợp đồng)</Button>}{onRequestEndContract&&<Button size="sm" variant="outline-danger" onClick={()=>requestClose(onRequestEndContract)}>Kết thúc hợp đồng</Button>}</div>}
-            {phase==='overdue'&&<div className="billing-ack"><Checkbox name="ackMonth" checked={form.ackMonth===form.month} onChange={e=>set('ackMonth',e.target.checked?form.month:'')} aria-describedby={errors.ackMonth?'billing-ack-error':undefined}>Khách vẫn đang ở; tiếp tục tạo hóa đơn kỳ này.</Checkbox>{errors.ackMonth&&<p id="billing-ack-error" className="gk-input__error" role="alert">{errors.ackMonth}</p>}</div>}
+            {phase==='overdue'&&<div className="billing-ack"><Checkbox name="ackMonth" checked={form.ackMonth===form.month} onChange={e=>set('ackMonth',e.target.checked?form.month:'')} aria-invalid={Boolean(errors.ackMonth)} aria-describedby={errors.ackMonth?ackErrorId:undefined}>Khách vẫn đang ở; tiếp tục tạo hóa đơn kỳ này.</Checkbox>{errors.ackMonth&&<p id={ackErrorId} className="gk-input__error" role="alert">{errors.ackMonth}</p>}</div>}
           </InlineFeedback>}
         </Section>
         <Section title="Tiền thuê">
@@ -102,18 +105,18 @@ export default function BillingForm({room,house,contract,onClose,onSave,onReques
         </Section>
         <Section title="Chỉ số điện" aside={<Badge appearance="outline">{c.split?'Chia hóa đơn tổng':'Đơn giá cố định'}</Badge>}>
           <Pair>{numeric('electricOld','Chỉ số điện đầu kỳ','kWh',{required:true,helperText:'Gợi ý từ kỳ trước; có thể chỉnh sửa.'})}{numeric('electricNew','Chỉ số điện cuối kỳ','kWh',{required:true,placeholder:'Nhập chỉ số mới'})}</Pair>
-          <Rows items={[[ 'Điện tiêu thụ',electricUsage==null?'—':fmt(electricUsage)+' kWh' ],...(!c.split?[[ 'Đơn giá điện',c.electricity==null?'Chưa thiết lập':cash(c.electricity)+'/kWh' ]]:[])]}/>
+          <div aria-live="polite"><Rows items={[[ 'Điện tiêu thụ',electricUsage==null?'—':fmt(electricUsage)+' kWh' ],...(!c.split?[[ 'Đơn giá điện',c.electricity==null?'Chưa thiết lập':cash(c.electricity)+'/kWh' ]]:[])]}/></div>
           {c.split&&<div className="billing-inset"><h4>Hóa đơn điện tổng của nhà</h4><Pair>{numeric('electricTotal','Tổng điện tiêu thụ cả nhà','kWh',{required:true,placeholder:'800'})}{numeric('electricCost','Tổng tiền điện cả nhà','₫',{required:true,placeholder:'2.500.000'})}</Pair><p className="contract-hint">Tiền điện phòng = điện phòng ÷ điện cả nhà × tổng tiền điện.</p>{splitEstimate!=null&&<Rows items={[[ 'Tiền điện tạm tính',cash(Math.round(splitEstimate)) ]]}/>}</div>}
         </Section>
         <Section title="Tiền nước" aside={<Badge appearance="outline">{meter?'Theo đồng hồ':'Cố định'}</Badge>}>
-          {meter?<><Pair>{numeric('waterOld','Chỉ số nước đầu kỳ','m³',{required:true})}{numeric('waterNew','Chỉ số nước cuối kỳ','m³',{required:true,placeholder:'Nhập chỉ số mới'})}</Pair><Rows items={[[ 'Nước tiêu thụ',waterUsage==null?'—':fmt(waterUsage)+' m³' ],['Đơn giá nước',c.water==null?'Chưa thiết lập':cash(c.water)+'/m³']]}/></>:numeric('fixedWater','Tiền nước cố định kỳ này','₫',{placeholder:'0',helperText:'Gợi ý theo '+(c.tenants??1)+' người. Để trống để hệ thống dùng đơn giá của kỳ.'})}
+          {meter?<><Pair>{numeric('waterOld','Chỉ số nước đầu kỳ','m³',{required:true})}{numeric('waterNew','Chỉ số nước cuối kỳ','m³',{required:true,placeholder:'Nhập chỉ số mới'})}</Pair><div aria-live="polite"><Rows items={[[ 'Nước tiêu thụ',waterUsage==null?'—':fmt(waterUsage)+' m³' ],['Đơn giá nước',c.water==null?'Chưa thiết lập':cash(c.water)+'/m³']]}/></div></>:numeric('fixedWater','Tiền nước cố định kỳ này','₫',{placeholder:'0',helperText:'Gợi ý theo '+(c.tenants??1)+' người. Để trống để hệ thống dùng đơn giá của kỳ.'})}
         </Section>
         <Section title="Phí dịch vụ và phát sinh">
           <Pair>{numeric('service','Phí dịch vụ','₫',{placeholder:'0'})}{numeric('cleaning','Phí vệ sinh','₫',{placeholder:'0'})}</Pair>
           <Pair>{numeric('internet','Phí internet','₫',{placeholder:'0'})}{numeric('additional','Phí phát sinh','₫',{placeholder:'0'})}</Pair>{field('additionalReason','Lý do phát sinh','Ví dụ: Sửa ống nước')}
         </Section>
         <Section title="Giảm trừ">{numeric('discount','Giảm trừ tiền phòng','₫',{placeholder:'0'})}{field('discountReason','Nội dung giảm trừ','Ví dụ: Hỗ trợ tháng đầu')}</Section>
-        <div role="alert">{error&&<InlineFeedback variant="error" title="Không thể tính tiền">{error}</InlineFeedback>}</div>
+        <div ref={errorRef} tabIndex={-1} role="alert">{error&&<InlineFeedback variant="error" title="Không thể tính tiền">{error}</InlineFeedback>}</div>
       </div>
       <div className="contract-form-footer"><Button variant="outline-neutral" fullWidth onClick={()=>requestClose()} disabled={saving}>Hủy</Button><Button fullWidth type="submit" loading={saving} reserveLoadingSpace>Tính tiền</Button></div>
     </form>}
@@ -122,7 +125,7 @@ export default function BillingForm({room,house,contract,onClose,onSave,onReques
       <p className="contract-form-context">Kiểm tra số liệu trước khi tạo hóa đơn kỳ {monthLabel(form.month)}.</p>
       <div className="billing-review-content"><Rows items={[[ 'Hạn thanh toán',dateLabel(due) ],['Chỉ số điện cuối kỳ',fmt(form.electricNew)+' kWh'],...(meter?[['Chỉ số nước cuối kỳ',fmt(form.waterNew)+' m³']]:[]),...(c.split?[['Tổng điện cả nhà',fmt(form.electricTotal)+' kWh'],['Tổng tiền điện cả nhà',cash(form.electricCost)]]:[])]}/>
       <ChargeRows bill={calculateBill(form,c,meter,first)} meter={meter}/>
-      <div className="billing-total billing-total-compact"><span>Tổng dự kiến</span><strong>{cash(calculateBill(form,c,meter,first).total_amount)}</strong></div></div>
+      <div className="billing-total billing-total-compact"><h3>Tổng dự kiến</h3><strong>{cash(calculateBill(form,c,meter,first).total_amount)}</strong></div></div>
       <DialogFooter><Button variant="outline-neutral" onClick={cancel}>Kiểm tra lại</Button><Button onClick={generate}>Tạo hóa đơn</Button></DialogFooter>
     </Dialog>}
   </Dialog>;

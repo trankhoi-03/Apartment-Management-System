@@ -22,3 +22,12 @@
 .billing-form-dialog .gk-feedback__body p{overflow-wrap:anywhere;}
 .billing-form-dialog .gk-checkbox{max-width:100%;}
 @media(width < 640px){.billing-review-dialog .gk-dialog__foot{display:grid;grid-template-columns:minmax(0,1fr);}.billing-review-dialog .gk-dialog__foot .gk-button{min-height:var(--size-control-lg);}.billing-total>strong{font-size:var(--type-heading-3-size);}.billing-phase-actions>.gk-button{flex:1 1 100%;}}
+
+/* Keep the billing groups readable within the narrower room-form frame. */
+.billing-form-dialog .contract-form-scroll {gap:var(--spacing-card-gap);}
+.billing-form-dialog .contract-form-section + .contract-form-section {padding-block-start:var(--spacing-card-gap);}
+.billing-total h3 {margin:0;font:var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);}
+.billing-form-dialog .billing-phase-actions > .gk-button {white-space:normal;overflow-wrap:anywhere;height:auto;min-width:0;}
+.billing-form-dialog .billing-ack .gk-checkbox__label {min-width:0;overflow-wrap:anywhere;}
+.billing-form-dialog .billing-inset h4 {overflow-wrap:anywhere;}
+.billing-form-dialog .billing-summary-footer {grid-template-columns:minmax(0,1fr);}

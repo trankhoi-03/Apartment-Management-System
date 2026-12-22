@@ -50,3 +50,14 @@
   .contract-form-dialog > .gk-dialog__body,.contract-form {display:block;}
   .contract-form-scroll {overflow:visible;}
 }
+
+/* Match the approved room form. Keep the existing drawer visible beside edit/billing
+   dialogs when both surfaces fit; narrower viewports retain the centred modal. */
+.gk-dialog.contract-form-dialog.compact-room-action {
+  width:min(520px,calc(100% - 32px));
+}
+@media (min-width:1050px) {
+  .room-details-drawer .gk-dialog.compact-room-action {
+    inset-inline-end:480px;
+  }
+}

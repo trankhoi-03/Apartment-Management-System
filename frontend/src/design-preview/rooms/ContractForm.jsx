@@ -90,7 +90,7 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
   }
   const success=confirmation==='export'||confirmation==='export-unavailable';
   const close=()=>{if(!busy.current){if(success||!dirty)onClose();else setConfirmation('discard');}};
-  return <Dialog title={edit?'Sửa hợp đồng':'Thêm hợp đồng'} className="contract-form-dialog" onClose={close} closeSize="md" returnFocusRef={returnFocusRef}
+  return <Dialog title={edit?'Sửa hợp đồng':'Thêm hợp đồng'} className={`contract-form-dialog${edit?' compact-room-action':''}`} onClose={close} closeSize="md" returnFocusRef={returnFocusRef}
     headerDetails={<p className="contract-form-context">Phòng {room.name} · {house.name}</p>}>
     <form ref={formRef} className="contract-form" onSubmit={submit} noValidate aria-busy={saving}>
       <div className="contract-form-scroll">
