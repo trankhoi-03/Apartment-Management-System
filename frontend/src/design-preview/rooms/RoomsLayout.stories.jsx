@@ -463,8 +463,7 @@ export const HouseFormInteractions = meta.story({
     await expect(canvas.getByText(/Nhập số không âm/)).toBeVisible();
     await userEvent.clear(canvas.getByRole('textbox',{name:'Giá điện',exact:true}));
     await userEvent.type(canvas.getByRole('textbox',{name:'Giá điện',exact:true}),'3500');
-    await userEvent.click(canvas.getByRole('radio',{name:'Tím',exact:true}));
-    await expect(canvas.getByRole('radio',{name:'Tím',exact:true})).toBeChecked();
+    await expect(canvas.queryByText('Màu chủ đề (tùy chọn)')).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button',{name:'Thêm nhà trọ',exact:true}));
     await expect(canvas.getByRole('combobox',{name:'Nhà đang chọn'})).toHaveDisplayValue('Nhà mới thử nghiệm');
     await expect(canvas.getByRole('region',{name:'Nhà mới thử nghiệm'})).toBeVisible();
@@ -483,5 +482,44 @@ export const ResidenceEditShortcut = meta.story({
     await expect(canvas.getAllByRole('checkbox',{name:'Đăng ký tạm trú'})[0]).not.toBeChecked();
     await userEvent.keyboard('{Escape}');
     await expect(trigger).toHaveFocus();
+  }
+});
+
+export const HouseManagementInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    const picker=canvas.getByRole('combobox',{name:'Nhà đang chọn'});
+    const open=async name=>{await userEvent.click(canvas.getByRole('button',{name:'Thao tác với nhà'}));await userEvent.click(canvas.getByRole('button',{name,exact:true}));};
+    await userEvent.selectOptions(picker,'px');
+    await open('Xoá nhà');
+    await expect(canvas.getByRole('dialog',{name:'Không thể xóa nhà'})).toBeVisible();
+    await expect(canvas.getByText('Nhà còn 21 phòng')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Đóng',exact:true}));
+    await open('Chỉnh sửa nhà');
+    await expect(canvas.getByRole('textbox',{name:'Tên nhà trọ'})).toHaveValue('Nhà Phạm Văn Xảo');
+    await expect(canvas.getByRole('textbox',{name:'Giá điện',exact:true})).toHaveValue('3000');
+    await userEvent.clear(canvas.getByRole('textbox',{name:'Tên nhà trọ'}));
+    await userEvent.type(canvas.getByRole('textbox',{name:'Tên nhà trọ'}),'Nhà đã sửa');
+    await userEvent.clear(canvas.getByRole('textbox',{name:'Giá điện',exact:true}));
+    await userEvent.type(canvas.getByRole('textbox',{name:'Giá điện',exact:true}),'4000');
+    await userEvent.click(canvas.getByRole('button',{name:'Lưu thay đổi'}));
+    await expect(picker).toHaveDisplayValue('Nhà đã sửa');
+    await expect(canvas.getByRole('region',{name:'Nhà đã sửa'})).toBeVisible();
+    await open('Nhân bản nhà');
+    await expect(canvas.getByRole('textbox',{name:'Tên nhà trọ'})).toHaveValue('Nhà đã sửa_copy');
+    await expect(canvas.getByRole('textbox',{name:'Giá điện',exact:true})).toHaveValue('4000');
+    await userEvent.click(canvas.getByRole('button',{name:'Nhân bản nhà',exact:true}));
+    await expect(picker).toHaveDisplayValue('Nhà đã sửa_copy');
+    await expect(canvas.getByText('Chưa có phòng',{exact:true})).toBeVisible();
+    await open('Xoá nhà');
+    await expect(canvas.getByRole('dialog',{name:'Xóa nhà',exact:true})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Hủy',exact:true}));
+    await expect(picker).toHaveDisplayValue('Nhà đã sửa_copy');
+    await open('Xoá nhà');
+    await userEvent.click(canvas.getByRole('button',{name:'Xóa nhà',exact:true}));
+    await expect(canvas.getByRole('dialog',{name:'Đã xóa nhà'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Đóng',exact:true}));
+    await expect(picker).toHaveDisplayValue('Tất cả nhà trọ');
+    await expect(canvas.queryByRole('option',{name:'Nhà đã sửa_copy'})).not.toBeInTheDocument();
   }
 });
