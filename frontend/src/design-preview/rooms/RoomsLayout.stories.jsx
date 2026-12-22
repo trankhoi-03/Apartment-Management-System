@@ -266,6 +266,10 @@ export const DrawerInteractions = meta.story({
     await expect(canvas.getByRole('heading',{name:'Hợp đồng hiện tại'})).toBeVisible();
     await expect(Array.from(dialog.querySelectorAll('.room-details-section h3'),node=>node.textContent)).toEqual(['Khách thuê hiện tại','Hợp đồng hiện tại','Thông tin phòng','Điện & nước']);
     const actions=canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'});
+    await expect(actions).toHaveTextContent('Thao tác');
+    await expect(dialog.querySelector('.gk-dialog__head')).toContainElement(actions);
+    await expect(dialog.querySelector('.gk-dialog__head')).toContainElement(dialog.querySelector('.room-details-identity'));
+
     await expect(canvas.queryByRole('button',{name:'Xóa phòng'})).not.toBeInTheDocument();
     await userEvent.click(actions);
     await expect(canvas.getByRole('button',{name:'Xóa phòng'})).toBeVisible();

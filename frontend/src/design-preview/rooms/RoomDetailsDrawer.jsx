@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {PencilSimpleIcon, CopyIcon, TrashIcon, WarningIcon, ReceiptIcon, PlusIcon, DownloadSimpleIcon, DotsThreeIcon, SignOutIcon} from '@phosphor-icons/react';
+import {PencilSimpleIcon, CopyIcon, TrashIcon, WarningIcon, ReceiptIcon, PlusIcon, DownloadSimpleIcon, CaretDownIcon, SignOutIcon} from '@phosphor-icons/react';
 import {Dialog, DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Badge} from '../../components/ui/Badge';
@@ -49,7 +49,7 @@ function ActionMenu({isOwner,hasContract,onAction}){
   },[open]);
   const item=(label,Icon,danger=false)=><button type="button" data-danger={danger||undefined} onClick={()=>{setOpen(false);onAction(label,trigger.current);}}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>;
   return <div ref={wrap} className="room-details-menu" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}}}>
-    <Button ref={trigger} size="md" variant="outline-neutral" iconOnly leadingIcon={<DotsThreeIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}/>
+    <Button ref={trigger} size="md" variant="outline-neutral" trailingIcon={<CaretDownIcon/>} aria-label="Thao tác với phòng và hợp đồng" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(v=>!v)}>Thao tác</Button>
     {open&&<div id={id} className="room-details-menu-panel" role="group" aria-label="Thao tác với phòng và hợp đồng">
       <div className="room-details-menu-group"><span>Phòng</span>{isOwner&&<>{item('Sửa phòng',PencilSimpleIcon)}{item('Nhân bản phòng',CopyIcon)}</>}{item('Báo cáo sự cố',WarningIcon)}{isOwner&&item('Xóa phòng',TrashIcon,true)}</div>
       {isOwner&&hasContract&&<div className="room-details-menu-group"><span>Hợp đồng</span>{item('Sửa hợp đồng',PencilSimpleIcon)}{item('Xuất hợp đồng',DownloadSimpleIcon)}{item('Kết thúc hợp đồng',SignOutIcon,true)}</div>}
@@ -70,11 +70,12 @@ export default function RoomDetailsDrawer({room,house,onClose,isOwner=true}){
   const demo=label=>e=>startAction(label,e.currentTarget);
   const destructive=action==='Xóa phòng'||action==='Kết thúc hợp đồng';
   const initials=c?.name?.trim().split(/\s+/).slice(-2).map(s=>s[0]).join('').toUpperCase() || '—';
-  return <Dialog title={'Phòng '+room.name} className="room-details-drawer" onClose={onClose}>
-    <div className="room-details-identity">
+  return <Dialog title={'Phòng '+room.name} className="room-details-drawer" onClose={onClose} closeSize="md"
+    headerActions={<ActionMenu isOwner={isOwner} hasContract={Boolean(c)} onAction={startAction}/>}
+    headerDetails={<div className="room-details-identity">
       <p>{house.name}{room.location?' · '+room.location:''}</p>
-      <div className="room-details-header-actions"><Badge variant={statusVariant[room.status]||'neutral'}>{room.status}</Badge><ActionMenu isOwner={isOwner} hasContract={Boolean(c)} onAction={startAction}/></div>
-    </div>
+      <Badge variant={statusVariant[room.status]||'neutral'}>{room.status}</Badge>
+    </div>}>
     <div className="room-details-scroll">
       {alerts.length>0&&<InlineFeedback variant={days!==null&&days<0?'error':'warning'} title={alerts.length===1?alerts[0]:'Cần chú ý · '+alerts.length+' vấn đề'}>
         {alerts.length>1&&<ul className="room-details-alert-list">{alerts.map(w=><li key={w}>{w}</li>)}</ul>}
