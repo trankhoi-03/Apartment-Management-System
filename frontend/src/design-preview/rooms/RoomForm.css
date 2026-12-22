@@ -1,0 +1,31 @@
+/* Scoped composition: the controls themselves use the existing GK components. */
+.gk-dialog.room-form-dialog {width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:hidden;}
+.gk-dialog.room-form-dialog[open] {display:flex;flex-direction:column;}
+.room-form-dialog > .gk-dialog__head {flex:none;}
+.room-form-dialog > .gk-dialog__head h2 {overflow-wrap:anywhere;}
+.room-form-dialog > .gk-dialog__body {padding:0;min-height:0;display:flex;flex-direction:column;}
+.room-form {display:flex;flex-direction:column;min-height:0;min-width:0;}
+.room-form-scroll {display:grid;gap:var(--spacing-field-gap);overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding);min-height:0;scrollbar-gutter:stable;}
+.room-form-scroll > * {min-width:0;}
+.room-form-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-field-gap);}
+.room-form-pair > * {min-width:0;}
+.room-form-section {padding-block:var(--spacing-icon-gap);border-block:var(--border-width-default) solid var(--color-separator);}
+.room-form-tags {display:grid;gap:var(--spacing-icon-gap);min-width:0;}
+.room-form-chips {display:flex;flex-wrap:wrap;gap:var(--spacing-icon-gap);padding-block:var(--semantic-spacing-1);}
+.room-form-chips .gk-chip {max-width:100%;white-space:normal;text-align:start;overflow-wrap:anywhere;}
+.room-form-chips .gk-chip span {min-width:0;overflow-wrap:anywhere;}
+.room-form-suggestions-toggle {justify-self:start;max-width:100%;white-space:normal;}
+.room-form-tag-empty {color:var(--color-text-secondary);font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);}
+.room-form-footer {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-control-gap);padding:var(--spacing-field-gap) var(--spacing-dialog-padding);border-block-start:var(--border-width-default) solid var(--color-separator);background:var(--color-bg-surface);}
+@media (width < 640px) {
+  .room-form-dialog > .gk-dialog__head,.room-form-scroll,.room-form-footer {padding-inline:var(--spacing-field-gap);}
+  .room-form-dialog .gk-button,.room-form-dialog .gk-checkbox {min-height:var(--size-control-lg);}
+  .room-form-dialog > .gk-dialog__head .gk-button {min-width:var(--size-control-lg);}
+  .room-form-chips .gk-chip {min-height:var(--size-control-xs);}
+}
+@media (width < 400px) {.room-form-pair {grid-template-columns:minmax(0,1fr);}}
+@media (max-height:420px) {
+  .gk-dialog.room-form-dialog[open] {display:block;overflow-y:auto;}
+  .room-form-dialog > .gk-dialog__body,.room-form {display:block;}
+  .room-form-scroll {overflow:visible;scrollbar-gutter:auto;}
+}

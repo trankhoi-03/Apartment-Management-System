@@ -283,8 +283,8 @@ export const DrawerInteractions = meta.story({
     await expect(actions).toHaveFocus();
     await userEvent.click(actions);
     await userEvent.click(canvas.getByRole('button',{name:'Sửa phòng'}));
-    await expect(canvas.getByRole('dialog',{name:'Sửa phòng'})).toBeVisible();
-    await userEvent.click(canvas.getByRole('button',{name:'Quay lại'}));
+    await expect(canvas.getByRole('dialog',{name:'Sửa phòng P.101'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Hủy'}));
     await waitFor(async()=>await expect(actions).toHaveFocus());
     await userEvent.click(canvas.getByText('Danh sách người ở (1)',{exact:true}));
     await expect(canvas.getByText('Nguyễn Văn A (Đại diện)',{exact:true})).toBeVisible();
@@ -305,5 +305,50 @@ export const DrawerInteractions = meta.story({
     await expect(canvas.getByRole('heading',{name:'Nguyễn Văn A'})).toBeVisible();
     await userEvent.click(canvas.getByRole('link',{name:'Quay lại Phòng và hợp đồng'}));
     await waitFor(async()=>await expect(canvas.getByRole('heading',{name:'Phòng và hợp đồng'})).toBeVisible());
+  }
+});
+
+export const RoomFormInteractions = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Thêm phòng',exact:true}));
+    const add=within(canvas.getByRole('dialog',{name:'Thêm phòng mới'}));
+    await expect(add.getByRole('combobox',{name:'Thuộc nhà trọ'})).toHaveValue('px');
+    await userEvent.click(add.getByRole('button',{name:'Thêm phòng',exact:true}));
+    await expect(add.getByText('Vui lòng nhập số phòng.')).toBeVisible();
+    await userEvent.type(add.getByRole('textbox',{name:'Số phòng'}),'P.TEST');
+    await userEvent.type(add.getByRole('textbox',{name:'Giá vốn / tháng'}),'2000000');
+    await userEvent.type(add.getByRole('textbox',{name:'Diện tích'}),'25');
+    await userEvent.type(add.getByRole('textbox',{name:'Đặc điểm & nội thất'}),'máy lạnh,');
+    await expect(add.getByRole('button',{name:'Xóa Máy lạnh'})).toBeVisible();
+    await userEvent.click(add.getByRole('button',{name:'Thêm phòng',exact:true}));
+    const created=await canvas.findByRole('button',{name:'Xem chi tiết phòng P.TEST · Nhà Phạm Văn Xảo'});
+    await userEvent.click(created);
+    await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Sửa phòng'}));
+    const edit=within(canvas.getByRole('dialog',{name:'Sửa phòng P.TEST'}));
+    const cost=edit.getByRole('textbox',{name:'Giá vốn / tháng'});
+    await expect(cost).toHaveValue('2.000.000');
+    await userEvent.clear(cost);
+    await userEvent.type(cost,'2300000');
+    await userEvent.click(edit.getByRole('button',{name:'Lưu thay đổi'}));
+    await expect(canvas.getByText('2.300.000 ₫ / tháng',{exact:true})).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(canvas.getAllByRole('button',{name:/^Xem chi tiết phòng P.101/})[0]);
+    await userEvent.click(canvas.getByRole('button',{name:'Thao tác với phòng và hợp đồng'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Nhân bản phòng'}));
+    const copy=within(canvas.getByRole('dialog',{name:'Nhân bản phòng'}));
+    await expect(copy.getByRole('textbox',{name:'Số phòng'})).toHaveValue('P.101_copy');
+    await userEvent.clear(copy.getByRole('textbox',{name:'Số phòng'}));
+    await userEvent.type(copy.getByRole('textbox',{name:'Số phòng'}),'P.101');
+    await userEvent.click(copy.getByRole('button',{name:'Thêm phòng',exact:true}));
+    await expect(copy.getByText('Số phòng đã tồn tại trong nhà trọ này.')).toBeVisible();
+    await userEvent.clear(copy.getByRole('textbox',{name:'Số phòng'}));
+    await userEvent.type(copy.getByRole('textbox',{name:'Số phòng'}),'P.101_copy');
+    await userEvent.click(copy.getByRole('button',{name:'Thêm phòng',exact:true}));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await canvas.findByRole('button',{name:'Xem chi tiết phòng P.101_copy · Nhà Phạm Văn Xảo'}));
+    await expect(canvas.getByText('Chưa có hợp đồng',{exact:true})).toBeVisible();
   }
 });

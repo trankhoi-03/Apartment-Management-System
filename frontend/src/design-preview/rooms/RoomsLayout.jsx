@@ -13,9 +13,10 @@ import { Tabs } from '../../components/ui/Tabs';
 import { Chip } from '../../components/ui/Chip';
 import { QuickFilter, FilterPopover } from '../../components/ui/QuickFilter';
 import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedback';
-import { houseData, statusVariant, tabs, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
+import { houseData, referenceDate, statusVariant, tabs, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
 import RoomDetailsDrawer from './RoomDetailsDrawer';
+import RoomForm from './RoomForm';
 
 const navigationItems = [
   ['overview', 'Tổng quan vận hành', SquaresFourIcon],
@@ -148,7 +149,8 @@ function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd,onOpen}) {
   </section>;
 }
 
-export default function RoomsLayout({houses=houseData, initialFilters=[], initialState='ready'} = {}) {
+export default function RoomsLayout({houses:initialHouses=houseData, initialFilters=[], initialState='ready'} = {}) {
+  const [houses,setHouses]=useState(initialHouses);
   const [house,setHouse]=useState('all'),[query,setQuery]=useState('');
   const [criteria,setCriteria]=useState({tab:'Tất cả',chips:initialFilters}),{tab,chips}=criteria;
   const [menu,setMenu]=useState(''),[loadState,setLoadState]=useState(initialState);
@@ -156,6 +158,29 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
   const setChips=update=>setCriteria(old=>applyChips(old.tab,old.chips,typeof update==='function'?update(old.chips):update));
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
   const [roomDetails,setRoomDetails]=useState(null);
+  const [roomForm,setRoomForm]=useState(null);
+  const [availableTags,setAvailableTags]=useState(()=>[...new Set(initialHouses.flatMap(h=>h.rooms.flatMap(r=>r.amenities??[])))]);
+  const [saveMessage,setSaveMessage]=useState('');
+  const nextRoomId=useRef(1);
+  // Preview-only mutation. Main owns the real room API and contract lifecycle.
+  function saveRoom({mode,room,houseId,name,cost,area,water,amenities}){
+    const edit=mode==='edit';
+    const next={...(edit?room:{id:'preview-room-'+nextRoomId.current++,status:'Trống',price:null,dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày',warnings:[]}),name,cost,area,water,amenities};
+    const nextHouses=houses.map(h=>{
+      let rooms=h.rooms;
+      if(edit&&h.id===houseId&&rooms.some(r=>r.id===next.id))rooms=rooms.map(r=>r.id===next.id?next:r);
+      else {
+        if(edit&&rooms.some(r=>r.id===next.id))rooms=rooms.filter(r=>r.id!==next.id);
+        if(h.id===houseId)rooms=[next,...rooms];
+      }
+      return rooms===h.rooms?h:{...h,rooms,count:rooms.length};
+    });
+    setHouses(nextHouses);
+    setAvailableTags(old=>[...new Set([...old,...amenities])]);
+    if(edit)setRoomDetails({room:next,house:nextHouses.find(h=>h.id===houseId)});
+    setRoomForm(null);
+    setSaveMessage((edit?'Đã lưu phòng ':mode==='duplicate'?'Đã nhân bản phòng ':'Đã thêm phòng ')+name);
+  }
   // Storybook-only destination. Production integrates the tenant link with /tenants.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
   const [tenantRoomId,setTenantRoomId]=useState(readTenantHash);
@@ -207,7 +232,7 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
     <div className="rooms-workspace"><main id={mainId} tabIndex={-1} className="rooms-layout">
     {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#" target="_self">Quay lại Phòng và hợp đồng</a></header>
       <Card className="rooms-groups"><h2>{tenantRoom.tenant}</h2><p>Phòng {tenantRoom.name} · {tenantHouse.name}</p></Card></>:<>
-    <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setDialog('Thêm phòng')}>Thêm phòng</Button></div></header>
+    <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setRoomForm({houseId:house})}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={setHouse} onAction={setDialog}/>
     <section className="rooms-views" aria-label="Chế độ xem và bộ lọc">
       <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><button className="rooms-link" type="button" onClick={()=>setDialog('Quản lý chế độ xem')}>Quản lý chế độ xem <SlidersHorizontalIcon size={16} aria-hidden="true"/></button></div>
@@ -238,11 +263,13 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
     <div className="rooms-groups" role="tabpanel" ref={panelRef} tabIndex={-1} id={panelId} aria-labelledby={viewId + '-' + tabs.indexOf(tab)} aria-busy={loadState==='loading'}>
       {loadState==='loading'?<div className="rooms-grid rooms-loading">{Array.from({length:4},(_,i)=><Card key={i} className="rooms-skeleton-card"><Skeleton width="55%" height={24}/><Skeleton width="75%" height={16}/><Skeleton width="65%" height={28}/><Skeleton height={120}/></Card>)}</div>:
        loadState==='error'?<InlineFeedback variant="error" title="Không thể tải danh sách phòng" action={<Button size="sm" variant="outline-neutral" onClick={()=>{setLoadState('ready');panelRef.current?.focus();}}>Thử lại</Button>}><p>Kiểm tra kết nối và thử lại.</p></InlineFeedback>:
-       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setDialog('Thêm phòng')} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
+       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setRoomForm({houseId:h.id})} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
     </div>
     </>}
   </main></div></ResponsiveNavigation>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
+    <div className="rooms-sr-only" role="status">{saveMessage}</div>
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>setRoomDetails(null)}/>}
+    {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
     {dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
