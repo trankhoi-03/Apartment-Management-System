@@ -142,7 +142,7 @@ function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd}) {
     <div id={id} hidden={!open}>
       {rooms.length>0 && <Pagination total={rooms.length} page={current} pageSize={size} itemLabel="phòng" label={house.name}
         onPageChange={setPage} onPageSizeChange={next=>{setSize(next);setPage(1);}}/>}
-      {rooms.length?<div className="rooms-grid">{result.rooms.map(room=><RoomCard key={room.id} room={room}/>)}</div>:<Card className="rooms-empty"><EmptyState Icon={house.rooms.length?MagnifyingGlassMinusIcon:DoorOpenIcon} title={house.rooms.length?'Không tìm thấy phòng':'Chưa có phòng'} action={<Button size="sm" variant="outline-neutral" onClick={house.rooms.length?onClear:onAdd}>{house.rooms.length?'Xóa bộ lọc':'Thêm phòng'}</Button>}>{house.rooms.length?'Thử thay đổi từ khóa hoặc bộ lọc.':'Thêm phòng để bắt đầu quản lý nhà này.'}</EmptyState></Card>}
+      {rooms.length?<div className="rooms-grid">{result.rooms.map(room=><RoomCard key={room.id} room={room} contextLabel={house.name}/>)}</div>:<Card className="rooms-empty"><EmptyState Icon={house.rooms.length?MagnifyingGlassMinusIcon:DoorOpenIcon} title={house.rooms.length?'Không tìm thấy phòng':'Chưa có phòng'} action={<Button size="sm" variant="outline-neutral" onClick={house.rooms.length?onClear:onAdd}>{house.rooms.length?'Xóa bộ lọc':'Thêm phòng'}</Button>}>{house.rooms.length?'Thử thay đổi từ khóa hoặc bộ lọc.':'Thêm phòng để bắt đầu quản lý nhà này.'}</EmptyState></Card>}
     </div>
   </section>;
 }
@@ -181,7 +181,7 @@ export default function RoomsLayout({houses=houseData, initialFilters=[], initia
   const focusView=(next=tab)=>document.getElementById(viewId+'-'+tabs.indexOf(next))?.focus();
   const resetFocus=()=>{reset();focusView('Tất cả');};
   return <div className="rooms-shell" lang="vi">
-    <a className="rooms-skip-link" href={'#'+mainId}>Chuyển đến nội dung chính</a>
+    <a className="rooms-skip-link" href={'#'+mainId} onClick={e=>{e.preventDefault();document.getElementById(mainId)?.focus();}}>Chuyển đến nội dung chính</a>
     <ResponsiveNavigation items={navigationItems} appearance="white" activeId="rooms" account={account}
       onSelect={id=>{if(id!=='rooms')setDialog(navigationItems.find(n=>n.id===id).label);}}
       onSettings={()=>setDialog('Cài đặt')} onSignOut={()=>setDialog('Đăng xuất')}>

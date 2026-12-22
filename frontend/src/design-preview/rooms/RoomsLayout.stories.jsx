@@ -56,7 +56,7 @@ export const LayoutInteractions = meta.story({
     await userEvent.selectOptions(canvas.getByRole('combobox',{name:'Nhà đang chọn'}),'ls');
     await expect(canvas.queryByRole('region',{name:'Nhà Phạm Văn Xảo'})).not.toBeInTheDocument();
     await expect(canvas.getByRole('region',{name:'Nhà Lê Văn Sỹ'})).toBeVisible();
-    const openRoom = canvas.getAllByRole('button',{name:'Xem chi tiết phòng P.101'})[0];
+    const openRoom = canvas.getAllByRole('button',{name:'Xem chi tiết phòng P.101 · Nhà Lê Văn Sỹ'})[0];
     await userEvent.click(openRoom);
     await expect(canvas.getByRole('dialog',{name:'Phòng P.101'})).toBeVisible();
     await userEvent.keyboard('{Escape}');
@@ -219,6 +219,7 @@ export const KeyboardChecks = meta.story({
     await expect(trigger).toHaveFocus();
     await expect(trigger).toHaveAttribute('aria-expanded','false');
     const room=canvas.getAllByRole('button',{name:/^Xem chi tiết phòng /})[0];
+    await expect(room).toHaveAccessibleName(/ · Nhà /);
     room.focus();
     await userEvent.keyboard('{Enter}');
     await expect(canvas.getByRole('dialog')).toBeVisible();

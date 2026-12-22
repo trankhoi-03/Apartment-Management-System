@@ -25,15 +25,17 @@ function roomInfo(room) {
 }
 
 /** Display room information; consumer supplies data. onOpen can override the default read-only detail. */
-export function RoomCard({ room, onOpen }) {
+export function RoomCard({ room, onOpen, contextLabel }) {
   const headingId = useId();
+  const contextId = useId();
   const [detailsOpen,setDetailsOpen] = useState(false);
   const {vacant,warnings,name,status,area,price,tenant,dateLabel,date} = roomInfo(room);
   const warningText = warnings.length > 1 ? warnings.length + ' vấn đề cần chú ý' : warnings[0];
   const duration = room.date && room.duration;
   const openDetails = () => onOpen ? onOpen(room) : setDetailsOpen(true);
   return <>
-    <Card className="gk-room-card" labelledBy={headingId}>
+    <Card className="gk-room-card" labelledBy={contextLabel ? headingId + ' ' + contextId : headingId}>
+      {contextLabel && <span hidden id={contextId}>{contextLabel}</span>}
       <div className="gk-room-card__header">
         <div className="gk-room-card__top">
           <div className="gk-room-card__identity">
@@ -42,7 +44,7 @@ export function RoomCard({ room, onOpen }) {
           </div>
           <div className="gk-room-card__status">
             <Badge variant={variants[room.status] ?? 'neutral'}>{status}</Badge>
-            <button type="button" className="gk-room-card__open" aria-label={'Xem chi tiết phòng ' + name} onClick={openDetails}><CaretRightIcon size={20} aria-hidden="true" /></button>
+            <button type="button" className="gk-room-card__open" aria-label={'Xem chi tiết phòng ' + name + (contextLabel ? ' · ' + contextLabel : '')} onClick={openDetails}><CaretRightIcon size={20} aria-hidden="true" /></button>
           </div>
         </div>
         <p className="gk-room-card__caption gk-room-card__meta">
