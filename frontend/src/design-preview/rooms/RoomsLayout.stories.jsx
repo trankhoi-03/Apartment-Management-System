@@ -8,13 +8,32 @@ const meta = preview.meta({
   component: RoomsLayout,
   parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review only: mock data, reusable Room Cards and filter chips, no product API or mutation.' } } },
 });
-export const Layout = meta.story({});
-export const FilteredLayout = meta.story({args:{initialFilters:initialChips}});
-export const SharedRates = meta.story({args:{houses:sameRateHouses}});
-export const Empty = meta.story({args:{houses:[emptyHouse]}});
-export const NoResults = meta.story({args:{initialFilters:[{label:'Giá thuê',min:999999999,max:null}]}});
-export const Loading = meta.story({args:{initialState:'loading'}});
-export const Error = meta.story({args:{initialState:'error'}});
+// Match the Dashboard review workflow: one visible story, with a scenario control.
+const scenarios = [
+  ['normal', 'Mặc định', {}],
+  ['filtered', 'Đã áp dụng bộ lọc', {initialFilters:initialChips}],
+  ['sharedRates', 'Tất cả nhà cùng đơn giá', {houses:sameRateHouses}],
+  ['empty', 'Chưa có phòng', {houses:[emptyHouse]}],
+  ['noResults', 'Không có kết quả lọc', {initialFilters:[{label:'Giá thuê',min:999999999,max:null}]}],
+  ['loading', 'Đang tải', {initialState:'loading'}],
+  ['error', 'Lỗi tải dữ liệu', {initialState:'error'}],
+];
+
+export const Layout = meta.story({
+  args: {initialScenario:'normal'},
+  argTypes: {
+    initialScenario: {
+      name:'Trạng thái dữ liệu',
+      options:scenarios.map(([value])=>value),
+      control:{type:'select',labels:Object.fromEntries(scenarios.map(([value,label])=>[value,label]))},
+    },
+  },
+  parameters: {
+    controls:{disable:false,include:['initialScenario']},
+    docs:{description:{story:'Chọn trạng thái trong Controls. Dữ liệu giả lập, không kết nối API.'}},
+  },
+  render:({initialScenario})=><RoomsLayout key={initialScenario} {...(scenarios.find(([value])=>value===initialScenario)?.[2] ?? {})}/>,
+});
 
 export const LayoutInteractions = meta.story({
   args:{initialFilters:initialChips},
@@ -155,7 +174,7 @@ export const ResponsiveChecks = meta.story({
   render:()=> <div style={{overflowX:'auto'}}><iframe
     title="Kiểm thử responsive trang Phòng và hợp đồng"
     data-testid="rooms-responsive-frame"
-    src="?id=pages-rooms-and-contracts--filtered-layout&viewMode=story"
+    src="?id=pages-rooms-and-contracts--layout&viewMode=story&args=initialScenario:filtered"
     style={{width:1440,height:900,border:0,display:'block',maxWidth:'none'}}
   /></div>,
   play:async({canvasElement})=>{
