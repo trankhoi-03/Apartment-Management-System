@@ -29,7 +29,7 @@
 .room-details-menu-group button[data-danger] {color:var(--semantic-foreground-danger-secondary);}
 @media(hover:hover){.room-details-menu-group button:hover {background:var(--color-bg-surface-hover);}}
 .room-details-menu-group button:focus-visible,.room-details-disclosure summary:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:-2px;}
-.room-details-scroll {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding) var(--drawer-padding);display:flex;flex-direction:column;gap:var(--spacing-card-gap);scrollbar-gutter:stable;}
+.room-details-scroll {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding) var(--drawer-padding);display:flex;flex-direction:column;gap:var(--spacing-card-gap);scrollbar-gutter:stable;padding-inline-end:max(0px,calc(var(--drawer-padding) - var(--drawer-scrollbar-width,0px)));}
 .room-details-scroll>* {flex:none;min-width:0;}
 .room-details-alert-list {list-style:disc;margin:var(--semantic-spacing-1) 0;padding-inline-start:var(--spacing-field-gap);}
 .room-details-scroll > .gk-feedback {margin-block-end:var(--semantic-spacing-1);}
@@ -91,7 +91,7 @@
 @media (max-height: 420px) {
   .gk-dialog.room-details-drawer[open] {display:block;overflow-y:auto;overscroll-behavior:contain;}
   .room-details-drawer > .gk-dialog__body {display:block;}
-  .room-details-scroll {overflow:visible;scrollbar-gutter:auto;}
+  .room-details-scroll {overflow:visible;scrollbar-gutter:auto;padding-inline-end:var(--drawer-padding);}
   .room-details-drawer > .gk-dialog__head {grid-template-rows:auto auto;}
   /* Keep close and trigger in the same cells whether the menu is open or not.
      Flatten only generic wrappers; DOM focus order and dismissal stay intact. */
