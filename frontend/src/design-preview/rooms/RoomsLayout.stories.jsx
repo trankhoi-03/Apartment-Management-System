@@ -1,4 +1,5 @@
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
+import {initialChips, sameRateHouses, emptyHouse} from './roomsModel';
 import preview from '../../../.storybook/preview';
 import RoomsLayout from './RoomsLayout';
 
@@ -8,7 +9,15 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen', controls: { disable: true }, docs: { description: { component: 'Layout review only: mock data, reusable Room Cards and filter chips, no product API or mutation.' } } },
 });
 export const Layout = meta.story({});
+export const FilteredLayout = meta.story({args:{initialFilters:initialChips}});
+export const SharedRates = meta.story({args:{houses:sameRateHouses}});
+export const Empty = meta.story({args:{houses:[emptyHouse]}});
+export const NoResults = meta.story({args:{initialFilters:[{label:'Giá thuê',min:999999999,max:null}]}});
+export const Loading = meta.story({args:{initialState:'loading'}});
+export const Error = meta.story({args:{initialState:'error'}});
+
 export const LayoutInteractions = meta.story({
+  args:{initialFilters:initialChips},
   tags: ['!dev'],
   play: async ({canvas,userEvent})=>{
     await expect(canvas.getByRole('heading',{name:'Phòng và hợp đồng'})).toBeVisible();
@@ -40,6 +49,8 @@ export const LayoutInteractions = meta.story({
     await userEvent.click(group);
     await expect(group).toHaveAttribute('aria-expanded','false');
     await userEvent.click(group);
+    await userEvent.click(canvas.getByRole('button',{name:'Xóa tất cả'}));
+    await userEvent.click(canvas.getByRole('button',{name:'Trang sau · Nhà Phạm Văn Xảo'}));
     await userEvent.click(canvas.getByRole('button',{name:'Trang trước · Nhà Phạm Văn Xảo'}));
     await expect(canvas.getByRole('button',{name:'Trang trước · Nhà Phạm Văn Xảo'})).toBeDisabled();
     await userEvent.selectOptions(canvas.getByRole('combobox',{name:'Nhà đang chọn'}),'ls');
@@ -56,6 +67,7 @@ export const LayoutInteractions = meta.story({
 
 
 export const RangeFilterInteractions = meta.story({
+  args:{initialFilters:initialChips},
   tags: ['!dev'],
   play: async ({canvas,userEvent})=>{
     const rent=canvas.getByRole('button',{name:/^Giá thuê/});
@@ -93,5 +105,124 @@ export const RangeFilterInteractions = meta.story({
     await expect(canvas.getByRole('button',{name:'Diện tích',exact:true})).toBeVisible();
     await userEvent.click(canvas.getByRole('button',{name:'Xóa tất cả'}));
     await expect(canvas.queryByText('Lọc theo:',{exact:true})).not.toBeInTheDocument();
+  },
+});
+
+export const ResultsInteractions = meta.story({
+  tags:['!dev'],
+  play:async ({canvas,userEvent})=>{
+    const group=within(canvas.getByRole('region',{name:'Nhà Phạm Văn Xảo'}));
+    const next=group.getByRole('button',{name:'Trang sau · Nhà Phạm Văn Xảo'});
+    const prev=group.getByRole('button',{name:'Trang trước · Nhà Phạm Văn Xảo'});
+    await expect(prev).toBeDisabled();
+    await userEvent.click(next);
+    await expect(prev).toBeEnabled();
+    await userEvent.click(canvas.getByRole('button',{name:'Trạng thái',exact:true}));
+    await userEvent.click(canvas.getByRole('checkbox',{name:'Trống',exact:true}));
+    await userEvent.click(canvas.getByRole('button',{name:'Áp dụng'}));
+    await expect(prev).toBeDisabled();
+    await expect(group.getByText('5 / 21 phòng phù hợp')).toBeVisible();
+    await expect(group.queryByText('Nguyễn Văn A')).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button',{name:'Xóa tất cả'}));
+    await expect(prev).toBeDisabled();
+    await userEvent.click(canvas.getByRole('tab',{name:'Đang thuê',exact:true}));
+    await expect(group.getByText('11 / 21 phòng phù hợp')).toBeVisible();
+    await userEvent.click(canvas.getByRole('tab',{name:'Tất cả',exact:true}));
+    const search=canvas.getByRole('searchbox');
+    await userEvent.type(search,'Hoang Gia');
+    await expect(group.getByText('1 / 21 phòng phù hợp')).toBeVisible();
+    await userEvent.clear(search);
+    await expect(prev).toBeDisabled();
+    await expect(canvas.getByText('Đơn giá khác nhau giữa các nhà')).toBeVisible();
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'Nhà đang chọn'}),'third');
+    await expect(canvas.getByText('3.500',{exact:true})).toBeVisible();
+    await expect(canvas.queryByText('Đơn giá khác nhau giữa các nhà')).not.toBeInTheDocument();
+  },
+});
+export const ErrorRecovery = meta.story({
+  tags:['!dev'],args:{initialState:'error'},
+  play:async ({canvas,userEvent})=>{
+    await expect(canvas.getByText('Không thể tải danh sách phòng',{selector:'strong'})).toBeVisible();
+    await userEvent.click(canvas.getByRole('button',{name:'Thử lại'}));
+    await expect(canvas.getByRole('region',{name:'Nhà Phạm Văn Xảo'})).toBeVisible();
+  },
+});
+
+// Each width is a real nested browsing viewport, so media queries and navigation
+// breakpoints are exercised, not just the grid's container width.
+export const ResponsiveChecks = meta.story({
+  tags:['!dev'],
+  render:()=> <div style={{overflowX:'auto'}}><iframe
+    title="Kiểm thử responsive trang Phòng và hợp đồng"
+    data-testid="rooms-responsive-frame"
+    src="?id=pages-rooms-and-contracts--filtered-layout&viewMode=story"
+    style={{width:1440,height:900,border:0,display:'block',maxWidth:'none'}}
+  /></div>,
+  play:async({canvasElement})=>{
+    const frame=canvasElement.querySelector('iframe');
+    await new Promise((resolve,reject)=>{
+      const ready=()=>frame.contentDocument?.querySelector('.rooms-grid');
+      if(ready())return resolve();
+      const timeout=setTimeout(()=>{clearInterval(poll);reject(new Error('Preview iframe did not render'));},15000);
+      const poll=setInterval(()=>{if(ready()){clearTimeout(timeout);clearInterval(poll);resolve();}},100);
+    });
+    const doc=frame.contentDocument,win=frame.contentWindow;
+    for(const width of [1440,1280,1024,768,390,320]){
+      frame.style.width=width+'px';
+      // Allow resize subscriptions, layout and fonts to settle.
+      await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+      await doc.fonts.ready;
+      await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+      const available=doc.documentElement.clientWidth;
+      await expect(win.innerWidth).toBe(width);
+      await expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(available+1);
+      for(const selector of ['.rooms-layout','.rooms-property','.rooms-filters','.rooms-group','.gk-pagination','.gk-room-card']){
+        for(const element of doc.querySelectorAll(selector)){
+          const r=element.getBoundingClientRect();
+          await expect(r.left).toBeGreaterThanOrEqual(-1);
+          await expect(r.right).toBeLessThanOrEqual(available+1);
+          await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth+1);
+        }
+      }
+      const trigger=doc.querySelector('.gk-quick-filter__trigger');
+      trigger.click();
+      await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+      const panel=doc.querySelector('.gk-filter-popover__panel');
+      await expect(panel).not.toBeNull();
+      const box=panel.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(-1);
+      await expect(box.right).toBeLessThanOrEqual(available+1);
+      trigger.click();
+      await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+    }
+    frame.style.width='1440px';
+  },
+});
+export const KeyboardChecks = meta.story({
+  tags:['!dev'],
+  play:async({canvas,userEvent})=>{
+    const skip=canvas.getByRole('link',{name:'Chuyển đến nội dung chính'});
+    skip.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('main')).toHaveFocus();
+    const all=canvas.getByRole('tab',{name:'Tất cả',exact:true});
+    all.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    const vacant=canvas.getByRole('tab',{name:'Trống',exact:true});
+    await expect(vacant).toHaveFocus();
+    await expect(vacant).toHaveAttribute('aria-selected','true');
+    const trigger=canvas.getByRole('button',{name:'Trạng thái',exact:true});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('checkbox',{name:'Trống',exact:true})).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+    await expect(trigger).toHaveAttribute('aria-expanded','false');
+    const room=canvas.getAllByRole('button',{name:/^Xem chi tiết phòng /})[0];
+    room.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('dialog')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(room).toHaveFocus();
   },
 });

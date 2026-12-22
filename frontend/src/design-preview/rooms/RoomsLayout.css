@@ -106,3 +106,29 @@
   .rooms-rate-grid {grid-template-columns:1fr}
   .rooms-utility + .rooms-utility::before {display:none}
 }
+
+/* Preview-only state additions: preserve the approved components and token scale. */
+.rooms-rates-notice {margin-block-start:var(--semantic-spacing-2);min-block-size:var(--size-control-lg);display:grid;align-content:center}
+.rooms-rates-notice .gk-feedback {padding:var(--spacing-field-gap)}
+.rooms-rates-notice p {color:var(--color-text-secondary);margin-block-start:var(--semantic-spacing-1)}
+.rooms-result-count {color:var(--color-text-secondary);font-size:var(--type-caption-size);font-variant-numeric:tabular-nums;white-space:normal}
+.rooms-empty {margin-block-start:var(--spacing-control-gap)}
+.rooms-empty .gk-empty-state {justify-items:center;text-align:center}
+.rooms-skeleton-card {display:grid;gap:var(--spacing-field-gap);align-content:start;padding:var(--spacing-field-gap);min-block-size:240px}
+.rooms-sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rooms-layout .gk-tab:focus-visible {outline-offset:-3px}
+.rooms-layout .rooms-filters > * {max-inline-size:100%}
+.rooms-view-title {flex-wrap:wrap}
+.rooms-actions {min-inline-size:0}
+@container rates (width < 525px) {.rooms-rate-unit {white-space:normal;overflow-wrap:anywhere}}
+@container rates (width < 525px) {.rooms-rates-notice {min-block-size:0}}
+@media (width < 768px) {
+  .rooms-layout .rooms-actions .gk-button {min-block-size:var(--size-control-lg)}
+  .rooms-layout .rooms-link {min-block-size:var(--size-control-lg)}
+}
+.rooms-skip-link {position:absolute;inset-inline-start:var(--spacing-field-gap);inset-block-start:var(--spacing-field-gap);z-index:var(--z-index-popover);padding:var(--spacing-control-gap);background:var(--color-bg-surface);color:var(--color-accent-text);border-radius:var(--radius-control);transform:translateY(-200%)}
+.rooms-skip-link:focus {transform:none;outline:2px solid var(--color-focus-ring)}
+.rooms-groups:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px}
+@container rates (width >= 526px) {
+  .rooms-rate-grid,.rooms-rates-notice {min-block-size:104px}
+}
