@@ -625,7 +625,7 @@ export const RoomDataInteractions = meta.story({
     await userEvent.click(importForm.getByRole('tab',{name:'Nhập dữ liệu'}));
     await expect(importForm.getByRole('button',{name:'Tiếp tục'})).toBeDisabled();
     const sample=workbookBlob([['Nhà mới thử nghiệm','P.999',2200000,24,'Trống','Có','Bàn']],[],true);
-    await userEvent.upload(importForm.getByLabel('Tệp Excel'),new File([sample],'phong-mau.xlsx',{type:sample.type}));
+    await userEvent.upload(importForm.getByLabelText('Tệp Excel'),new File([sample],'phong-mau.xlsx',{type:sample.type}));
     await userEvent.click(importForm.getByRole('button',{name:'Tiếp tục'}));
     const review=within(await canvas.findByRole('dialog',{name:'Kiểm tra dữ liệu'}));
     await expect(review.getByText('P.999',{exact:true})).toBeVisible();
