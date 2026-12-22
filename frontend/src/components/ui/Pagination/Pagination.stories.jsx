@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import { expect, fn } from 'storybook/test';
+import preview from '../../../../.storybook/preview';
+import { Pagination } from './index';
+
+const meta = preview.meta({
+  title:'Components/Pagination',component:Pagination,tags:['autodocs'],
+  args:{total:21,page:2,pageSize:8,itemLabel:'phòng',label:'Nhà Phạm Văn Xảo',onPageChange:fn(),onPageSizeChange:fn()},
+  parameters:{docs:{description:{component:'Phân trang có điều khiển: tái sử dụng Select và Button H36, hỗ trợ tổng bằng 0, đổi kích thước trang, nhiều nhóm độc lập và trạng thái trang hiện tại.'}}},
+});
+function Demo({ total=21, page=2, pageSize=8, ...args }) {
+  const [current,setPage]=useState(page),[size,setSize]=useState(pageSize);
+  return <Pagination {...args} total={total} page={current} pageSize={size}
+    onPageChange={p=>{setPage(p);args.onPageChange?.(p);}}
+    onPageSizeChange={s=>{setSize(s);setPage(1);args.onPageSizeChange?.(s);}}/>;
+}
+export const States = meta.story({render:args=><div lang="vi" style={{display:'grid',gap:'var(--spacing-card-gap)',maxWidth:960}}>
+  <Pagination {...args} page={1} label="Trang đầu"/>
+  <Pagination {...args} label="Trang giữa"/>
+  <Pagination {...args} page={3} label="Trang cuối"/>
+  <Pagination {...args} total={3} page={1} label="Một trang"/>
+  <Pagination {...args} total={0} label="Không có phòng"/>
+  <Pagination {...args} total={960} page={99} label="Nhiều trang"/>
+</div>,play:async({canvas})=>{
+  await expect(canvas.getByRole('button',{name:'Trang trước · Trang đầu'})).toBeDisabled();
+  await expect(canvas.getByRole('button',{name:'Trang sau · Trang cuối'})).toBeDisabled();
+  await expect(canvas.getByRole('button',{name:'Trang sau · Một trang'})).toBeDisabled();
+  await expect(canvas.getByRole('button',{name:'Trang trước · Không có phòng'})).toBeDisabled();
+  await expect(canvas.getByRole('button',{name:'Trang sau · Không có phòng'})).toBeDisabled();
+  await expect(canvas.getByText('99 / 120')).toBeVisible();
+}});
+export const Interactions = meta.story({render:args=><div lang="vi" style={{maxWidth:960}}><Demo {...args}/></div>,
+  play:async({canvas,userEvent,args})=>{
+    await userEvent.click(canvas.getByRole('button',{name:'Trang sau · Nhà Phạm Văn Xảo'}));
+    await expect(canvas.getByText('3 / 3')).toBeVisible();
+    await expect(args.onPageChange).toHaveBeenCalledWith(3);
+    await expect(canvas.getByRole('button',{name:'Trang sau · Nhà Phạm Văn Xảo'})).toBeDisabled();
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'Hiển thị mỗi trang'}),'12');
+    await expect(canvas.getByText('1 / 2')).toBeVisible();
+    await expect(args.onPageSizeChange).toHaveBeenCalledWith(12);
+  }
+});
+export const Responsive = meta.story({render:args=><div lang="vi" style={{display:'grid',gap:'var(--spacing-card-gap)'}}>
+  {[320,640,960].map(width=><div key={width} style={{width,maxWidth:'100%'}}><p>{width} px</p><Demo {...args} label={'Danh sách '+width}/></div>)}
+</div>});
