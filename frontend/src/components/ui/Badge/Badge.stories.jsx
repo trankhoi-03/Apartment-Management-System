@@ -22,7 +22,7 @@ const icons = { None: null, User: <UserIcon />, XCircle: <XCircleIcon />, Info: 
   CheckCircle: <CheckCircleIcon />, Warning: <WarningIcon />, MinusCircle: <MinusCircleIcon /> };
 
 const meta = preview.meta({
-  title: 'Components/Feedback/Badge',
+  title: 'Components/Status & Messages/Badge',
   component: Badge,
   tags: ['autodocs'],
   parameters: {

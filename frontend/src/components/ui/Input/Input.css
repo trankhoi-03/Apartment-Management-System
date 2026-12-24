@@ -108,6 +108,7 @@
   font: inherit;
 }
 .gk-input__value:not(:focus):not([type="number"]) { text-overflow: ellipsis; }
+.gk-input__value:is([type="number"], [inputmode="numeric"], [inputmode="decimal"]) { font-variant-numeric: var(--type-numeric-variant); }
 .gk-input__value::placeholder { color: var(--color-text-placeholder); opacity: 1; }
 .gk-input__action {
   display: grid;

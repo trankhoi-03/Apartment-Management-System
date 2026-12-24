@@ -1,0 +1,14 @@
+/* Shared one-shot entrances. Native overlays are conditionally mounted; keep
+   dismissal synchronous so focus restoration and nested confirmation remain safe. */
+@keyframes gk-motion-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gk-motion-dialog-in { from { opacity: 0; scale: var(--motion-scale-dialog-enter); } to { opacity: 1; scale: 1; } }
+@keyframes gk-motion-drawer-in { from { opacity: 0; translate: var(--gk-drawer-travel,70%) 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes gk-motion-popup-in { from { opacity: 0; scale: var(--motion-scale-popup-enter); } to { opacity: 1; scale: 1; } }
+.gk-motion-dialog[open] { animation: gk-motion-dialog-in var(--motion-duration-panel-enter) var(--motion-ease-default); }
+.gk-motion-dialog[open]::backdrop { animation: gk-motion-fade-in var(--motion-duration-panel-enter) var(--motion-ease-default); }
+.gk-motion-drawer[open] { animation: gk-motion-drawer-in var(--motion-duration-drawer-enter) var(--motion-ease-default); }
+.gk-motion-drawer[open]::backdrop { animation-duration: var(--motion-duration-drawer-enter); animation-name:gk-motion-fade-in; animation-timing-function:var(--motion-ease-default); }
+.gk-motion-popup:popover-open { animation: gk-motion-popup-in var(--motion-duration-enter) var(--motion-ease-default); transform-origin:var(--gk-popup-origin,top left); }
+@media (prefers-reduced-motion: reduce) {
+  .gk-motion-dialog[open],.gk-motion-drawer[open],.gk-motion-popup:popover-open { animation-name:gk-motion-fade-in; }
+}

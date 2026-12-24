@@ -1,3 +1,6 @@
 @import "tailwindcss";
 @import "./styles/fonts.css";
 @import "./styles/tokens/index.css";
+
+
+@import "./styles/motion-patterns.css";

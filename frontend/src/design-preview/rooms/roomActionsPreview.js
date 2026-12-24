@@ -1,3 +1,4 @@
+import {electricMethodLabel,waterMethodLabel,utilityRateText,utilityUnits} from '../../components/ui/utilityPresentation.js';
 // Storybook-only snapshot logic. Production uses POST /incidents and GET /contracts/{id}/export-word.
 export function makeIncident(room,description,handlerInfo){
   if(!description.trim())throw Error('Vui lòng nhập mô tả sự cố.');
@@ -40,8 +41,10 @@ export function contractSampleDocx(room,house,contract){
     ['Tiền thuê: '+money(contract.rent)+' / tháng'],['Tiền đặt cọc: '+money(contract.deposit)],
     ['Số người ở: '+(contract.tenants??'Chưa có thông tin')],['Số xe: '+(contract.vehicles??'Chưa có thông tin')],
     ['Người ở cùng: '+((contract.coTenants??[]).map(p=>p.name).join(', ')||'Không có')],
-    ['Giá điện: '+(contract.split?'Chia hóa đơn tổng':money(contract.electricity)+' / kWh')],
-    ['Giá nước: '+money(contract.water)+(room.water==='Nước đồng hồ'?' / m³':' / người / tháng')],
+    ['Phương thức tính tiền điện: '+electricMethodLabel(contract.split)],
+    ...(!contract.split?[['Đơn giá điện: '+utilityRateText(contract.electricity,utilityUnits.electric)]]:[]),
+    ['Phương thức tính tiền nước: '+waterMethodLabel(room.water==='Nước đồng hồ')],
+    ['Đơn giá nước: '+utilityRateText(contract.water,room.water==='Nước đồng hồ'?utilityUnits.waterMeter:utilityUnits.waterFixed)],
     ['Chỉ số điện ban đầu: '+(contract.initialElectric??'Chưa có thông tin')+' kWh'],
     ...(room.water==='Nước đồng hồ'?[['Chỉ số nước ban đầu: '+(contract.initialWater??'Chưa có thông tin')+' m³']]:[]),
     ['Đặc điểm & nội thất: '+((room.amenities??[]).join(', ')||'Không có')],

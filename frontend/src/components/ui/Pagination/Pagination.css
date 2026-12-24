@@ -39,5 +39,6 @@
 .gk-pagination__buttons {display:inline-flex;flex:none}
 .gk-pagination__buttons .gk-button:first-child {border-start-end-radius:0;border-end-end-radius:0}
 .gk-pagination__buttons .gk-button:last-child {border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-1px}
-.gk-pagination__buttons .gk-button:focus-visible {position:relative;z-index:1}
-.gk-pagination__buttons .gk-button svg {width:16px;height:16px}
+/* The enabled control owns the shared border, even beside a disabled control. */
+.gk-pagination__buttons .gk-button:enabled {position:relative;z-index:1}
+.gk-pagination__buttons .gk-button:focus-visible {position:relative;z-index:2}

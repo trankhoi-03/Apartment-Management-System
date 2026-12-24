@@ -1,11 +1,11 @@
 .gk-segmented {
-  display: inline-flex; align-items: stretch; gap: 2px;
-  border-radius: var(--radius-control); background: var(--color-bg-subtle); padding: 3px;
+  display: inline-flex; align-items: stretch; gap: var(--semantic-spacing-0-5);
+  border-radius: var(--radius-control); background: var(--color-bg-subtle); padding: var(--semantic-spacing-0-75);
   max-inline-size: 100%; min-inline-size: 0;
   font: var(--type-control-weight) var(--type-label-sm-size)/var(--type-label-sm-line-height) var(--type-label-sm-family);
 }
 .gk-segmented button {
-  min-inline-size: 0; min-block-size: var(--size-control-xs); padding: 4px 12px;
+  min-inline-size: 0; min-block-size: var(--size-control-xs); padding: var(--semantic-spacing-1) var(--spacing-control-gap);
   border-radius: var(--radius-small); color: var(--color-text-secondary); background: transparent;
   border: 1px solid transparent; cursor: pointer; white-space: nowrap;
   transition: background-color var(--motion-duration-state) var(--motion-ease-default), color var(--motion-duration-state) var(--motion-ease-default);
@@ -14,6 +14,11 @@
 .gk-segmented button:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 .gk-segmented button[aria-pressed="true"]:disabled { background: var(--color-bg-muted); }
 .gk-segmented button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; z-index: 1; }
-@media (hover: hover) { .gk-segmented button:not([aria-pressed="true"]):not(:disabled):hover { background: var(--color-bg-muted); } }
-@media (width < 768px) { .gk-segmented button { min-block-size: var(--size-control-sm); padding-inline: 8px; } }
+@media (hover: hover) {
+  .gk-segmented button:not([aria-pressed="true"]):enabled:hover { background: var(--color-bg-muted); }
+  .gk-segmented button[aria-pressed="true"]:enabled:hover { background:var(--color-accent-solid-hover); }
+}
+.gk-segmented button:not([aria-pressed="true"]):enabled:active {background:var(--semantic-background-neutral-tertiary-hover);color:var(--color-text-primary);}
+.gk-segmented button[aria-pressed="true"]:enabled:active {background:var(--color-accent-solid-pressed);}
+@media (width < 768px) { .gk-segmented button { min-block-size: var(--size-control-sm); padding-inline: var(--spacing-icon-gap); } }
 @media (prefers-reduced-motion: reduce) { .gk-segmented button { transition: none; } }

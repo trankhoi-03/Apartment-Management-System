@@ -10,8 +10,9 @@
 .gk-quick-filter[data-active] .gk-quick-filter__trigger {padding-inline-start:0;padding-inline-end:var(--spacing-icon-gap);font-weight:var(--type-body-md-weight);color:var(--color-text-primary);border-start-start-radius:0;border-end-start-radius:0}
 .gk-quick-filter__clear {padding:0 var(--semantic-spacing-1) 0 var(--semantic-spacing-2);min-width:24px;justify-content:center;border-start-start-radius:var(--radius-control);border-end-start-radius:var(--radius-control)}
 .gk-quick-filter__value {min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:var(--type-control-weight);color:var(--semantic-foreground-brand-secondary);border-inline-start:1px solid var(--color-border-control);margin-inline-start:var(--semantic-spacing-0-5);padding-inline-start:var(--semantic-spacing-1-5)}
-.gk-quick-filter[data-disabled] {border-color:var(--color-border-control-disabled);background:var(--color-bg-muted)}
+.gk-quick-filter[data-disabled] {border-color:var(--color-border-control-disabled);background:var(--color-bg-disabled)}
 .gk-quick-filter[data-disabled] :is(button,.gk-quick-filter__value) {color:var(--color-text-disabled);cursor:not-allowed}
+.gk-quick-filter[data-disabled] .gk-quick-filter__value {border-inline-start-color:var(--color-border-control-disabled)}
 .gk-quick-filter button:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px;z-index:1}
 .gk-filter-popover__panel {position:absolute;z-index:var(--z-index-popover);inset-block-start:calc(100% + var(--semantic-spacing-1));inset-inline-start:0;min-inline-size:180px;max-inline-size:calc(100vw - 32px);max-block-size:min(360px,calc(100dvh - 32px));display:flex;flex-direction:column;box-sizing:border-box;padding:var(--semantic-spacing-1);background:var(--color-bg-surface);border:1px solid var(--color-border-subtle);border-radius:var(--radius-container);box-shadow:var(--shadow-floating)}
 .gk-filter-popover[data-align="end"] .gk-filter-popover__panel {inset-inline-start:auto;inset-inline-end:0}
@@ -19,15 +20,26 @@
 .gk-filter-popover__group {border:0;min-width:0;margin:0;padding:0}
 .gk-filter-popover__group+ .gk-filter-popover__group {border-top:1px solid var(--color-separator);padding-top:var(--semantic-spacing-1);margin-top:var(--semantic-spacing-1)}
 .gk-filter-popover__group legend {padding:var(--semantic-spacing-2);color:var(--color-text-secondary);font:var(--type-control-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family)}
-.gk-filter-popover__footer {display:flex;justify-content:flex-end;gap:var(--semantic-spacing-2);padding:var(--semantic-spacing-1);border-top:1px solid var(--color-separator);flex:none}
+.gk-filter-popover__footer {display:flex;justify-content:flex-end;gap:var(--semantic-spacing-2);padding:var(--semantic-spacing-2) var(--semantic-spacing-1) var(--semantic-spacing-1);border-top:1px solid var(--color-separator);flex:none}
 .gk-filter-popover__footer .gk-button {flex:none}
+/* Compact desktop footer; retain the existing SM size and label readability on touch/narrow screens. */
+@media (width < 768px), (pointer:coarse) {
+  .gk-filter-popover__footer .gk-button {
+    --btn-height:var(--size-control-sm);
+    --btn-size:var(--size-control-sm-font-size);
+    --btn-line:var(--size-control-sm-line-height);
+    --btn-ratio:calc(20 / 14);
+    border-radius:var(--size-control-sm-radius);
+  }
+}
 @media (hover:hover) {.gk-quick-filter button:hover:not(:disabled) {background:var(--color-bg-surface-hover)}}
+.gk-quick-filter button:enabled:active {background:var(--color-bg-surface-pressed)}
 @media (width < 768px) {.gk-filter-popover[data-align] .gk-filter-popover__panel {position:fixed;inset: auto 16px 16px;min-inline-size:0;max-inline-size:none;max-block-size:min(420px,calc(100dvh - 32px))}}
 
 
 .gk-quick-filter-field {min-width:0}
 .gk-quick-filter[data-active]:not(:has(.gk-quick-filter__clear)) .gk-quick-filter__trigger {padding-inline-start:var(--spacing-control-gap)}
-.gk-quick-filter[data-invalid] {border-color:var(--color-border-error)}
+.gk-quick-filter[data-invalid]:not([data-disabled]) {border-color:var(--color-border-error)}
 .gk-filter-error {margin:4px 0 0;color:var(--color-text-error);font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);white-space:normal}
 .gk-filter-popover--range .gk-filter-popover__panel {inline-size:320px}
 .gk-filter-range {padding:var(--semantic-spacing-2)}
@@ -35,3 +47,10 @@
 .gk-filter-range__fields {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--semantic-spacing-2)}
 .gk-filter-range__fields .gk-input {min-width:0}
 @media (width < 768px) {.gk-filter-popover--range .gk-filter-popover__panel {inline-size:auto}}
+
+/* Match compact select/menu rows inside floating filter panels. */
+.gk-filter-popover__panel .gk-list-option {border-radius:var(--radius-control-compact);}
+
+:is(.gk-quick-filter__trigger,.gk-quick-filter__clear) > svg {inline-size:var(--icon-size-sm);block-size:var(--icon-size-sm);flex:none;}
+
+.gk-quick-filter__trigger > svg {transition:transform var(--motion-duration-state) var(--motion-ease-default);}

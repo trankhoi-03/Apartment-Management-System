@@ -1,3 +1,4 @@
+import {hasRate,rateAtMonth,rateHistory,rateChange,billPeriod,roomUtilityDefaults} from './utilityRules.js';
 // Storybook-only contract data. Production API, rate history and billing remain in main.
 import {referenceDate} from './roomsModel.js';
 export const emptyPerson=()=>({full_name:'',id_card_number:'',temp_residence_reg:false,temp_residence_dec:false,temp_residence_start:'',temp_residence_expiry:''});
@@ -25,7 +26,7 @@ export function initialContract(room,house,contract){
     num_tenants:str(people),num_vehicles:str(c.vehicles??0),temp_residence_reg:Boolean(c.registered),temp_residence_dec:Boolean(c.temp_residence_dec),
     temp_residence_start:c.temp_residence_start||'',temp_residence_expiry:c.temp_residence_expiry||'',
     co_tenants:Array.from({length:people-1},(_,i)=>({...emptyPerson(),...(c.coTenants?.[i]||{}),full_name:c.coTenants?.[i]?.full_name||c.coTenants?.[i]?.name||'',temp_residence_reg:Boolean(c.coTenants?.[i]?.temp_residence_reg??c.coTenants?.[i]?.registered)})),
-    electric_calc_method:c.split?'split_ratio':'fixed_price',
+    electric_calc_method:contract?(c.split?'split_ratio':'fixed_price'):roomUtilityDefaults(room).electric,
     electric_price:contract?'':str(r.electricity),water_price:contract?'':str(r.waterMeter),default_water_amount:contract?'':str(r.waterMonthly),
     electric_reading:str(c.initialElectric??0),water_reading:meter?str(c.initialWater??0):'',
     notes:c.notes||'',updateRate:false,rateApplyMode:'future',selectedRateBillId:'',effective_from:referenceDate,
@@ -65,12 +66,37 @@ export function validateContract(f,{edit,contract,meter,bills}){
   if(edit&&meter&&contract?.initialWater!=null&&f.water_reading==='')e.water_reading='Nhập chỉ số nước ban đầu.';
   f.co_tenants.forEach((p,i)=>{if(p.temp_residence_reg){for(const k of ['temp_residence_start','temp_residence_expiry'])if(!isDate(p[k]))e['ct_'+i+'_'+k]='Nhập ngày hợp lệ theo dd/mm/yyyy.';}});
   const moneyFields=['monthly_rent','deposit','service_fee','cleaning_fee','internet_fee','electric_reading',...(meter?['water_reading']:[]),...(!edit||f.updateRate?[...(f.electric_calc_method==='fixed_price'?['electric_price']:[]),meter?'water_price':'default_water_amount']:[])];
-  for(const k of moneyFields)if(f[k]!==''&&!Number.isFinite(Number(f[k])))e[k]='Nhập số hợp lệ.';
-  if(edit&&f.updateRate&&f.rateApplyMode==='bill'&&!bills.some(b=>b.id===f.selectedRateBillId&&b.status!=='paid'))e.selectedRateBillId='Chọn hóa đơn cần cập nhật.';
+  for(const k of moneyFields)if(f[k]!==''&&!hasRate(f[k]))e[k]='Nhập số hợp lệ.';
+  const waterKey=meter?'water_price':'default_water_amount',fixed=f.electric_calc_method==='fixed_price';
+  if(!edit){
+    if(fixed&&!hasRate(f.electric_price))e.electric_price='Nhập đơn giá điện; nhập 0 nếu miễn phí.';
+    if(!hasRate(f[waterKey]))e[waterKey]='Nhập đơn giá nước; nhập 0 nếu miễn phí.';
+  }else if(fixed&&!rateHistory(contract).some(r=>hasRate(r.electricity))&&!(f.updateRate&&f.rateApplyMode==='future'&&hasRate(f.electric_price))){
+    e[f.updateRate?'electric_price':'updateRate']='Cần cập nhật đơn giá điện cho kỳ chưa có hóa đơn; nhập 0 nếu miễn phí.';
+  }
+  if(edit&&f.updateRate){
+    const validBill=bills.find(b=>b.id===f.selectedRateBillId&&['pending','sent'].includes(b.status)&&!b.rent_only);
+    const hasElectric=fixed&&f.electric_price!=='',hasWater=f[waterKey]!=='';
+    if(!hasElectric&&!hasWater)e.updateRate='Nhập ít nhất một đơn giá cần cập nhật.';
+    if(f.rateApplyMode==='bill'){
+      if(!validBill)e.selectedRateBillId='Chọn hóa đơn chưa thanh toán cần cập nhật.';
+      else if(hasElectric&&validBill.electric_calc_method==='split_ratio')e.electric_price='Hóa đơn đã chọn dùng chia hoá đơn tổng.';
+    }else{
+      if(!f.effective_from)e.effective_from='Chọn ngày hiệu lực.';
+      else if(f.effective_from<start||bills.some(b=>!b.rent_only&&billPeriod(b)>=f.effective_from.slice(0,7)))e.effective_from='Ngày hiệu lực phải thuộc kỳ chưa có hóa đơn và không trước ngày bắt đầu.';
+      else if(rateHistory(contract).some(x=>x.effectiveFrom===f.effective_from))e.effective_from='Ngày này đã có đơn giá. Chọn ngày hiệu lực khác.';
+    }
+  }
   return e;
 }
 export function toPreviewContract(f,room,previous){
-  const meter=room.water==='Nước đồng hồ',rate=(!previous||f.updateRate),split=f.electric_calc_method==='split_ratio';
+  const meter=room.water==='Nước đồng hồ',split=f.electric_calc_method==='split_ratio';
+  const waterKey=meter?'water_price':'default_water_amount',updates={};
+  if(!split&&hasRate(f.electric_price))updates.electricity=Number(f.electric_price);
+  if(hasRate(f[waterKey]))updates.water=Number(f[waterKey]);
+  const start=f.start_date||previous?.start||referenceDate;
+  const rates=!previous?[{effectiveFrom:start,electricity:null,water:null,...updates}]:f.updateRate&&f.rateApplyMode==='future'?rateChange(previous,updates,f.effective_from):rateHistory(previous);
+  const display=rateAtMonth({rateHistory:rates},[referenceDate.slice(0,7),start.slice(0,7)].sort().at(-1));
   const coTenants=f.co_tenants.filter(p=>p.full_name.trim()).map(p=>({...p,name:p.full_name.trim(),registered:p.temp_residence_reg,temp_residence_start:p.temp_residence_reg?p.temp_residence_start:'',temp_residence_expiry:p.temp_residence_reg?p.temp_residence_expiry:''}));
   return {
     ...previous,name:f.full_name.trim(),phone:f.phone.trim(),email:f.email.trim()||null,
@@ -79,8 +105,8 @@ export function toPreviewContract(f,room,previous){
     payment_day:Number(f.payment_day)||previous?.payment_day||5,tenants:Number(f.num_tenants)||1,vehicles:Number(f.num_vehicles)||0,
     registered:f.temp_residence_reg,temp_residence_dec:f.temp_residence_dec,temp_residence_start:f.temp_residence_reg?f.temp_residence_start:'',temp_residence_expiry:f.temp_residence_reg?f.temp_residence_expiry:'',coTenants,
     start:f.start_date||previous?.start||referenceDate,end:f.end_date||null,split,
-    electricity:!previous&&split?0:rate&&f.electric_price!==''&&!split?Number(f.electric_price):previous?.electricity??0,
-    water:rate&&f[meter?'water_price':'default_water_amount']!==''?Number(f[meter?'water_price':'default_water_amount']):previous?.water??0,
+    electricity:display.electricity,water:display.water,rateHistory:rates,waterMethod:room.water,
+    rateRepair:previous&&f.updateRate&&f.rateApplyMode==='bill'?{billId:f.selectedRateBillId,updates}:null,
     initialElectric:f.electric_reading===''?previous?.initialElectric??0:Number(f.electric_reading),
     initialWater:meter?(f.water_reading===''?previous?.initialWater??0:Number(f.water_reading)):null,notes:f.notes.trim(),
     // Keep preview selection separate from actual API/invoice processing.

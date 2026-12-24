@@ -88,7 +88,7 @@ function Metric({ label, value, unit, change, caption }) {
   return <div className="dash-kpi"><div className="dash-kpi-label">{label}</div>
     <div className="dash-kpi-value"><b className="dash-number">{value == null ? '—' : fmt(value)}</b>{value != null && <span>{unit}</span>}</div>
     <div className="dash-comparison">{value == null ? <span>{caption ?? 'Chưa có số liệu'}</span> : change == null ? <span>{caption ?? 'Chưa có kỳ so sánh'}</span> : <>
-      <span className={'dash-trend ' + (change > 0 ? 'up' : 'down')}><Trend size={14} aria-hidden="true" />{change > 0 ? '+' : '−'}{fmt(Math.abs(change))}%</span><span>so với tháng trước</span>
+      <span className={'dash-trend ' + (change > 0 ? 'up' : 'down')}><Trend aria-hidden="true" />{change > 0 ? '+' : '−'}{fmt(Math.abs(change))}%</span><span>so với tháng trước</span>
     </>}</div>
   </div>;
 }

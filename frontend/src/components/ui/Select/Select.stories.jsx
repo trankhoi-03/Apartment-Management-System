@@ -22,7 +22,7 @@ const meta = preview.meta({
 **Select** dùng để chọn một giá trị trong danh sách hữu hạn. Giữ ngôn ngữ thiết kế Input: màu semantic V2, Plus Jakarta Sans, icon Phosphor Regular, border, spacing và focus ring. Cỡ chữ 14/20 desktop, 16/24 dưới 768px; bỏ size để tự chọn MD/LG. XS dùng radius compact 6px giống Input, các size khác 8px.
 
 - Truyền label hiển thị và options gồm value (chuỗi duy nhất, khác rỗng), label (chữ), disabled tùy chọn. Select có leadingIcon tùy chọn, caret mặc định, helperText, error và required. value + onChange nhận event HTML, hoặc defaultValue. Placeholder dùng value rỗng; disabled bỏ trường khỏi FormData. Truyền name để gửi biểu mẫu; trình duyệt thực hiện required validation.
-- Dropdown dùng bề mặt trắng, hover neutral, selected brand nhẹ + dấu Check; option dài được xuống dòng, cuộn nếu nhiều lựa chọn. Giữ focus rõ, bàn phím, typeahead và Escape theo native select. Trình duyệt hỗ trợ customizable select hiển thị picker theo Design System; browser cũ sử dụng picker hệ thống với control đóng cùng kiểu. Không giả thao tác chọn bằng ARIA custom.
+- Dropdown dùng List row có size tương ứng Select: XS 32, SM 36, MD 40, LG 44px (tối thiểu 44px trên pointer coarse), hover neutral, selected brand nhẹ + dấu Check; option dài được xuống dòng, cuộn nếu nhiều lựa chọn. Giữ focus rõ, bàn phím, typeahead và Escape theo native select. Trình duyệt hỗ trợ customizable select hiển thị picker theo Design System; browser cũ sử dụng picker hệ thống với control đóng cùng kiểu. Không giả thao tác chọn bằng ARIA custom.
 - Dashboard lọc một nhà hoặc tất cả nhà trọ, thay đổi áp dụng ngay, không có Apply hay chức năng quản lý nhà. Ví dụ chỉ dùng dữ liệu minh họa, chưa tích hợp dữ liệu sản phẩm.
 - Không hỗ trợ multiple, search hoặc option JSX ở v0.1.
 ` } },
@@ -53,7 +53,7 @@ export const Playground = meta.story({
 
 export const SizesAndResponsive = meta.story({
   name: 'Sizes & Responsive', parameters: gallery,
-  render: () => <Sheet title="Kích thước" note="Cùng chiều cao, font và padding với Input đã duyệt.">
+  render: () => <Sheet title="Kích thước" note="Cùng chiều cao, font và padding với Input đã duyệt; mở Select để xem option cùng size.">
     <div style={fields}>
       {['xs','sm','md','lg'].map((size,i) => <div key={size} style={columns}>
         <Select label={`Select · ${size.toUpperCase()} · ${32+i*4} px`} size={size} options={houses} defaultValue="all" leadingIcon={<BuildingsIcon />} />

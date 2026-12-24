@@ -1,8 +1,10 @@
+import {assertWaterMode} from './utilityRules.js';
+import {electricMethodLabel,waterMethodLabel} from '../../components/ui/utilityPresentation.js';
 // Local-only XLSX preview; production calls /data/template, /data/import and /data/export.
 import {zip} from './roomActionsPreview.js';
-import {referenceDate} from './roomsModel.js';
-export const roomColumns=['Tên nhà','Số Phòng','Giá vốn (VNĐ)','Diện tích (m2)','Trạng thái (Trống hoặc Đang thuê)','Đồng hồ nước (Có hoặc Không)','Đặc điểm & Nội thất'];
-export const contractColumns=['Tên nhà','Số phòng','Khách thuê','Số điện thoại','Email','Ngày bắt đầu','Ngày kết thúc','Tiền thuê','Tiền cọc','Phí dịch vụ','Phí vệ sinh','Phí internet','Giá điện (đ/kWh)','Giá nước (đ/m3)','Tiền nước cố định (đ/tháng)','Số người','Người ở cùng','Số xe','Trạng thái (Đang thuê hoặc Đã kết thúc)','Ghi chú'];
+import {referenceDate,parseRoomArea} from './roomsModel.js';
+export const roomColumns=['Tên nhà','Số Phòng','Giá thuê (VNĐ)','Diện tích (m2)','Trạng thái (Trống hoặc Đang thuê)','Đồng hồ nước (Có hoặc Không)','Đặc điểm & Nội thất'];
+export const contractColumns=['Tên nhà','Số phòng','Khách thuê','Số điện thoại','Email','Ngày bắt đầu','Ngày kết thúc','Tiền thuê','Tiền cọc','Phí dịch vụ','Phí vệ sinh','Phí internet','Giá điện (đ/kWh)','Giá nước (đ/m3)','Đơn giá nước cố định (đ/người/tháng)','Số người','Người ở cùng','Số xe','Trạng thái (Đang thuê hoặc Đã kết thúc)','Ghi chú','Phương thức tính tiền điện','Phương thức tính tiền nước'];
 export const templateFilename='Mẫu Nhập Liệu Phòng Trọ.xlsx';
 export const exportFilename='Dữ liệu Phòng Trọ '+referenceDate.split('-').reverse().join('-')+' - Mẫu.xlsx';
 const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -10,7 +12,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function col(i){let s='';while(i>=0){s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)-1;}return s;}
 function sheet(rows,template,i){
   const data=rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>typeof v==='number'&&Number.isFinite(v)?'<c r="'+col(c)+(r+1)+'"><v>'+v+'</v></c>':'<c r="'+col(c)+(r+1)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>').join('')+'</row>').join('');
-  const validation=template?(i===0?'<dataValidations count="2"><dataValidation type="list" allowBlank="1" sqref="E2:E1000"><formula1>"Trống,Đang thuê"</formula1></dataValidation><dataValidation type="list" allowBlank="1" sqref="F2:F1000"><formula1>"Có,Không"</formula1></dataValidation></dataValidations>':'<dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="S2:S1000"><formula1>"Đang thuê,Đã kết thúc"</formula1></dataValidation></dataValidations>'):'';
+  const validation=template?(i===0?'<dataValidations count="2"><dataValidation type="list" allowBlank="1" sqref="E2:E1000"><formula1>"Trống,Đang thuê"</formula1></dataValidation><dataValidation type="list" allowBlank="1" sqref="F2:F1000"><formula1>"Có,Không"</formula1></dataValidation></dataValidations>':'<dataValidations count="3"><dataValidation type="list" allowBlank="1" sqref="S2:S1000"><formula1>"Đang thuê,Đã kết thúc"</formula1></dataValidation><dataValidation type="list" allowBlank="1" sqref="U2:U1000"><formula1>"Theo đồng hồ,Chia hoá đơn tổng"</formula1></dataValidation><dataValidation type="list" allowBlank="1" sqref="V2:V1000"><formula1>"Theo đồng hồ,Cố định theo người"</formula1></dataValidation></dataValidations>'):'';
   return xml+'<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+rows[0].length+'" width="24" customWidth="1"/></cols><sheetData>'+data+'</sheetData>'+validation+'</worksheet>';
 }
 export function workbookBlob(rooms=[],contracts=[],template=false){
@@ -29,9 +31,10 @@ export function exportRows(houses,details){
   const date=v=>v?v.split('-').reverse().join('/'):'';
   for(const h of houses)for(const r of h.rooms){
     const {cost,contract}=details(r,h),meter=r.water==='Nước đồng hồ';
-    rooms.push([h.name,r.name,cost??0,r.area??'',r.status==='Trống'?'Trống':'Đang thuê',meter?'Có':'Không',(r.amenities??[]).join(', ')]);
+    rooms.push([h.name,r.name,cost??'',r.area??'',r.status==='Trống'?'Trống':'Đang thuê',meter?'Có':'Không',(r.amenities??[]).join(', ')]);
     for(const c of [...(r.endedContracts??[]),...(contract?[contract]:[])]){
-      contracts.push([h.name,r.name,c.name??'',c.phone??'',c.email??'',date(c.start),date(c.end),c.rent??0,c.deposit??0,c.service_fee??0,c.cleaning_fee??0,c.internet_fee??0,c.split?'Chia theo bill tổng':c.electricity??0,meter?c.water??0:'—',meter?'—':c.water??0,c.tenants??'',(c.coTenants??[]).map(p=>p.name).join(', '),c.vehicles??'',c.status==='ended'?'Đã kết thúc':'Đang thuê',c.notes??'']);
+      const cMeter=c.waterMethod?c.waterMethod==='Nước đồng hồ':meter;
+      contracts.push([h.name,r.name,c.name??'',c.phone??'',c.email??'',date(c.start),date(c.end),c.rent??0,c.deposit??0,c.service_fee??0,c.cleaning_fee??0,c.internet_fee??0,c.split?'':c.electricity??'',cMeter?c.water??'':'',cMeter?'':c.water??'',c.tenants??'',(c.coTenants??[]).map(p=>p.name).join(', '),c.vehicles??'',c.status==='ended'?'Đã kết thúc':'Đang thuê',c.notes??'',electricMethodLabel(c.split),waterMethodLabel(cMeter)]);
     }
   }
   return {rooms,contracts};
@@ -107,13 +110,22 @@ export function planImport(rows,houses){
     const key=JSON.stringify([houseName,name]);if(seen.has(key))throw Error('Dòng '+line+': phòng bị trùng trong file.');seen.add(key);
     const matches=houses.filter(h=>h.name===houseName);if(matches.length>1)throw Error('Dòng '+line+': tên nhà không duy nhất.');
     const house=matches[0],existing=house?.rooms.find(r=>r.name===name);if(!house)newHouses.add(houseName);
-    const costVal=val('Giá vốn (VNĐ)','Giá thuê (VNĐ)'),areaVal=val('Diện tích (m2)');
-    const cost=costVal?Number(costVal):0,area=areaVal?Number(areaVal):null;
-    if(!Number.isFinite(cost)||cost<0||area!==null&&(!Number.isFinite(area)||area<0))throw Error('Dòng '+line+': giá vốn hoặc diện tích không hợp lệ.');
-    const rawWater=val('Đồng hồ nước (Có hoặc Không)','Đồng hồ nước').toLocaleLowerCase('vi');
-    if(rawWater&&!['có','không'].includes(rawWater))throw Error('Dòng '+line+': đồng hồ nước phải là Có hoặc Không.');
-    const amenities=val('Đặc điểm & Nội thất').split(',').map(s=>s.trim()).filter(Boolean);
-    entries.push({houseName,name,cost,area,water:rawWater==='có'?'Nước đồng hồ':'Nước cố định',amenities,existing:Boolean(existing)});
+    const rentVal=val('Giá thuê (VNĐ)'),legacyRent=val('Giá vốn (VNĐ)'),areaVal=val('Diện tích (m2)');
+    if(rentVal&&legacyRent&&Number(rentVal)!==Number(legacyRent))throw Error('Dòng '+line+': hai cột giá thuê có giá trị mâu thuẫn.');
+    const costVal=rentVal||legacyRent;
+    if(!costVal&&!existing)throw Error('Dòng '+line+': nhập giá thuê cho phòng mới.');
+    const cost=costVal?Number(costVal):existing?.cost??null,area=areaVal?parseRoomArea(areaVal):existing?.area??null;
+    if(costVal&&(!Number.isFinite(cost)||cost<0)||areaVal&&area===null)throw Error('Dòng '+line+': giá thuê hoặc diện tích không hợp lệ.');
+    const legacy=val('Đồng hồ nước (Có hoặc Không)','Đồng hồ nước').toLocaleLowerCase('vi'),method=val('Phương thức tính tiền nước').toLocaleLowerCase('vi');
+    if(legacy&&!['có','không'].includes(legacy))throw Error('Dòng '+line+': đồng hồ nước phải là Có hoặc Không.');
+    if(method&&!['theo đồng hồ','cố định theo người'].includes(method))throw Error('Dòng '+line+': phương thức tính tiền nước không hợp lệ.');
+    if(method&&legacy&&(method==='theo đồng hồ')!==(legacy==='có'))throw Error('Dòng '+line+': hai cột phương thức nước mâu thuẫn.');
+    if(!method&&!legacy&&!existing)throw Error('Dòng '+line+': chọn phương thức tính nước cho phòng mới.');
+    const water=method||legacy?(method==='theo đồng hồ'||legacy==='có'?'Nước đồng hồ':'Nước cố định'):existing.water;
+    try{assertWaterMode(existing,water);}catch(e){throw Error('Dòng '+line+': '+e.message);}
+    const amenitiesVal=val('Đặc điểm & Nội thất');
+    const amenities=amenitiesVal?amenitiesVal.split(',').map(s=>s.trim()).filter(Boolean):[...(existing?.amenities??[])];
+    entries.push({houseName,name,cost,area,water,amenities,existing:Boolean(existing)});
     existing?updated++:added++;
     if(entries.length>1000)throw Error('Bản xem trước hỗ trợ tối đa 1.000 phòng mỗi lần nhập.');
   }

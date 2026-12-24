@@ -21,6 +21,7 @@ export const States = meta.story({render:args=><div lang="vi" style={{display:'g
   <Pagination {...args} total={3} page={1} label="Một trang"/>
   <Pagination {...args} total={0} label="Không có phòng"/>
   <Pagination {...args} total={960} page={99} label="Nhiều trang"/>
+  <Pagination {...args} total={21} page={9} label="Tổng giảm sau lọc"/>
 </div>,play:async({canvas})=>{
   await expect(canvas.getByRole('button',{name:'Trang trước · Trang đầu'})).toBeDisabled();
   await expect(canvas.getByRole('button',{name:'Trang sau · Trang cuối'})).toBeDisabled();
@@ -28,6 +29,7 @@ export const States = meta.story({render:args=><div lang="vi" style={{display:'g
   await expect(canvas.getByRole('button',{name:'Trang trước · Không có phòng'})).toBeDisabled();
   await expect(canvas.getByRole('button',{name:'Trang sau · Không có phòng'})).toBeDisabled();
   await expect(canvas.getByText('99 / 120')).toBeVisible();
+  await expect(canvas.getByRole('button',{name:'Trang sau · Tổng giảm sau lọc'})).toBeDisabled();
 }});
 export const Interactions = meta.story({render:args=><div lang="vi" style={{maxWidth:960}}><Demo {...args}/></div>,
   play:async({canvas,userEvent,args})=>{

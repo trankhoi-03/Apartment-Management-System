@@ -66,7 +66,7 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.gk-room-card__price strong { font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
+.gk-room-card__price strong { font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); font-variant-numeric: var(--type-numeric-variant); }
 .gk-room-card__pricing {
   margin-block-start:var(--spacing-field-gap);
   gap:var(--spacing-icon-gap);
@@ -124,7 +124,7 @@
   margin-block-start:auto;padding-block-start:var(--spacing-icon-gap);
   min-block-size:calc(var(--spacing-icon-gap) + var(--type-body-sm-line-height));
   color:var(--semantic-foreground-danger-secondary);
-  font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);
+  font:var(--type-label-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);
 }
 .gk-room-card__warnings p {display:flex;align-items:center;gap:var(--semantic-spacing-1);}
 .gk-room-card__warnings svg {flex:none;}
@@ -134,3 +134,6 @@
 .gk-room-card__details dt {color:var(--color-text-secondary);}
 .gk-room-card__details dd {margin:0;}
 .gk-room-card__detail-warnings {color:var(--semantic-foreground-danger-secondary);padding-inline-start:var(--spacing-field-gap);overflow-wrap:anywhere;}
+
+.gk-room-card__open > svg {inline-size:var(--icon-size-md);block-size:var(--icon-size-md);flex:none;}
+.gk-room-card__warnings svg {inline-size:var(--icon-size-sm);block-size:var(--icon-size-sm);}

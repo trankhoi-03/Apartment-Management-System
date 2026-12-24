@@ -1,13 +1,13 @@
+import {chipKey, viewStatuses, waterOptions, electricOptions, incidentOptions, electricRate, typeFilter, floorFilter, choiceValues, isAmenity, floorOf, typeOf, electricityOf, waterOf, waterMeterRate, waterFixedRate, sameChips} from './filterSchema.js';
+export {chipKey};
 // Preview-only fixtures and selectors. No production API or business mutations.
 export const referenceDate = '2026-12-21';
 export const statusVariant = { 'Trống': 'neutral', 'Đang thuê': 'success', 'Sắp hết hạn': 'warning' };
 export const tabs = ['Tất cả','Trống','Đang thuê','Sắp hết hạn','Phòng Standard','Phòng Deluxe','Phòng VIP'];
-export const filterDefs = [['Trạng thái','Trống','Đang thuê','Sắp hết hạn'],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh']];
+export const filterDefs = [['Trạng thái',...viewStatuses],['Tiện ích','Máy lạnh','Bàn','Tủ lạnh']];
 export const rangeDefs = [{label:'Giá thuê',unit:'đ'},{label:'Diện tích',unit:'m²'}];
-export const extraFilters = [['Tầng','Tầng 1','Tầng 2','Tầng 3'],['Tiền nước','Nước đồng hồ','Nước cố định']];
-export const initialChips = ['Trống','Máy lạnh','Bàn',{label:'Diện tích',min:20,max:30},{label:'Giá thuê',min:3000000,max:4000000},'Tầng 1','Nước đồng hồ'];
-export const chipKey = chip => typeof chip==='string'?chip:chip.label;
-export const readRange = (chips,label) => chips.find(chip=>typeof chip!=='string'&&chip.label===label)||{};
+export const initialChips = ['Trống','Máy lạnh','Bàn',{label:'Diện tích',min:20,max:30},{label:'Giá thuê',min:3000000,max:4000000},{label:floorFilter,value:'Tầng 1'},'Nước đồng hồ'];
+export const readRange = (chips,label) => chips.find(chip=>typeof chip!=='string'&&chip.label===label&&!('value' in chip))||{};
 export const fmt = n => new Intl.NumberFormat('vi-VN').format(n);
 const baseRates = { electricity:3000, waterMeter:16000, waterMonthly:130000, allocation:'Theo mức tiêu thụ' };
 const templates = [
@@ -17,8 +17,16 @@ const templates = [
   {name:'Studio Phong Ánh Sáng',status:'Đang thuê',floor:'Tầng 1',area:24,price:3500000,water:'Nước cố định',tenant:'Phan Ngọc Minh',dateISO:'2027-09-01',amenities:['Bàn','Tủ lạnh'],type:'Phòng VIP'},
 ];
 const day = 86400000;
+export function contractDaysRemaining(end){
+  const days=(Date.parse(end)-Date.parse(referenceDate))/day;
+  return Number.isFinite(days)?Math.round(days):null;
+}
+export const contractStatus=end=>{const days=contractDaysRemaining(end);return days!==null&&days<=30?'Sắp hết hạn':'Đang thuê';};
+export const needsResidenceRegistration=c=>Boolean(c&&(!c.registered||(c.coTenants??[]).some(p=>!p.registered)));
+export const parseRoomArea=raw=>/^\d+(?:[.,]\d+)?$/.test(String(raw??'').trim())&&Number.isFinite(Number(String(raw).replace(',','.')))?Number(String(raw).replace(',','.')):null;
+export const roomTypeChoices=houses=>[...new Set([...tabs.slice(4),...houses.flatMap(h=>h.rooms.map(r=>r.type).filter(Boolean))])];
 function durationFor(room){
-  const days = Math.round((Date.parse(room.dateISO)-Date.parse(referenceDate))/day);
+  const days = contractDaysRemaining(room.dateISO);
   if(room.status==='Trống')return 'Đã trống '+Math.max(0,-days)+' ngày';
   return days<0?'Đã hết hạn '+(-days)+' ngày':days===0?'Hết hạn hôm nay':days<30?'Còn '+days+' ngày':'Còn khoảng '+Math.round(days/30.44)+' tháng';
 }
@@ -38,7 +46,7 @@ export const houseData = houses.map(h=>({...h,rooms:Array.from({length:h.count},
       tenant:room.status==='Trống'?undefined:lastNames[i%8]+' '+givenNames[Math.floor(i/8)%8],
       warnings:room.status==='Trống'?[]:i%8===4?['Chưa đăng ký tạm trú']:i%8===7?['Chưa đăng ký tạm trú','Có sự cố chưa xử lý']:room.warnings||[]};
   }
-  return {...room,location:room.floor,date:room.dateISO.split('-').reverse().join('/'),duration:durationFor(room)};
+  return {...room,cost:room.price,price:room.status==='Trống'?null:room.price,location:room.floor,date:room.dateISO.split('-').reverse().join('/'),duration:durationFor(room)};
 })}));
 export const sameRateHouses = houseData.map(h=>({...h,rates:{...baseRates}}));
 export const emptyHouse = {...houseData[0],count:0,rooms:[]};
@@ -53,14 +61,11 @@ const normalize = value => String(value??'').normalize('NFD').replace(/\p{Diacri
 function inRange(value,range){
   return (range.min==null&&range.max==null) || (typeof value==='number'&&Number.isFinite(value)&&(range.min==null||value>=range.min)&&(range.max==null||value<=range.max));
 }
-export function filterRooms(rooms,tab,query,chips){
+export function filterRooms(rooms,tab,query,chips,house){
   const selected=chips.filter(c=>typeof c==='string');
   const matchesGroup=(options,value)=>{const active=options.filter(o=>selected.includes(o));return !active.length||active.includes(value);};
-  const statuses=[...filterDefs[0].slice(1),'Có sự cố'];
-  const reserved=new Set([...statuses,...extraFilters.flatMap(([, ...options])=>options)]);
-  const amenities=selected.filter(o=>!reserved.has(o));
-  const statusSelection=statuses.filter(o=>selected.includes(o));
-  const type=chips.find(c=>typeof c==='object'&&c.label==='Loại phòng')?.value;
+  const amenities=selected.filter(isAmenity);
+  const types=choiceValues(chips,typeFilter),floors=choiceValues(chips,floorFilter);
   const dates=readRange(chips,'Ngày hiệu lực hợp đồng');
   const activeDuring=r=>{
     if(dates.min==null&&dates.max==null)return true;
@@ -72,21 +77,32 @@ export function filterRooms(rooms,tab,query,chips){
   const q=normalize(query);
   return rooms.filter(r=>
     (tab==='Tất cả'||r.status===tab||r.type===tab) &&
-    (!statusSelection.length||statusSelection.includes(r.status)||statusSelection.includes('Có sự cố')&&(r.warnings??[]).some(w=>w.toLocaleLowerCase('vi').includes('sự cố'))) &&
-    (!type||r.type===type) && activeDuring(r) &&
+    matchesGroup(viewStatuses,r.status) &&
+    matchesGroup(incidentOptions,(r.warnings??[]).some(w=>w.toLocaleLowerCase('vi').includes('sự cố'))?incidentOptions[0]:incidentOptions[1]) &&
+    (!types.length||types.includes(typeOf(r))) && activeDuring(r) &&
     amenities.every(a=>(r.amenities??[]).includes(a)) &&
-    matchesGroup(extraFilters[0].slice(1),r.floor) &&
-    matchesGroup(extraFilters[1].slice(1),r.water) &&
-    inRange(r.price,readRange(chips,'Giá thuê')) &&
+    (!floors.length||floors.includes(floorOf(r))) &&
+    matchesGroup(waterOptions,r.water) &&
+    inRange(r.water===waterOptions[0]?waterOf(r,house).rate:null,readRange(chips,waterMeterRate)) &&
+    inRange(r.water===waterOptions[1]?waterOf(r,house).rate:null,readRange(chips,waterFixedRate)) &&
+    matchesGroup(electricOptions,electricityOf(r,house).method) &&
+    inRange(electricityOf(r,house).rate,readRange(chips,electricRate)) &&
+    inRange(r.status==='Trống'?(r.cost??r.price):r.price,readRange(chips,'Giá thuê')) &&
     inRange(r.area,readRange(chips,'Diện tích')) &&
     (!q||[r.name,r.tenant,r.location,r.type].some(v=>normalize(v).includes(q))));
 }
 export function selectView(tab,chips){
   return {tab,chips:Object.hasOwn(statusVariant,tab)?chips.filter(c=>!Object.hasOwn(statusVariant,c)):chips};
 }
+export const effectiveChips=(tab,chips)=>Object.hasOwn(statusVariant,tab)?[tab,...chips.filter(c=>c!==tab)]:chips;
 export function applyChips(tab,oldChips,nextChips){
-  const statusKey=chips=>chips.filter(c=>typeof c==='string'&&Object.hasOwn(statusVariant,c)).sort().join('|');
-  return {tab:Object.hasOwn(statusVariant,tab)&&statusKey(oldChips)!==statusKey(nextChips)?'Tất cả':tab,chips:nextChips};
+  if(tab!=='Tất cả'&&!Object.hasOwn(statusVariant,tab))return {tab:sameChips(oldChips,nextChips)?tab:'Tất cả',chips:nextChips};
+  if(Object.hasOwn(statusVariant,tab)){
+    const statuses=nextChips.filter(c=>viewStatuses.includes(c));
+    if(statuses.length===1&&statuses[0]===tab)return {tab,chips:nextChips.filter(c=>c!==tab)};
+    return {tab:'Tất cả',chips:nextChips};
+  }
+  return {tab,chips:nextChips};
 }
 export function pageOf(rooms,page,size){
   const pages=Math.ceil(rooms.length/size);

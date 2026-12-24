@@ -6,8 +6,67 @@
   overflow: auto; overscroll-behavior: contain;
 }
 .gk-dialog::backdrop { background: var(--color-overlay-scrim); }
-.gk-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-control-gap); padding: 16px var(--spacing-dialog-padding); border-block-end: 1px solid var(--color-separator); }
+.gk-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-control-gap); padding: var(--spacing-field-gap) var(--spacing-dialog-padding); border-block-end: 1px solid var(--color-separator); }
 .gk-dialog__head h2 { margin: 0; min-inline-size: 0; font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
 .gk-dialog__head > button { flex: none; }
 .gk-dialog__body { padding: var(--spacing-dialog-padding); }
 .gk-dialog__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--spacing-icon-gap); margin-block-start: var(--spacing-card-padding); }
+
+
+/* Standard modal composition is opt-in; Drawer and existing dashboard consumers stay unchanged. */
+.gk-dialog--standard {
+  --dialog-width:520px;
+  --dialog-padding:var(--spacing-dialog-padding);
+  box-sizing:border-box;
+  width:min(var(--dialog-width),calc(100% - 32px));
+  max-height:calc(100dvh - 32px);
+  overflow:hidden;
+}
+.gk-dialog--sm {--dialog-width:400px;}
+.gk-dialog--lg {--dialog-width:768px;}
+.gk-dialog--standard[open],.gk-dialog--standard > .gk-dialog__body {display:flex;flex-direction:column;min-height:0;min-width:0;}
+.gk-dialog--standard > .gk-dialog__head {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:var(--semantic-spacing-1) var(--spacing-control-gap);
+  flex:none;padding:var(--spacing-field-gap) var(--dialog-padding);
+}
+.gk-dialog--standard > .gk-dialog__head h2 {overflow-wrap:anywhere;}
+.gk-dialog--standard > .gk-dialog__head .gk-dialog__details {grid-column:1/-1;min-width:0;overflow-wrap:anywhere;}
+.gk-dialog--standard > .gk-dialog__head > .gk-button {border-color:transparent;background:transparent;}
+@media(hover:hover){.gk-dialog--standard > .gk-dialog__head > .gk-button:enabled:not([aria-disabled="true"]):hover {border-color:transparent;background:var(--color-bg-surface-hover);}}
+.gk-dialog--standard > .gk-dialog__head > .gk-button:enabled:not([aria-disabled="true"]):active {border-color:transparent;background:var(--color-bg-surface-pressed);}
+.gk-dialog--standard > .gk-dialog__body {padding:0;}
+.gk-dialog--standard .gk-dialog__scroll {
+  flex:1 1 auto;min-height:0;min-width:0;padding:var(--dialog-padding);
+  overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:var(--spacing-icon-gap);
+}
+.gk-dialog--standard .gk-dialog__scroll > :first-child {margin-block-start:0;}
+.gk-dialog--standard .gk-dialog__scroll > :last-child {margin-block-end:0;}
+.gk-dialog--standard .gk-dialog__foot {
+  flex:none;margin:0;display:flex;justify-content:flex-end;flex-wrap:wrap;
+  gap:var(--spacing-icon-gap);padding:var(--spacing-field-gap) var(--dialog-padding);
+  border-block-start:var(--border-width-default) solid var(--color-separator);
+  background:var(--color-bg-surface);
+}
+.gk-dialog--standard .gk-dialog__foot[data-layout="split"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-control-gap);}
+.gk-dialog--standard .gk-dialog__foot:not([data-layout="split"]) > .gk-button {inline-size:auto;min-width:0;}
+@media(width < 640px){
+  .gk-dialog--standard {--dialog-padding:var(--spacing-field-gap);}
+  .gk-dialog--standard > .gk-dialog__head > .gk-button {min-width:var(--size-control-lg);min-height:var(--size-control-lg);}
+  .gk-dialog--standard .gk-dialog__foot > .gk-button {min-height:var(--size-control-lg);}
+  .gk-dialog--standard .gk-dialog__foot:not([data-layout="split"]) > .gk-button {flex:1 1 auto;}
+}
+@media(width < 400px){.gk-dialog--standard .gk-dialog__foot[data-layout="split"] {grid-template-columns:minmax(0,1fr);}}
+@media(max-height:420px){
+  .gk-dialog--standard[open] {display:block;overflow-y:auto;}
+  .gk-dialog--standard > .gk-dialog__body {display:block;}
+  .gk-dialog--standard .gk-dialog__scroll {overflow:visible;}
+}
+
+/* Content dialogs: keep adjacent confirmation and feedback blocks distinct. */
+.gk-dialog--standard .gk-dialog__scroll--content {
+  display:flex;flex-direction:column;gap:var(--spacing-field-gap);
+}
+.gk-dialog--standard .gk-dialog__scroll--content > * {flex:none;min-inline-size:0;}
+.gk-dialog--standard .gk-dialog__scroll--content > p {margin:0;overflow-wrap:anywhere;}
+.gk-dialog--standard .gk-dialog__scroll--content > .contract-form-context {color:var(--color-text-primary);}

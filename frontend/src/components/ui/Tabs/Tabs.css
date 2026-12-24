@@ -6,6 +6,7 @@
 .gk-tab[aria-selected="true"] {font-weight:var(--type-control-weight);color:var(--color-accent-solid);border-color:var(--color-accent-border)}
 .gk-tab[data-divider]::before {content:'';position:absolute;inset-inline-start:0;inset-block:4px;border-inline-start:1px solid var(--color-separator)}
 .gk-tab:disabled {color:var(--color-text-disabled);cursor:not-allowed}
+.gk-tab[aria-selected="true"]:disabled {border-color:var(--color-border-control-disabled)}
 .gk-tab:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:-3px}
 .gk-tabs__action {display:flex;flex:none;align-items:center;padding-inline:var(--spacing-control-gap)}
 .gk-tabs__pager {display:inline-flex;flex:none}
@@ -14,3 +15,5 @@
 .gk-tabs[data-size="sm"] .gk-tab {min-height:var(--size-control-sm)}
 @media (hover:hover) {.gk-tab:not([aria-selected="true"]):not(:disabled):hover {border-bottom-color:var(--color-border-strong)} .gk-tab[aria-selected="true"]:not(:disabled):hover {border-bottom-color:var(--color-accent-solid-hover)}}
 
+
+.gk-tab {transition:color var(--motion-duration-state) var(--motion-ease-default),border-color var(--motion-duration-state) var(--motion-ease-default);}

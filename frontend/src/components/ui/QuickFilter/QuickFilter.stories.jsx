@@ -16,7 +16,7 @@ const rangeDefs=[
 ];
 const extraGroups=[
   {label:'Tầng',options:['Tầng 1','Tầng 2','Tầng 3']},
-  {label:'Tiền nước',options:['Nước đồng hồ','Nước cố định']},
+  {label:'Tiền nước',options:['Theo đồng hồ','Cố định theo người']},
 ];
 // Match the compact display used in the Rooms and Contracts preview.
 function rangeSummary(value,unit){
@@ -30,7 +30,7 @@ function rangeSummary(value,unit){
 }
 
 function Demo({mode='all',initialMenu=''}){
-  const [selected,setSelected]=useState(['Trống','Máy lạnh','Bàn','Tầng 1','Nước đồng hồ']);
+  const [selected,setSelected]=useState(['Trống','Máy lạnh','Bàn','Tầng 1','Theo đồng hồ']);
   const [ranges,setRanges]=useState(()=>Object.fromEntries(rangeDefs.map(def=>[def.label,def.initial])));
   const [menu,setMenu]=useState(initialMenu);
   const setRange=(label,value)=>setRanges(old=>({...old,[label]:value}));

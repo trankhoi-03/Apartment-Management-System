@@ -1,12 +1,13 @@
+import {utilityMethodLabels,utilityUnits} from '../../components/ui/utilityPresentation.js';
 import {useRef,useState} from 'react';
-import {Dialog} from '../../components/ui/Dialog';
+import {Dialog, DialogBody,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Input} from '../../components/ui/Input';
 import {InlineFeedback} from '../../components/ui/Feedback';
 import './RoomForm.css';
 import './HouseForm.css';
 
-const priceFields=[['electricity','Giá điện','₫/kWh'],['waterMeter','Giá nước đồng hồ','₫/m³'],['waterMonthly','Tiền nước cố định','₫/tháng']];
+const priceFields=[['electricity',utilityMethodLabels.meter,utilityUnits.electric],['waterMeter',utilityMethodLabels.meter,utilityUnits.waterMeter],['waterMonthly',utilityMethodLabels.perPerson,utilityUnits.waterFixed]];
 const parsePrice=raw=>raw.trim()===''?null:Number(raw.trim().replace(',','.'));
 const validPrice=raw=>raw.trim()===''||/^\d{1,10}(?:[.,]\d{1,2})?$/.test(raw.trim());
 const formText=value=>value==null?'':String(value);
@@ -32,20 +33,23 @@ export default function HouseForm({mode='add',house,onClose,onSave}){
     catch(err){setMessage(err?.message||'Không thể lưu nhà trọ. Vui lòng thử lại.');}
     finally{setSaving(false);busy.current=false;}
   }
-  return <Dialog title={title} className="room-form-dialog house-form-dialog" onClose={close} closeSize="md">
+  return <Dialog size="md" layout="form" title={title} className="room-form-dialog house-form-dialog" onClose={close} closeSize="md">
     <form ref={ref} className="room-form" onSubmit={submit} noValidate aria-busy={saving}>
-      <div className="room-form-scroll">
+      <DialogBody className="room-form-scroll">
         {duplicate&&<InlineFeedback title="Sao chép thông tin nhà"><p>Chỉ sao chép thông tin và đơn giá mặc định; không sao chép phòng, khách thuê, hợp đồng hoặc hóa đơn.</p></InlineFeedback>}
         <Input label="Tên nhà trọ" name="name" placeholder="Ví dụ: Nhà Phạm Văn Xảo" required maxLength={100} value={form.name} onChange={e=>change('name',e.target.value)} error={errors.name} disabled={saving}/>
         <Input label="Địa chỉ (tùy chọn)" name="address" placeholder="Ví dụ: 15 Phạm Văn Xảo" value={form.address} onChange={e=>change('address',e.target.value)} disabled={saving}/>
         <section className="house-form-section">
           <h3>Đơn giá mặc định (tùy chọn)</h3>
-          {priceFields.map(([key,label,unit])=><Input key={key} label={label} name={key} inputMode="decimal" placeholder="Chưa thiết lập" suffix={unit} value={form[key]} onChange={e=>change(key,e.target.value)} error={errors[key]} disabled={saving}/>)}
+          {[['Điện',priceFields.slice(0,1)],['Nước',priceFields.slice(1)]].map(([group,fields])=><fieldset key={group} className="house-utility-group"><legend>{group}</legend>
+            {fields.map(([key,label,unit])=><Input key={key} label={label} aria-label={group+' · '+label} name={key} inputMode="decimal" placeholder="Chưa thiết lập" suffix={unit} value={form[key]} onChange={e=>change(key,e.target.value)} error={errors[key]} disabled={saving}/>)}
+            {group==='Điện'&&<p>{utilityMethodLabels.split}: theo mức tiêu thụ, không cần nhập đơn giá.</p>}
+          </fieldset>)}
           <p>Mức giá chỉ dùng để gợi ý, không thay đổi giá phòng hay hóa đơn cũ.</p>
         </section>
         {message&&<div role="alert"><InlineFeedback title="Không thể lưu nhà" variant="error">{message}</InlineFeedback></div>}
-      </div>
-      <div className="room-form-footer"><Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button><Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{action}</Button></div>
+      </DialogBody>
+      <DialogFooter variant="split" className="room-form-footer"><Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button><Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{action}</Button></DialogFooter>
     </form>
   </Dialog>;
 }
@@ -63,14 +67,14 @@ export function HouseDeleteDialog({house,onClose,onDelete}){
     try{onDelete(target.id);setDeleted(true);}
     catch(err){setError(err?.message||'Không thể xóa nhà trọ.');}
   };
-  return <Dialog title={deleted?'Đã xóa nhà':blocked?'Không thể xóa nhà':'Xóa nhà'} className="room-form-dialog house-form-dialog" onClose={onClose} closeSize="md">
-    <div className="room-form-scroll">
+  return <Dialog size="sm" layout="form" title={deleted?'Đã xóa nhà':blocked?'Không thể xóa nhà':'Xóa nhà'} className="room-form-dialog house-form-dialog" onClose={onClose} closeSize="md">
+    <DialogBody className="room-form-scroll">
       {deleted?<InlineFeedback variant="success" title="Đã xóa nhà trọ"><p>{target.name} đã được xóa.</p></InlineFeedback>:blocked?
         <InlineFeedback variant="error" title={'Nhà còn '+count+' phòng'}><p>{target.name} vẫn còn phòng liên kết. Chỉ có thể xóa nhà khi không còn phòng nào.</p></InlineFeedback>:
         <><p className="house-delete-copy">Bạn có chắc chắn muốn xóa <strong>{target.name}</strong>?</p><InlineFeedback variant="warning" title="Không thể hoàn tác"><p>Thông tin nhà trọ và đơn giá mặc định của nhà này sẽ bị xóa.</p></InlineFeedback></>}
       {error&&<div role="alert"><InlineFeedback variant="error" title="Không thể xóa nhà">{error}</InlineFeedback></div>}
-    </div>
-    {deleted||blocked?<div className="room-form-footer house-delete-single"><Button fullWidth variant="outline-neutral" onClick={onClose}>Đóng</Button></div>:
-      <div className="room-form-footer"><Button fullWidth variant="outline-neutral" onClick={onClose}>Hủy</Button><Button fullWidth variant="danger" onClick={remove}>Xóa nhà</Button></div>}
+    </DialogBody>
+    {deleted||blocked?<DialogFooter variant="single" className="room-form-footer house-delete-single"><Button fullWidth variant={deleted?"primary":"outline-neutral"} onClick={onClose}>Đóng</Button></DialogFooter>:
+      <DialogFooter variant="destructive" className="room-form-footer"><Button fullWidth variant="outline-neutral" onClick={onClose}>Hủy</Button><Button fullWidth variant="danger" onClick={remove}>Xóa nhà</Button></DialogFooter>}
   </Dialog>;
 }

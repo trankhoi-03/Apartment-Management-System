@@ -60,6 +60,7 @@
   fill: currentColor;
 }
 .gk-button[data-size="xs"] {
+  border-radius: var(--size-control-xs-radius);
   --btn-height: var(--size-control-xs);
   --btn-size: var(--size-control-xs-font-size);
   --btn-line: var(--size-control-xs-line-height);
@@ -151,4 +152,11 @@
 @media (prefers-reduced-motion: reduce) {
   .gk-button:enabled:not([aria-disabled="true"]):active { transform: none; }
   .gk-button__spinner { animation: none; }
+}
+
+
+/* Supporting icons recede behind a visible label; interaction/loading states retain the original color. */
+@media (forced-colors: none) {
+  .gk-button:not([data-square],:disabled,[aria-disabled="true"],[aria-busy="true"],[aria-pressed="true"],[aria-expanded="true"],:hover,:active,:focus-visible) .gk-button__content:has(>.gk-button__label) > [aria-hidden="true"] {opacity:.8;}
+  .gk-button[data-variant="outline-neutral"]:not([data-square],:disabled,[aria-disabled="true"],[aria-busy="true"],[aria-pressed="true"],[aria-expanded="true"],:hover,:active,:focus-visible) .gk-button__content:has(>.gk-button__label) > [aria-hidden="true"] {color:var(--icon-color-secondary);opacity:1;}
 }

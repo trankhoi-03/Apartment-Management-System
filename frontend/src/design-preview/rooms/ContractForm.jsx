@@ -1,36 +1,36 @@
+import {referenceDate} from './roomsModel';
+import {seedBillingHistory,nextMonth,monthLabel} from './billingPreview';
+import {billPeriod,rateHistory} from './utilityRules.js';
+import {utilityMethodLabels,electricMethodLabel,waterMethodLabel,utilityRateText,utilityUnits} from '../../components/ui/utilityPresentation.js';
 import {useEffect,useId,useRef,useState} from 'react';
-import {CalendarBlankIcon,DownloadSimpleIcon} from '@phosphor-icons/react';
-import {Dialog,DialogFooter} from '../../components/ui/Dialog';
+import {DownloadSimpleIcon} from '@phosphor-icons/react';
+import {Dialog, DialogBody,DialogFooter} from '../../components/ui/Dialog';
 import {Button} from '../../components/ui/Button';
 import {Input} from '../../components/ui/Input';
+import {DatePicker} from '../../components/ui/DatePicker';
 import {Select} from '../../components/ui/Select';
 import {Checkbox} from '../../components/ui/Checkbox';
 import {SegmentedControl} from '../../components/ui/SegmentedControl';
 import {InlineFeedback} from '../../components/ui/Feedback';
-import {initialContract,displayDate,parseDate,isDate,validateContract,toPreviewContract,previewBills,resizeCoTenantDrafts,activeContractValues,hasContractChanges} from './contractPreview';
+import {initialContract,displayDate,parseDate,isDate,validateContract,toPreviewContract,resizeCoTenantDrafts,activeContractValues,hasContractChanges} from './contractPreview';
 import './ContractForm.css';
 
 const digits=v=>String(v??'').replace(/\D/g,'');
 const format=v=>String(v??'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const methods=[{value:'fixed_price',label:'Đơn giá cố định'},{value:'split_ratio',label:'Chia hóa đơn tổng'}];
+const methods=[{value:'fixed_price',label:utilityMethodLabels.meter},{value:'split_ratio',label:utilityMethodLabels.split}];
 function Section({title,children,headingRef}){return <section className="contract-form-section"><h3 ref={headingRef} tabIndex={headingRef?-1:undefined}>{title}</h3>{children}</section>;}
 function Pair({children}){return <div className="contract-form-pair">{children}</div>;}
 function DateField({label,name,value,onChange,error,required,helperText,disabled}){
-  const picker=useRef(null);
-  const canPick=typeof HTMLInputElement!=='undefined'&&typeof HTMLInputElement.prototype.showPicker==='function';
-  return <div className="contract-date">
-    <Input label={label} name={name} value={displayDate(value)} placeholder="dd/mm/yyyy" inputMode="numeric" required={required} error={error} helperText={helperText} disabled={disabled}
-      onChange={e=>onChange(parseDate(e.target.value))}
-      trailingAction={canPick?{label:'Chọn '+label.toLocaleLowerCase('vi'),icon:<CalendarBlankIcon/>,onClick:()=>{try{picker.current?.showPicker();}catch{/* Text entry stays available. */}}}:undefined}/>
-    {canPick&&<input ref={picker} type="date" className="contract-native-date" aria-hidden="true" tabIndex={-1} value={isDate(value)?value:''} onChange={e=>onChange(e.target.value)} disabled={disabled}/>}
-  </div>;
+  return <DatePicker label={label} name={name} value={isDate(value)?value:null}
+    textValue={displayDate(value)} onTextChange={text=>onChange(parseDate(text))}
+    onChange={v=>onChange(v??'')} required={required} error={error} helperText={helperText} disabled={disabled}/>;
 }
 function Notes({value,onChange,disabled}){
   const id=useId();
   return <div className="gk-input contract-notes">
     <label htmlFor={id} className="gk-input__label">Ghi chú hợp đồng / Nội thất</label>
     <textarea id={id} name="notes" rows={3} value={value} onChange={onChange} disabled={disabled} placeholder="Ví dụ: Tình trạng bàn giao, thỏa thuận riêng…" aria-describedby={id+'-hint'}/>
-    <span id={id+'-hint'}>Ghi lại tình trạng nội thất hoặc các thỏa thuận riêng.</span>
+    <span className="contract-hint" id={id+'-hint'}>Ghi lại tình trạng nội thất hoặc các thỏa thuận riêng.</span>
   </div>;
 }
 export default function ContractForm({mode,room,house,contract,onClose,onSave,returnFocusRef,focusResidence=false}){
@@ -47,7 +47,10 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
     return()=>cancelAnimationFrame(frame);
   },[focusResidence]);
   // Mock eligible invoices only; production fetches them when updateRate is checked.
-  const bills=room.previewBills??previewBills,eligible=bills.filter(b=>b.status==='pending'||b.status==='sent');
+  const bills=edit?seedBillingHistory(room,contract,meter).map(b=>({...b,month:monthLabel(billPeriod(b))})):[],eligible=bills.filter(b=>!b.rent_only&&(b.status==='pending'||b.status==='sent'));
+  const latest=bills.filter(b=>!b.rent_only).map(billPeriod).sort().at(-1);
+  let nextEffective=latest?nextMonth(latest)+'-01':[contract?.start||referenceDate,referenceDate].sort().at(-1);
+  if(edit&&rateHistory(contract).some(r=>r.effectiveFrom===nextEffective)){const n=new Date(nextEffective+'T00:00:00Z');n.setUTCDate(n.getUTCDate()+1);nextEffective=n.toISOString().slice(0,10);}
   const set=(key,value)=>{
     setForm(old=>{
       const next={...old,[key]:value};
@@ -55,8 +58,8 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
         // Keep removed people in memory; only render/validate/save the active count.
         next.co_tenants=resizeCoTenantDrafts(old.co_tenants,value);
       }
-      if(key==='updateRate'&&value){next.rateApplyMode=eligible.length?'bill':'future';next.selectedRateBillId=eligible[0]?.id||'';if(!eligible.length&&bills.length)next.effective_from='2027-01-01';}
-      if(key==='rateApplyMode'&&value==='future'&&bills.length)next.effective_from='2027-01-01';
+      if(key==='updateRate'&&value){next.rateApplyMode=eligible.length&&!(old.electric_calc_method==='fixed_price'&&contract?.electricity==null)?'bill':'future';next.selectedRateBillId=eligible[0]?.id||'';if(next.rateApplyMode==='future')next.effective_from=nextEffective;}
+      if(key==='rateApplyMode'&&value==='future')next.effective_from=nextEffective;
       return next;
     });
     setErrors(old=>({...old,[key]:undefined}));setMessage('');
@@ -95,10 +98,10 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
   }
   const success=confirmation==='export'||confirmation==='export-unavailable';
   const close=()=>{if(!busy.current){if(success||!dirty)onClose();else setConfirmation('discard');}};
-  return <Dialog title={edit?'Sửa hợp đồng':'Thêm hợp đồng'} className={`contract-form-dialog${edit?' compact-room-action':''}`} onClose={close} closeSize="md" returnFocusRef={returnFocusRef}
+  return <Dialog size="md" layout="form" title={edit?'Sửa hợp đồng':'Thêm hợp đồng'} className={`contract-form-dialog${edit?' compact-room-action':''}`} onClose={close} closeSize="md" returnFocusRef={returnFocusRef}
     headerDetails={<p className="contract-form-context">Phòng {room.name} · {house.name}</p>}>
     <form ref={formRef} className="contract-form" onSubmit={submit} noValidate aria-busy={saving}>
-      <div className="contract-form-scroll">
+      <DialogBody className="contract-form-scroll">
         <Section title="Người thuê đại diện">
           {field('full_name','Họ tên',{required:true,placeholder:'Nguyễn Văn A',autoComplete:'name'})}
           <Pair>{field('phone','Số điện thoại',{required:true,type:'tel',inputMode:'tel',placeholder:'0912345678',autoComplete:'tel',helperText:edit?'Nhập số mới nếu cần thay đổi.':undefined})}{field('email','Email',{type:'email',placeholder:'ten@email.com',autoComplete:'email',helperText:edit?undefined:'Dùng để nhận hóa đơn hàng tháng.'})}</Pair>
@@ -122,18 +125,23 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
           </div>}
         </Section>
         <Section title="Đơn giá điện & nước">
-          <div className="contract-choice"><span className="gk-input__label">Phương thức tính tiền điện</span><SegmentedControl label="Phương thức tính tiền điện" options={methods} value={form.electric_calc_method} onChange={v=>set('electric_calc_method',v)} disabled={saving}/></div>
-          {form.electric_calc_method==='split_ratio'&&<InlineFeedback variant="info" title="Chia theo tỷ lệ tiêu thụ">Tiền điện = (Số điện phòng / Tổng số điện cả nhà) × Tổng tiền hóa đơn. Nhập hóa đơn tổng khi tính tiền hàng tháng.</InlineFeedback>}
-          {edit&&<div className="contract-current-rate"><p>Đơn giá hiện tại: {contract.split?'Điện theo hóa đơn tổng':format(contract.electricity)+' ₫/kWh'} · Nước {format(contract.water)} ₫/{meter?'m³':'người/tháng'}</p>{checkbox('updateRate','Cập nhật đơn giá mới')}<p className="contract-hint">{form.updateRate?'Phạm vi bên dưới áp dụng cho đơn giá mới.':form.electric_calc_method!==(contract.split?'split_ratio':'fixed_price')?'Phương thức tính điện sẽ thay đổi khi lưu. Đơn giá hiện tại được giữ nguyên; bật cập nhật đơn giá nếu muốn thay đổi.':'Chỉ bật khi cần thay đổi đơn giá. Phương thức tính điện được lưu riêng.'}</p></div>}
-          {(!edit||form.updateRate)&&<>
-            {edit&&<div className="contract-rate-scope">
+          {edit&&<div className="contract-current-rate">{checkbox('updateRate','Cập nhật đơn giá mới')}{errors.updateRate&&<p className="gk-input__error" role="alert">{errors.updateRate}</p>}<p className="contract-hint">Có thể cập nhật điện, nước hoặc cả hai. Bỏ trống đơn giá không cần thay đổi.</p></div>}
+          {edit&&form.updateRate&&<div className="contract-rate-scope">
               <Select label="Phạm vi áp dụng đơn giá mới" name="rateApplyMode" value={form.rateApplyMode} options={[...(eligible.length?[{value:'bill',label:'Cập nhật hóa đơn đã tồn tại'}]:[]),{value:'future',label:'Áp dụng cho kỳ chưa có hóa đơn'}]} onChange={e=>set('rateApplyMode',e.target.value)} disabled={saving}/>
-              {form.rateApplyMode==='bill'?<Select label="Kỳ hóa đơn cần cập nhật" name="selectedRateBillId" required value={form.selectedRateBillId} options={eligible.map(b=>({value:b.id,label:'Tháng '+b.month+' — '+(b.status==='sent'?'Đã gửi':'Chờ thanh toán')}))} onChange={e=>set('selectedRateBillId',e.target.value)} error={errors.selectedRateBillId} disabled={saving}/>:<p className="contract-hint">{bills.length?'Hóa đơn gần nhất: '+bills[0].month+' · Kỳ dự kiến tiếp theo: 01/2027.':'Chưa có hóa đơn.'}</p>}
-              <InlineFeedback variant="warning" title="Giữ nguyên lịch sử đơn giá">Hóa đơn đã thanh toán và các hóa đơn không được chọn sẽ không thay đổi.</InlineFeedback>
-              {date('effective_from','Ngày hiệu lực',{helperText:'Ngày bắt đầu áp dụng đơn giá mới.'})}
+              {form.rateApplyMode==='bill'?<Select label="Kỳ hóa đơn cần cập nhật" name="selectedRateBillId" required value={form.selectedRateBillId} options={eligible.map(b=>({value:b.id,label:'Tháng '+b.month+' — '+(b.status==='sent'?'Đã gửi':'Chờ thanh toán')}))} onChange={e=>set('selectedRateBillId',e.target.value)} error={errors.selectedRateBillId} disabled={saving}/>:<p className="contract-hint">{latest?'Hóa đơn gần nhất: '+monthLabel(latest)+' · Kỳ dự kiến tiếp theo: '+monthLabel(nextMonth(latest))+'.':'Chưa có hóa đơn.'}</p>}
+              <InlineFeedback variant="warning" title="Giữ nguyên lịch sử đơn giá">{form.rateApplyMode==='bill'?'Chỉ cập nhật hóa đơn đã chọn, không thay đổi đơn giá các kỳ khác.':'Hóa đơn đã lập sẽ giữ nguyên đơn giá đã chốt.'}</InlineFeedback>
+              {form.rateApplyMode==='future'&&date('effective_from','Ngày hiệu lực',{helperText:'Áp dụng đơn giá theo kỳ chưa có hóa đơn.'})}
             </div>}
-            <Pair>{form.electric_calc_method==='fixed_price'&&numeric('electric_price',edit?'Giá điện mới':'Giá điện','₫/kWh',{placeholder:'3.500'})}{meter?numeric('water_price',edit?'Giá nước mới':'Giá nước','₫/m³',{placeholder:'15.000'}):numeric('default_water_amount',edit?'Tiền nước cố định mới / người / tháng':'Tiền nước cố định / người / tháng','₫',{placeholder:'20.000'})}</Pair>
+          <h4>Điện</h4>
+          <div className="contract-choice"><span className="gk-input__label">Phương thức tính tiền điện</span><SegmentedControl label="Phương thức tính tiền điện" options={methods} value={form.electric_calc_method} onChange={v=>set('electric_calc_method',v)} disabled={saving}/></div>
+          {form.electric_calc_method==='split_ratio'&&<InlineFeedback variant="info" title={utilityMethodLabels.split}>Tiền điện = (Số điện phòng / Tổng số điện cả nhà) × Tổng tiền hóa đơn. Nhập hóa đơn tổng khi tính tiền hàng tháng.</InlineFeedback>}
+          {edit&&<div className="contract-current-rate"><p>Hiện tại: {electricMethodLabel(contract.split)}{!contract.split?' · '+utilityRateText(contract.electricity,utilityUnits.electric):''}</p>{form.electric_calc_method!==(contract.split?'split_ratio':'fixed_price')&&<p className="contract-hint">Phương thức tính điện sẽ thay đổi khi lưu. Đơn giá hiện tại được giữ nguyên nếu không cập nhật.</p>}</div>}
+          {(!edit||form.updateRate)&&<>
+            {form.electric_calc_method==='fixed_price'&&numeric('electric_price',edit?'Đơn giá điện mới':'Đơn giá điện',utilityUnits.electric,{placeholder:'3.500'})}
           </>}
+          <h4>Nước</h4>
+          <div className="contract-current-rate"><span className="gk-input__label">Phương thức tính tiền nước</span><p>{waterMethodLabel(meter)} · {edit?'Theo hợp đồng hiện tại':'Theo thiết lập của phòng'}</p>{edit&&<p>Đơn giá hiện tại: {utilityRateText(contract.water,meter?utilityUnits.waterMeter:utilityUnits.waterFixed)}</p>}</div>
+          {(!edit||form.updateRate)&&(meter?numeric('water_price',edit?'Đơn giá nước mới':'Đơn giá nước',utilityUnits.waterMeter,{placeholder:'15.000'}):numeric('default_water_amount',edit?'Đơn giá nước mới':'Đơn giá nước',utilityUnits.waterFixed,{placeholder:'20.000'}))}
         </Section>
         <Section title="Chỉ số điện & nước ban đầu">
           <Pair>{numeric('electric_reading','Số điện ban đầu','kWh',{placeholder:'0'})}{meter&&numeric('water_reading','Số nước ban đầu','m³',{placeholder:'0'})}</Pair>
@@ -141,18 +149,18 @@ export default function ContractForm({mode,room,house,contract,onClose,onSave,re
         </Section>
         <Section title="Ghi chú"><Notes value={form.notes} onChange={e=>set('notes',e.target.value)} disabled={saving}/></Section>
         <div role="alert">{message&&<InlineFeedback variant="error" title="Không thể lưu hợp đồng">{message}</InlineFeedback>}</div>
-      </div>
-      <div className="contract-form-footer"><Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button><Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{edit?'Lưu thay đổi':'Tạo hợp đồng'}</Button></div>
+      </DialogBody>
+      <DialogFooter variant="split" className="contract-form-footer"><Button variant="outline-neutral" fullWidth onClick={close} disabled={saving}>Hủy</Button><Button type="submit" fullWidth loading={saving} reserveLoadingSpace>{edit?'Lưu thay đổi':'Tạo hợp đồng'}</Button></DialogFooter>
     </form>
-    {confirmation==='discard'&&<Dialog className="contract-confirm-dialog" closeSize="md" title="Hủy thay đổi?" onClose={()=>setConfirmation('')}>
+    {confirmation==='discard'&&<Dialog size="sm" className="contract-confirm-dialog" closeSize="md" title="Hủy thay đổi?" onClose={()=>setConfirmation('')}>
       <p className="contract-form-context">Thông tin hợp đồng chưa được lưu. Các thay đổi sẽ bị mất nếu bạn thoát.</p>
-      <DialogFooter><Button variant="outline-neutral" onClick={()=>setConfirmation('')}>Tiếp tục chỉnh sửa</Button><Button variant="danger" onClick={onClose}>Hủy thay đổi</Button></DialogFooter>
+      <DialogFooter variant="destructive"><Button variant="outline-neutral" onClick={()=>setConfirmation('')}>Tiếp tục chỉnh sửa</Button><Button variant="danger" onClick={onClose}>Hủy thay đổi</Button></DialogFooter>
     </Dialog>}
-    {confirmation==='phone'&&<Dialog className="contract-confirm-dialog" closeSize="md" title="Xác nhận đổi số điện thoại" onClose={()=>setConfirmation('')}>
+    {confirmation==='phone'&&<Dialog size="sm" className="contract-confirm-dialog" closeSize="md" title="Xác nhận đổi số điện thoại" onClose={()=>setConfirmation('')}>
       <InlineFeedback variant="warning" title="Khách thuê đang có hợp đồng hoạt động">Chỉ đổi sang số mới nếu khách thuê đã mất số cũ. Xác nhận đổi từ {contract.phone} sang {pending?.phone}?</InlineFeedback>
       <DialogFooter><Button variant="outline-neutral" onClick={()=>setConfirmation('')}>Quay lại</Button><Button onClick={()=>{setConfirmation('');persist(pending);}}>Xác nhận đổi số</Button></DialogFooter>
     </Dialog>}
-    {success&&<Dialog className="contract-confirm-dialog" closeSize="md" title="Đã tạo hợp đồng" onClose={onClose}>
+    {success&&<Dialog size="sm" className="contract-confirm-dialog" closeSize="md" title="Đã tạo hợp đồng" onClose={onClose}>
       <InlineFeedback variant="success" title={'Đã tạo hợp đồng phòng '+room.name}>Bạn có muốn tải bản Word để in không?</InlineFeedback>
       {confirmation==='export-unavailable'&&<p role="status" className="contract-hint">Bản Storybook chưa kết nối API xuất Word.</p>}
       <DialogFooter><Button variant="outline-neutral" onClick={onClose}>Đóng</Button><Button leadingIcon={<DownloadSimpleIcon/>} onClick={()=>setConfirmation('export-unavailable')}>Tải Word</Button></DialogFooter>

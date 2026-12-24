@@ -1,0 +1,20 @@
+.gk-date-picker { position:relative; min-inline-size:0; inline-size:100%; }
+.gk-date-picker .gk-input__control:has(input[readonly]:enabled) { background:var(--color-bg-surface); cursor:pointer; }
+.gk-date-picker .gk-input__value:enabled { font-variant-numeric:tabular-nums; }
+.gk-date-picker .gk-input__value[readonly]:enabled { cursor:pointer; }
+.gk-date-picker .gk-input__action { inline-size:var(--size-control-xs); block-size:var(--size-control-xs); }
+.gk-date-picker__popover {
+  position:fixed; inset:auto; margin:0; padding:0; border:0;
+  inline-size:max-content; max-inline-size:calc(100vw - var(--semantic-spacing-4));
+  max-block-size:calc(100dvh - var(--semantic-spacing-4)); overflow:auto;
+  color:inherit; background:transparent; box-shadow:none;
+  border-radius:var(--radius-container);
+  z-index:var(--z-index-popover);
+}
+.gk-date-picker__popover .gk-calendar { box-shadow:none; }
+.gk-date-picker__popover { box-shadow:var(--shadow-floating); }
+
+.gk-date-picker .gk-input[data-size="sm"] .gk-input__action { inline-size:var(--primitive-scale-7); block-size:var(--primitive-scale-7); }
+.gk-date-picker .gk-input[data-size="xs"] .gk-input__action { inline-size:var(--icon-size-lg); block-size:var(--icon-size-lg); }
+
+.gk-date-picker .gk-input__control:has(input[aria-expanded="true"]:enabled:not([aria-invalid="true"])) {border-color:var(--color-accent-border);}

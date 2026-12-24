@@ -1,12 +1,16 @@
 .gk-feedback {
-  display: flex; align-items: flex-start; gap: var(--spacing-icon-gap); padding: 10px 12px;
+  display: flex; align-items: flex-start; gap: var(--spacing-icon-gap); padding: var(--spacing-field-gap);
   background: var(--color-bg-subtle); color: var(--color-text-primary); border-radius: var(--radius-control);
   font: var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);
 }
 .gk-feedback > svg { flex: none; color: var(--color-text-secondary); }
-.gk-feedback__body { min-inline-size: 0; overflow-wrap: anywhere; }
-.gk-feedback__body strong { display: block; font-weight: 600; }
-.gk-feedback__action { margin-block-start: var(--spacing-icon-gap); }
+.gk-feedback__body { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.gk-feedback__body strong { display: block; font-weight: var(--type-control-weight); }
+.gk-feedback__description { margin-block-start: var(--semantic-spacing-1); }
+.gk-feedback__description > p { margin: 0; }
+.gk-feedback__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-icon-gap); margin-block-start: var(--spacing-icon-gap); }
+.gk-feedback__action > .gk-button { flex: 0 0 auto; max-inline-size: 100%; }
+@media (pointer: coarse), (width < 640px) { .gk-feedback__action > .gk-button { min-block-size: var(--size-control-lg); } }
 .gk-feedback[data-variant="info"] { background: var(--color-info-subtle); }
 .gk-feedback[data-variant="info"] > svg,.gk-feedback[data-variant="info"] strong { color: var(--color-info-text); }
 .gk-feedback[data-variant="warning"] { background: var(--color-warning-subtle); }
@@ -15,8 +19,62 @@
 .gk-feedback[data-variant="error"] > svg,.gk-feedback[data-variant="error"] strong { color: var(--color-danger-text); }
 .gk-feedback[data-variant="success"] { background: var(--color-success-subtle); }
 .gk-feedback[data-variant="success"] > svg,.gk-feedback[data-variant="success"] strong { color: var(--color-success-text); }
+
+/* Status Outline / optional Status Fill: scoped to Inline Message actions.
+   Keep global Button variants, geometry, loading and disabled behavior intact. */
+.gk-feedback {
+  --message-action-text: var(--color-text-primary);
+}
+.gk-feedback[data-variant="info"] {
+  --message-action-text: var(--color-info-text);
+}
+.gk-feedback[data-variant="warning"] {
+  --message-action-text: var(--color-warning-text);
+}
+.gk-feedback[data-variant="error"] {
+  --message-action-text: var(--color-danger-text);
+}
+.gk-feedback[data-variant="success"] {
+  --message-action-text: var(--color-success-text);
+}
+.gk-feedback__action .gk-button[data-variant="outline-neutral"]:not(:disabled) {
+  background-color: var(--color-bg-surface);
+  color: var(--message-action-text);
+  border-color: var(--message-action-text);
+}
+@media (hover: hover) {
+  .gk-feedback__action .gk-button[data-variant="outline-neutral"]:enabled:not([aria-disabled="true"]):hover {
+    background-color: color-mix(in srgb, var(--color-bg-surface), var(--message-action-text) 8%);
+    border-color: var(--message-action-text);
+  }
+}
+.gk-feedback__action .gk-button[data-variant="outline-neutral"]:enabled:not([aria-disabled="true"]):active {
+  background-color: color-mix(in srgb, var(--color-bg-surface), var(--message-action-text) 12%);
+  border-color: var(--message-action-text);
+}
+
+/* Primary is opt-in only where a single action genuinely takes priority. */
+.gk-feedback__action .gk-button[data-variant="primary"]:not(:disabled) {
+  --btn-bg: var(--message-action-text);
+  --btn-fg: var(--color-text-on-accent);
+  --btn-border: var(--message-action-text);
+  --btn-hover: color-mix(in srgb, var(--message-action-text), black 8%);
+  --btn-down: color-mix(in srgb, var(--message-action-text), black 12%);
+}
+@media (hover: hover) {
+  .gk-feedback__action .gk-button[data-variant="primary"]:enabled:not([aria-disabled="true"]):hover {
+    --btn-bg: var(--btn-hover);
+  }
+}
+.gk-feedback__action .gk-button[data-variant="primary"]:enabled:not([aria-disabled="true"]):active {
+  --btn-bg: var(--btn-down);
+}
+
 .gk-empty-state { display: grid; gap: var(--spacing-icon-gap); padding: var(--spacing-field-gap) 0; color: var(--color-text-secondary); }
 .gk-empty-state > svg { color: var(--color-accent-text); }
 .gk-empty-state h2 { margin: 0; color: var(--color-text-primary); font: var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family); }
 .gk-empty-state p { margin: 0; }
 .gk-skeleton { inline-size: var(--skeleton-width); max-inline-size: 100%; block-size: var(--skeleton-height); background: var(--color-bg-muted); border-radius: var(--radius-small); }
+
+.gk-feedback > svg {inline-size:var(--icon-size-md);block-size:var(--icon-size-md);}
+.gk-empty-state > svg {inline-size:var(--icon-size-lg);block-size:var(--icon-size-lg);}

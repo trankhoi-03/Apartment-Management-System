@@ -96,9 +96,9 @@
 .gk-select__caret { inset-inline-end: calc(var(--select-pad) + var(--border-width-default)); }
 .gk-select__control svg { inline-size: var(--select-icon); block-size: var(--select-icon); }
 @media (hover: hover) {
-  .gk-select__value:enabled:hover { border-color: var(--color-border-control-hover); }
+  .gk-select__value:where(:enabled):hover { border-color: var(--color-border-control-hover); }
 }
-.gk-select__value:focus-visible, .gk-select__value:open {
+.gk-select__value:is(:focus-visible, :open) {
   border-color: var(--color-accent-border);
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -153,13 +153,17 @@
     overscroll-behavior: contain;
     color: var(--color-text-primary);
   }
+  .gk-select__value option + option { margin-block-start: var(--semantic-spacing-1); }
   .gk-select__value option {
     display: flex;
     align-items: center;
     gap: var(--spacing-icon-gap);
-    min-block-size: var(--size-control-default-mobile);
+    box-sizing: border-box;
+    min-block-size: var(--select-height);
     min-inline-size: 0;
-    padding: var(--semantic-spacing-2) var(--semantic-spacing-3);
+    padding-block: max(var(--semantic-spacing-1), calc((var(--select-height) - var(--select-line)) / 2));
+    padding-inline: var(--spacing-icon-gap);
+    font: var(--type-body-md-weight) var(--select-font)/var(--select-line) var(--type-body-md-family);
     border-radius: var(--radius-control-compact);
     white-space: normal;
     overflow-wrap: anywhere;
@@ -167,14 +171,15 @@
     color: var(--color-text-primary);
     cursor: pointer;
   }
-  @media (min-width: 768px) {
-    .gk-select__value option { min-block-size: var(--size-control-default-desktop); }
-  }
+  @media (pointer: coarse) { .gk-select__value option { min-block-size: var(--size-control-touch-target); } }
   .gk-select__value option:checked { background: var(--color-accent-subtle-selected); color: var(--color-accent-text); }
   .gk-select__value option:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
   @media (hover: hover) {
-    .gk-select__value option:enabled:not(:checked):hover { background: var(--color-bg-subtle); }
+    .gk-select__value option:enabled:not(:checked):hover { background: var(--color-bg-surface-hover); }
+    .gk-select__value option:enabled:checked:hover { background: var(--color-accent-subtle-pressed); }
   }
+  .gk-select__value option:enabled:not(:checked):active { background: var(--color-bg-surface-pressed); }
+  .gk-select__value option:enabled:checked:active { background: var(--semantic-background-brand-secondary-active); }
   .gk-select__value option:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: -2px; }
   .gk-select__value option::checkmark {
     /* Phosphor Check Regular, package 2.1.10. Mask inherits currentColor. */
@@ -182,8 +187,8 @@
     order: 1;
     margin-inline-start: auto;
     flex: none;
-    inline-size: var(--icon-size-sm);
-    block-size: var(--icon-size-sm);
+    inline-size: var(--select-icon);
+    block-size: var(--select-icon);
     background: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") center / contain no-repeat;
   }

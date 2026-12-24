@@ -3,7 +3,7 @@ import preview from '../../../../.storybook/preview';
 import { RoomCard } from './index';
 
 const occupied = { name: 'P.101', status: 'Đang thuê', location: 'Tầng 1', area: 24, price: 3500000, water: 'Nước đồng hồ', tenant: 'Nguyễn Văn A', date: '21/06/2027', duration: 'Còn 6 tháng' };
-const vacant = { name: 'B.301', status: 'Trống', location: 'Tòa B · Tầng 3', area: 20, price: 2500000, water: 'Nước đồng hồ', date: '21/10/2026', duration: 'Đã trống 61 ngày' };
+const vacant = { name: 'B.301', status: 'Trống', location: 'Tòa B · Tầng 3', area: 20, cost: 2500000, water: 'Nước đồng hồ', date: '21/10/2026', duration: 'Đã trống 61 ngày' };
 const expiring = { name: 'Hoàng Gia Cao Cấp', status: 'Sắp hết hạn', location: 'Tầng 2', area: 30, price: 4000000, water: 'Nước cố định', tenant: 'Trần Ngọc B', date: '31/12/2026', duration: 'Còn 10 ngày', warning: 'Có sự cố chưa xử lý' };
 const missing = { name: 'P.105', status: 'Đang thuê', location: 'Tầng 1' };
 const long = { ...occupied, name: 'Studio Phong Ánh Sáng — căn góc ban công hướng Đông', tenant: 'Nguyễn Thị Minh Phương Anh', price: 125000000, date: '20/12/2026', duration: 'Quá hạn 1 ngày', durationVariant: 'error', warnings: ['Chưa đăng ký tạm trú', 'Có sự cố chưa xử lý'] };
@@ -21,6 +21,7 @@ export const States = meta.story({
     await expect(canvas.getAllByText('Phòng', {exact:true})).toHaveLength(4);
     await expect(canvas.getByRole('heading', { name: 'Hoàng Gia Cao Cấp' })).toBeVisible();
     await expect(canvas.getByText('Chưa có khách thuê')).toBeVisible();
+    await expect(canvas.getByText('2.500.000 ₫')).toBeVisible();
     await expect(canvas.getByText('Còn 10 ngày')).toBeVisible();
     await expect(canvas.getByText('Chưa đăng ký tạm trú')).toBeVisible();
   },

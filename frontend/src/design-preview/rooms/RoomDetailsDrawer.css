@@ -1,49 +1,25 @@
-/* Drawer V2: fixed identity / one scrolling reading column / fixed primary action. */
-.gk-dialog.room-details-drawer {
-  inset-block:0;inset-inline: auto 0;margin:0;
-  width:min(480px,100%);max-width:100%;height:100dvh;max-height:100dvh;
-  border:0;border-inline-start:var(--border-width-default) solid var(--color-border-subtle);border-radius:0;overflow:hidden;
-  container-type:inline-size;
-  --drawer-padding:var(--spacing-dialog-padding);
-}
-.room-details-drawer[open],.room-details-drawer > .gk-dialog__body {display:flex;flex-direction:column;min-height:0;}
-.room-details-drawer > .gk-dialog__head {flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:start;column-gap:var(--spacing-control-gap);row-gap:var(--spacing-icon-gap);padding:var(--spacing-control-gap) var(--drawer-padding) var(--spacing-field-gap);border-block-end:var(--border-width-default) solid var(--color-separator);position:relative;z-index:2;}
-.room-details-drawer > .gk-dialog__head .gk-dialog__actions {display:grid;grid-column:2;grid-row:1/3;justify-items:end;align-content:start;gap:var(--semantic-spacing-1);}
-.room-details-drawer > .gk-dialog__head .gk-dialog__details {grid-column:1;grid-row:2;min-width:0;}
-.room-details-drawer > .gk-dialog__head h2 {grid-column:1;grid-row:1;padding-block-start:var(--spacing-icon-gap);overflow-wrap:anywhere;font:var(--type-heading-2-weight) var(--type-heading-2-size)/var(--type-heading-2-line-height) var(--type-heading-2-family);}
-.room-details-drawer > .gk-dialog__head .gk-dialog__actions > .gk-button {border-color:transparent;background-color:transparent;}
-.room-details-drawer > .gk-dialog__head .gk-dialog__actions > .gk-button:hover {background-color:var(--color-bg-surface-hover);border-color:transparent;}
-.room-details-drawer > .gk-dialog__head .gk-dialog__actions > .gk-button:active {background-color:var(--color-bg-surface-pressed);border-color:transparent;}
-.room-details-drawer > .gk-dialog__body {flex:1;padding:0;}
+/* Room-specific layout; shared shell lives in Drawer.css. */
 .room-details-drawer p {margin:0;overflow-wrap:anywhere;}
 .room-details-identity {display:flex;align-items:center;flex-wrap:wrap;gap:var(--spacing-icon-gap) var(--spacing-control-gap);}
 .room-details-identity p {color:var(--color-text-secondary);min-width:0;}
 .room-details-identity .gk-badge {flex:none;}
 .room-details-menu {position:static;flex:none;}
-.room-details-menu-panel {position:absolute;z-index:2;inset-inline-end:var(--drawer-padding);inset-block-start:calc(100% + var(--semantic-spacing-1));width:min(244px,calc(100cqi - 2 * var(--drawer-padding)));max-height:min(400px,45dvh);overflow-y:auto;overscroll-behavior:contain;padding:var(--semantic-spacing-1);background:var(--color-bg-surface);border:var(--border-width-default) solid var(--color-border-subtle);border-radius:var(--radius-container);box-shadow:var(--shadow-floating);}
-.room-details-menu-group {display:grid;gap:var(--semantic-spacing-1);padding:var(--semantic-spacing-1);}
-.room-details-menu-group + .room-details-menu-group {border-block-start:var(--border-width-default) solid var(--color-separator);}
-.room-details-menu-group > span {padding:var(--semantic-spacing-1) var(--spacing-icon-gap);color:var(--color-text-secondary);font:var(--type-caption-weight) var(--type-caption-size)/var(--type-caption-line-height) var(--type-caption-family);}
-.room-details-menu-group button {display:flex;align-items:center;gap:var(--spacing-icon-gap);min-height:var(--size-control-md);padding:var(--semantic-spacing-1) var(--spacing-icon-gap);border:0;border-radius:var(--radius-control);background:none;color:var(--color-text-primary);font:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere;}
-.room-details-menu-group button svg {flex:none;}
-.room-details-menu-group button[data-danger] {color:var(--semantic-foreground-danger-secondary);}
-@media(hover:hover){.room-details-menu-group button:hover {background:var(--color-bg-surface-hover);}}
-.room-details-menu-group button:focus-visible,.room-details-disclosure summary:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:-2px;}
-.room-details-scroll {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--spacing-dialog-padding) var(--drawer-padding);display:flex;flex-direction:column;gap:var(--spacing-card-gap);scrollbar-gutter:stable;padding-inline-end:max(0px,calc(var(--drawer-padding) - var(--drawer-scrollbar-width,0px)));}
+.room-details-menu-panel {position:absolute;z-index:2;inset-inline-end:var(--drawer-padding);inset-block-start:calc(100% + var(--semantic-spacing-1));width:min(244px,calc(100cqi - 2 * var(--drawer-padding)));max-height:min(400px,45dvh);overflow-y:auto;overscroll-behavior:contain;}
+.room-details-scroll {display:flex;flex-direction:column;gap:var(--spacing-card-gap);}
 .room-details-scroll>* {flex:none;min-width:0;}
 .room-details-alert-list {list-style:disc;margin:var(--semantic-spacing-1) 0;padding-inline-start:var(--spacing-field-gap);}
 .room-details-scroll > .gk-feedback {margin-block-end:var(--semantic-spacing-1);}
 .room-details-drawer .gk-feedback[data-variant="error"] > svg,.room-details-drawer .gk-feedback[data-variant="error"] strong {color:var(--color-text-error);}
-.room-details-scroll .gk-feedback p {margin-block-start:var(--semantic-spacing-1);}
 .room-details-section {display:grid;gap:var(--spacing-icon-gap);min-width:0;}
 .room-details-section + .room-details-section {border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-card-gap);}
 .room-details-section h3 {margin:0 0 var(--semantic-spacing-1);font:var(--type-heading-4-weight) var(--type-heading-4-size)/var(--type-heading-4-line-height) var(--type-heading-4-family);}
-.room-details-section h4 {margin:0;font:var(--type-control-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);}
+.room-details-section h4 {margin:var(--semantic-spacing-1) 0 0;font:var(--type-control-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);}
 .room-details-fields {display:grid;gap:var(--spacing-icon-gap);margin:0;}
 .room-details-fields > div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--spacing-control-gap);align-items:baseline;}
 .room-details-fields dt,.room-details-finance span,.room-details-furnishings > span,.room-details-notes > span,.room-details-person p,.room-details-residence > span {color:var(--color-text-secondary);font:var(--type-body-md-weight) var(--type-body-md-size)/var(--type-body-md-line-height) var(--type-body-md-family);}
 .room-details-fields dd {margin:0;text-align:end;font:var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;}
 .room-details-fields dt {overflow-wrap:anywhere;}
+.room-details-fields > [data-important] dd {font-weight:var(--type-control-weight);}
 .room-details-furnishings,.room-details-notes {display:grid;gap:var(--spacing-icon-gap);}
 .room-details-tags {display:flex;flex-wrap:wrap;gap:var(--spacing-icon-gap);}
 .room-details-person {display:flex;align-items:center;gap:var(--spacing-control-gap);}
@@ -53,31 +29,21 @@
 .room-details-tenant-link {display:inline-flex;align-items:center;gap:var(--semantic-spacing-1);color:var(--color-accent-text);text-decoration:underline;text-underline-offset:3px;min-block-size:24px;overflow-wrap:anywhere;}
 .room-details-tenant-link svg {flex:none;}
 .room-details-tenant-link:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px;}
-.room-details-disclosure {border:var(--border-width-default) solid var(--color-border-subtle);border-radius:var(--radius-control);padding:0 var(--spacing-control-gap);}
-.room-details-disclosure summary {cursor:pointer;min-height:var(--size-control-md);padding-block:var(--spacing-icon-gap);font-weight:var(--type-control-weight);overflow-wrap:anywhere;}
-.room-details-disclosure[open] {padding-block-end:var(--spacing-icon-gap);}
 .room-details-disclosure p {margin-block-end:var(--spacing-icon-gap);color:var(--color-text-secondary);}
 .room-details-people {display:grid;gap:var(--spacing-icon-gap);list-style:none;margin:0;padding:0;}
 .room-details-people li,.room-details-residence {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-control-gap);flex-wrap:wrap;overflow-wrap:anywhere;}
-.room-details-residence-action {justify-self:start;}
 .room-details-finance {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-field-gap);background:var(--color-bg-canvas);border:var(--border-width-default) solid var(--color-border-subtle);border-radius:var(--radius-container);padding:var(--spacing-field-gap);}
 .room-details-finance > div {display:grid;gap:var(--semantic-spacing-1);align-content:start;min-width:0;}
 .room-details-finance > div + div {border-inline-start:var(--border-width-default) solid var(--color-separator);padding-inline-start:var(--spacing-field-gap);}
 .room-details-finance strong {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 .room-details-empty {background:var(--color-bg-canvas);color:var(--color-text-secondary);padding:var(--spacing-control-gap);}
 .room-details-empty strong {color:var(--color-text-primary);}
-.room-details-footer {flex:none;padding:var(--spacing-field-gap) var(--drawer-padding);border-block-start:var(--border-width-default) solid var(--color-separator);background:var(--color-bg-surface);}
-@media (width < 640px) {
-  .gk-dialog.room-details-drawer {--drawer-padding:var(--spacing-field-gap);border-inline-start:0;}
-}
 @media (width < 640px) {
   .room-details-menu-panel {max-height:min(400px,var(--room-menu-available,45dvh));}
-  .room-details-drawer .gk-button,.room-details-disclosure summary,.room-details-menu-group button {min-height:var(--size-control-lg);}
+  .room-details-drawer .gk-button,.room-details-disclosure .gk-accordion-trigger,.room-details-menu-panel .gk-list-choice {min-height:var(--size-control-lg);}
   .room-details-drawer .gk-button[data-square] {min-width:var(--size-control-lg);}
 }
 @container (width < 380px) {
-  .room-details-drawer > .gk-dialog__head h2 {font:var(--type-heading-3-weight) var(--type-heading-3-size)/var(--type-heading-3-line-height) var(--type-heading-3-family);}
-  .room-details-drawer > .gk-dialog__head .gk-dialog__actions {gap:var(--semantic-spacing-1);}
   .room-details-menu .gk-button {padding-inline:var(--spacing-icon-gap);}
   .room-details-menu .gk-button__content {gap:var(--semantic-spacing-1);}
 
@@ -89,9 +55,6 @@
 /* At short viewport heights (landscape / zoom), fixed chrome can consume
    the entire reading area. Keep every control reachable in one scroll. */
 @media (max-height: 420px) {
-  .gk-dialog.room-details-drawer[open] {display:block;overflow-y:auto;overscroll-behavior:contain;}
-  .room-details-drawer > .gk-dialog__body {display:block;}
-  .room-details-scroll {overflow:visible;scrollbar-gutter:auto;padding-inline-end:var(--drawer-padding);}
   .room-details-drawer > .gk-dialog__head {grid-template-rows:auto auto;}
   /* Keep close and trigger in the same cells whether the menu is open or not.
      Flatten only generic wrappers; DOM focus order and dismissal stay intact. */
@@ -99,4 +62,22 @@
   .room-details-drawer > .gk-dialog__head .gk-dialog__actions > .gk-button {grid-column:2;grid-row:1;justify-self:end;}
   .room-details-menu > .gk-button {grid-column:2;grid-row:2;justify-self:end;align-self:start;}
   .room-details-menu-panel {position:static;grid-column:1/-1;grid-row:3;justify-self:end;width:min(244px,100%);max-height:none;overflow:visible;margin-block-start:var(--semantic-spacing-1);}
+}
+
+@media (forced-colors: none) {
+  .room-details-tenant-link:not(:hover,:active,:focus-visible) > svg {opacity:.8;}
+}
+
+.room-details-notes {gap:var(--semantic-spacing-1);}
+.room-details-disclosure div > p {margin-block-end:var(--semantic-spacing-1);}
+.room-details-drawer > .gk-dialog__head {row-gap:var(--semantic-spacing-1);}
+
+/* Utility method labels are a complete phrase; keep them together and allow
+   the value to reflow below only where both columns cannot fit. */
+.room-details-fields > [data-utility] {grid-template-columns:minmax(max-content,1.15fr) minmax(0,1fr);}
+.room-details-fields > [data-utility] dt {white-space:nowrap;overflow-wrap:normal;}
+@container (width < 400px) {
+  .room-details-fields > [data-utility] {grid-template-columns:minmax(0,1fr);gap:var(--semantic-spacing-1);}
+  .room-details-fields > [data-utility] dd {text-align:start;}
+  .room-details-fields > [data-utility] dt {white-space:normal;overflow-wrap:normal;}
 }

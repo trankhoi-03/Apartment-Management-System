@@ -28,8 +28,8 @@ function Popover({ label, open, onOpenChange, renderTrigger, renderPanel, align 
 
 function Footer({ close, apply, disabled }) {
   return <div className="gk-filter-popover__footer">
-    <Button size="sm" variant="outline-neutral" onClick={() => close(true)}>Hủy</Button>
-    <Button size="sm" disabled={disabled} onClick={() => { apply(); close(true); }}>Áp dụng</Button>
+    <Button size="xs" variant="outline-neutral" onClick={() => close(true)}>Hủy</Button>
+    <Button size="xs" disabled={disabled} onClick={() => { apply(); close(true); }}>Áp dụng</Button>
   </div>;
 }
 

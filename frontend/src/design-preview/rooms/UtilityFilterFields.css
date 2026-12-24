@@ -1,0 +1,15 @@
+.utility-filter {container-type:inline-size;display:grid;gap:var(--spacing-field-gap);min-width:0;}
+.utility-filter-method {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spacing-icon-gap);border:0;padding:0;margin:0;min-width:0;}
+.utility-filter-method legend,.utility-filter-rate-title {font:var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);color:var(--color-text-secondary);}
+.utility-filter-method legend {margin-block-end:var(--spacing-icon-gap);}
+.utility-filter-rate {display:grid;gap:var(--spacing-icon-gap);min-width:0;}
+.utility-filter-range {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-control-gap);}
+.utility-filter-range > * {min-width:0;}
+.utility-filter-range input {font-variant-numeric:tabular-nums;}
+.utility-filter-hint {margin:0;color:var(--color-text-secondary);font:var(--type-body-sm-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);}
+@container (width < 300px){.utility-filter-range {grid-template-columns:minmax(0,1fr);}}
+
+/* The hint belongs to the immediately preceding method/range, not a new field. */
+.utility-filter-method legend {margin-block-end:var(--semantic-spacing-1);}
+.utility-filter > .utility-filter-hint {margin-block-start:calc(var(--semantic-spacing-1) - var(--spacing-field-gap));}
+.utility-filter-rate > .utility-filter-hint {margin-block-start:calc(var(--semantic-spacing-1) - var(--spacing-icon-gap));}

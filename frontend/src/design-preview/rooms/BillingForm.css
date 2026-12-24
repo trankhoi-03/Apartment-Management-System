@@ -11,9 +11,8 @@
 .billing-total>strong{font:var(--type-heading-2-weight) var(--type-heading-2-size)/var(--type-heading-2-line-height) var(--type-heading-2-family);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 .billing-total .billing-rows{border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-field-gap);}
 .billing-total-compact{gap:var(--spacing-icon-gap);}
-.billing-summary-footer{grid-template-columns:minmax(0,1fr);}
 .billing-summary{min-height:0;overflow-y:auto;overscroll-behavior:contain;}
-.billing-review-content{display:grid;gap:var(--spacing-field-gap);margin-block-start:var(--spacing-field-gap);}
+.billing-review-content{display:grid;gap:var(--spacing-field-gap);margin-block-start:0;}
 .billing-review-content>.billing-rows+.billing-rows{border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-field-gap);}
 .billing-phase-actions{display:flex;gap:var(--spacing-icon-gap);flex-wrap:wrap;margin-block-start:var(--spacing-icon-gap);}
 .billing-ack{margin-block-start:var(--spacing-field-gap);border-block-start:var(--border-width-default) solid var(--color-separator);padding-block-start:var(--spacing-icon-gap);}
@@ -21,13 +20,16 @@
 .billing-form-dialog .gk-feedback__body{min-width:0;}
 .billing-form-dialog .gk-feedback__body p{overflow-wrap:anywhere;}
 .billing-form-dialog .gk-checkbox{max-width:100%;}
-@media(width < 640px){.billing-review-dialog .gk-dialog__foot{display:grid;grid-template-columns:minmax(0,1fr);}.billing-review-dialog .gk-dialog__foot .gk-button{min-height:var(--size-control-lg);}.billing-total>strong{font-size:var(--type-heading-3-size);}.billing-phase-actions>.gk-button{flex:1 1 100%;}}
+@media(width < 640px){.billing-total>strong{font-size:var(--type-heading-3-size);}.billing-phase-actions>.gk-button{flex:1 1 100%;}}
 
 /* Keep the billing groups readable within the narrower room-form frame. */
-.billing-form-dialog .contract-form-scroll {gap:var(--spacing-card-gap);}
-.billing-form-dialog .contract-form-section + .contract-form-section {padding-block-start:var(--spacing-card-gap);}
-.billing-total h3 {margin:0;font:var(--type-label-md-weight) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);}
+.billing-total h3 {margin:0;font:var(--primitive-type-font-weight-semibold) var(--type-label-md-size)/var(--type-label-md-line-height) var(--type-label-md-family);}
 .billing-form-dialog .billing-phase-actions > .gk-button {white-space:normal;overflow-wrap:anywhere;height:auto;min-width:0;}
 .billing-form-dialog .billing-ack .gk-checkbox__label {min-width:0;overflow-wrap:anywhere;}
 .billing-form-dialog .billing-inset h4 {overflow-wrap:anywhere;}
-.billing-form-dialog .billing-summary-footer {grid-template-columns:minmax(0,1fr);}
+
+/* Shared key/value presentation for billing and export; filenames are prose, not numbers. */
+.billing-rows dd {color:var(--color-text-primary);}
+.billing-rows > .export-filename {grid-template-columns:minmax(0,1fr);gap:var(--semantic-spacing-1);}
+.billing-rows > .export-filename dd {text-align:start;font-variant-numeric:normal;overflow-wrap:anywhere;}
+.billing-rows > .export-filename dt {text-align:start;}

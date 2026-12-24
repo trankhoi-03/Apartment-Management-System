@@ -130,3 +130,29 @@ export const TypographyAndIcons = meta.story({
     await expect(styles(canvas.getByText('Control weight 600')).fontWeight).toBe('600')
   },
 })
+
+const spacingRoles = [
+  ['Micro','--semantic-spacing-0-5','2px'],['Helper','--semantic-spacing-1','4px'],
+  ['Icon / label','--spacing-icon-gap','8px'],['Control','--spacing-control-gap','12px'],
+  ['Field','--spacing-field-gap','16px'],['Card','--spacing-card-padding','20px'],
+  ['Dialog / group','--spacing-dialog-padding','24px'],['Section','--spacing-section-gap','32px'],
+  ['Desktop margin','--semantic-spacing-10','40px'],['Large region','--semantic-spacing-12','48px'],
+  ['Large region','--semantic-spacing-16','64px'],
+];
+const radiusRoles = [
+  ['None','--radius-none','0px'],['Small','--radius-small','4px'],['Compact control','--radius-control-compact','6px'],
+  ['Control','--radius-control','8px'],['Container','--radius-container','12px'],['Overlay','--radius-overlay','16px'],['Pill','--radius-full','Full'],
+];
+export const SpacingAndRadius = meta.story({
+  name:'Spacing & Radius',
+  render:()=> <main lang="vi" style={{fontFamily:'var(--type-body-md-family)',color:'var(--color-text-primary)',padding:'var(--layout-margin-mobile)',maxWidth:1000,margin:'auto',display:'grid',gap:'var(--spacing-section-gap)'}}>
+    <section><h1 style={{fontSize:'var(--type-heading-2-size)',marginBottom:8}}>Spacing & Radius</h1><p style={{color:'var(--color-text-secondary)'}}>Foundation hiện tại · Giá trị lấy trực tiếp từ semantic tokens.</p></section>
+    <section><h2 style={{fontSize:'var(--type-heading-3-size)',marginBottom:16}}>Spacing</h2>
+      <div style={{display:'grid',gap:'var(--spacing-icon-gap)'}}>{spacingRoles.map(([role,token,value])=><div key={token} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(72px,1fr) auto',alignItems:'center',gap:'var(--spacing-icon-gap)',borderBottom:'1px solid var(--color-separator)',paddingBlock:8}}><div><strong>{role}</strong><div style={{fontSize:12,color:'var(--color-text-secondary)',overflowWrap:'anywhere'}}>{token}</div></div><div style={{width:'var('+token+')',height:20,background:'var(--color-accent-solid)',borderRadius:2,maxWidth:'100%'}}/><span style={{fontVariantNumeric:'tabular-nums'}}>{value}</span></div>)}</div>
+    </section>
+    <section><h2 style={{fontSize:'var(--type-heading-3-size)',marginBottom:16}}>Radius</h2>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,150px),1fr))',gap:'var(--spacing-card-gap)'}}>{radiusRoles.map(([role,token,value])=><div key={token} style={{display:'grid',gap:8,minWidth:0}}><div style={{width:'100%',height:64,border:'1px solid var(--color-border-control)',background:'var(--color-bg-subtle)',borderRadius:'var('+token+')',display:'grid',placeItems:'center'}}><strong>{value}</strong></div><strong>{role}</strong><span style={{fontSize:12,color:'var(--color-text-secondary)',overflowWrap:'anywhere'}}>{token}</span></div>)}</div>
+      <p style={{marginTop:'var(--spacing-field-gap)',color:'var(--color-text-secondary)'}}>Dùng radius theo vai trò; bề mặt sát mép màn hình không bo ở cạnh tiếp giáp. Không dùng pill cho card lớn.</p>
+    </section>
+  </main>
+})

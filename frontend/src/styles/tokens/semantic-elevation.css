@@ -5,15 +5,10 @@
  */
 :root {
   --shadow-none: none;
-  --shadow-raised:
-    0px 2px 4px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 7%, transparent),
-    0px 4px 8px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 4%, transparent);
-  --shadow-floating:
-    0px 4px 8px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 8%, transparent),
-    0px 8px 16px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 6%, transparent);
-  --shadow-overlay:
-    0px 8px 16px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 10%, transparent),
-    0px 16px 32px 0px color-mix(in srgb, var(--primitive-color-neutral-black) 8%, transparent);
+  /* One light direction. Blur = 2 × drop, with lighter opacity at height. */
+  --shadow-raised: 0px 4px 8px color-mix(in srgb, var(--primitive-color-neutral-black) 14%, transparent);
+  --shadow-floating: 0px 12px 24px color-mix(in srgb, var(--primitive-color-neutral-black) 12%, transparent);
+  --shadow-overlay: 0px 24px 48px color-mix(in srgb, var(--primitive-color-neutral-black) 10%, transparent);
 
   /* Modal scrim only; no default backdrop blur. */
   --color-overlay-scrim: var(--semantic-alpha-black-40);

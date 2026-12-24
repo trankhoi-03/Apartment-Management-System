@@ -85,7 +85,7 @@ function ComparePreview() {
     <h2 style={{ fontSize: 24, fontWeight: 600 }}>Navigation — Color Exploration</h2>
     <p style={{ marginBlock: '8px 24px' }}>Expanded 60% · Collapsed 100% · Tài khoản chỉ minh họa.</p>
     <label style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBlock: 20 }}>
-      Active opacity: {opacity}% <input type="range" min="0" max="60" step="5" value={opacity} onChange={e => setOpacity(Number(e.target.value))} />
+      Active opacity: {opacity}% <input type="range" min="0" max="50" step="5" value={opacity} onChange={e => setOpacity(Number(e.target.value))} />
     </label>
     <div style={{ ...examplesStyle, gap: 24 }}>
       {navigationAppearances.map(({ value, label }) => <article key={value} style={{ maxWidth: '100%' }}>

@@ -132,7 +132,7 @@ export function Navigation({
 
   return <aside lang="vi" className="gk-navigation" data-appearance={appearance}
     data-collapsed={collapsed} data-mode={mode} data-layout={layout}
-    style={{ '--nav-active-opacity': `${activeOpacity}%` }}>
+    style={{ '--nav-active-opacity': `${appearance === 'brand' ? Math.min(activeOpacity, 50) : activeOpacity}%` }}>
     <div className="gk-navigation__brand">
       {!logoToggle && <HouseIcon size={28} weight="regular" aria-hidden="true" />}
       {!collapsed && <span>{brand}</span>}
@@ -199,7 +199,7 @@ export function MobileNavigation({ children, ...props }) {
       <span className="gk-navigation-mobile__product">{props.brand ?? 'GK Rentkit'}</span>
     </header>
     <div className="gk-navigation-mobile__content">{children}</div>
-    <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer" aria-label="Menu điều hướng"
+    <dialog ref={dialog} id={dialogId} className="gk-navigation-mobile__drawer gk-motion-drawer" aria-label="Menu điều hướng"
       onClick={(event) => { if (event.target === dialog.current) close(); }}
       onCancel={(event) => { event.preventDefault(); close(); }}
       onKeyDown={(event) => {

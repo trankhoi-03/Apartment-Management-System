@@ -1,5 +1,10 @@
+import {assertWaterMode,repairBillRates,roomUtilityUpdate,releaseRoomUtilities} from './utilityRules.js';
+import {seedBillingHistory} from './billingPreview.js';
+import {utilityMethodLabels,utilityUnits} from '../../components/ui/utilityPresentation.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { UploadSimpleIcon, DownloadSimpleIcon, PlusIcon, DotsThreeIcon, PencilSimpleIcon, CopyIcon, TrashIcon, LightningIcon, DropIcon, SquaresFourIcon, BuildingsIcon, UsersIcon, ReceiptIcon, WarningIcon, UserIcon, ArrowsLeftRightIcon, ChartBarIcon, CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, FunnelSimpleIcon, DoorOpenIcon, MagnifyingGlassMinusIcon } from '@phosphor-icons/react';
+import { AccordionTrigger, AccordionPanel } from '../../components/ui/Accordion';
+import { List, ListGroup, ListChoice, TextAction } from '../../components/ui/List';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
@@ -13,7 +18,7 @@ import { Tabs } from '../../components/ui/Tabs';
 import { Chip } from '../../components/ui/Chip';
 import { QuickFilter } from '../../components/ui/QuickFilter';
 import { InlineFeedback, EmptyState, Skeleton } from '../../components/ui/Feedback';
-import { houseData, referenceDate, statusVariant, filterDefs, rangeDefs, extraFilters, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, pageOf } from './roomsModel';
+import { houseData, referenceDate, contractDaysRemaining, contractStatus, needsResidenceRegistration, statusVariant, filterDefs, rangeDefs, chipKey, readRange, fmt, getRateState, filterRooms, selectView, applyChips, effectiveChips, pageOf } from './roomsModel';
 import './RoomsLayout.css';
 import RoomDetailsDrawer,{exampleDetails} from './RoomDetailsDrawer';
 import RoomForm,{roomCost} from './RoomForm';
@@ -21,6 +26,7 @@ import HouseForm,{HouseDeleteDialog} from './HouseForm';
 import {RoomImportForm,RoomExportForm} from './RoomDataForms';
 import {SavedViewEditor,SavedViewManager} from './SavedViewForms';
 import {AllFiltersDrawer} from './AllFiltersDrawer';
+import {chipGroup, floorFilter, typeFilter, electricRate, waterMeterRate, waterFixedRate, electricOptions, incidentOptions, waterOptions, dateFilter} from './filterSchema';
 import {defaultViews,initialViews,visibleViews,viewChipText,uniqueViewName,moveItem} from './savedViews';
 
 const navigationItems = [
@@ -35,8 +41,8 @@ const navigationItems = [
 ].map(([id, label, Icon]) => ({ id, label, Icon }));
 const account = { name: 'Quản lý', organization: 'GK Rentkit' };
 // Keep chip groups in toolbar order without changing the user's selections.
-const chipGroups=[...filterDefs.map(([, ...options])=>options),...rangeDefs.map(({label})=>[label]),...extraFilters.map(([, ...options])=>options)];
-const chipGroupIndex=chip=>{const i=chipGroups.findIndex(group=>group.includes(chipKey(chip)));return i<0?chipGroups.length:i;};
+const chipGroups=[...filterDefs.map(([, ...options])=>options),...rangeDefs.map(({label})=>[label]),[floorFilter],electricOptions,[electricRate],waterOptions,[waterMeterRate],[waterFixedRate],[typeFilter],[dateFilter],incidentOptions];
+const chipGroupIndex=chip=>{const i=chipGroups.findIndex(group=>group.includes(chipGroup(chip)));return i<0?chipGroups.length:i;};
 const rangeSummary=(value,unit)=>{
   const bounds=[value.min,value.max].filter(n=>n!=null);
   if(!bounds.length)return '';
@@ -46,7 +52,7 @@ const rangeSummary=(value,unit)=>{
     : value.min!=null ? 'Từ '+format(value.min) : 'Đến '+format(value.max);
   return summary+' '+(compact?'triệu':unit);
 };
-const chipText=chip=>typeof chip==='string'?chip:rangeDefs.some(def=>def.label===chip.label)?rangeSummary(chip,rangeDefs.find(def=>def.label===chip.label).unit):viewChipText(chip);
+const chipText=chip=>typeof chip==='string'?viewChipText(chip):rangeDefs.some(def=>def.label===chip.label)?rangeSummary(chip,rangeDefs.find(def=>def.label===chip.label).unit):viewChipText(chip);
 function updateRange(chips,label,value){
   const index=chips.findIndex(chip=>chipKey(chip)===label);
   if(value.min==null && value.max==null)return chips.filter(chip=>chipKey(chip)!==label);
@@ -57,12 +63,12 @@ const iconProps={size:20,'aria-hidden':true};
 
 const rateGroups = rates => [
   { title: 'Điện', Icon: LightningIcon, rows: [
-    { label:'Theo đồng hồ',amount:rates.electricity==null?null:fmt(rates.electricity),unit:'đ/kWh' },
-    { label:'Chia hóa đơn tổng',description:rates.allocation },
+    { label:utilityMethodLabels.meter,amount:rates.electricity==null?null:fmt(rates.electricity),unit:utilityUnits.electric },
+    { label:utilityMethodLabels.split,description:rates.allocation },
   ] },
   { title:'Nước', Icon: DropIcon, rows:[
-    { label:'Theo đồng hồ',amount:rates.waterMeter==null?null:fmt(rates.waterMeter),unit:'đ/m³' },
-    { label:'Theo tháng',amount:rates.waterMonthly==null?null:fmt(rates.waterMonthly),unit:'đ/người/tháng' },
+    { label:utilityMethodLabels.meter,amount:rates.waterMeter==null?null:fmt(rates.waterMeter),unit:utilityUnits.waterMeter },
+    { label:utilityMethodLabels.perPerson,amount:rates.waterMonthly==null?null:fmt(rates.waterMonthly),unit:utilityUnits.waterFixed },
   ] },
 ];
 function PropertyPanel({ houses, house, setHouse, onAction }) {
@@ -94,21 +100,19 @@ function PropertyPanel({ houses, house, setHouse, onAction }) {
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}
           onKeyDown={event => { if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeMenu(true); } }}>
           <Button size="sm" variant="outline-neutral" iconOnly aria-label="Thao tác với nhà"
-            aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}><DotsThreeIcon weight="bold" color="var(--color-text-primary)" /></Button>
-          <div id={menuId} className="rooms-house-actions" role="group" aria-label="Thao tác quản lý nhà" hidden={!menuOpen}>
+            aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}><DotsThreeIcon weight="bold" /></Button>
+          <List variant="floating" id={menuId} className="rooms-house-actions" label="Thao tác quản lý nhà" hidden={!menuOpen}><ListGroup>
             {[
               ['Thêm nhà', PlusIcon],
               ['Chỉnh sửa nhà', PencilSimpleIcon],
               ['Nhân bản nhà', CopyIcon],
-              ['Xoá nhà', TrashIcon],
             ].map(([label, Icon], index) => (
-              <button type="button" key={label} disabled={index > 0 && !selectedHouse}
-                className={index === 0 ? 'rooms-house-add-action' : index === 3 ? 'rooms-house-delete' : undefined}
+              <ListChoice variant="action" key={label} disabled={index > 0 && !selectedHouse} leading={<Icon/>} tone={index===0?"brand":"neutral"}
                 onClick={() => { closeMenu(true); onAction(label); }}>
-                <Icon size={16} aria-hidden="true" />{label}
-              </button>
+                {label}
+              </ListChoice>
             ))}
-          </div>
+          </ListGroup><ListGroup><ListChoice variant="action" tone="danger" leading={<TrashIcon/>} disabled={!selectedHouse} onClick={()=>{closeMenu(true);onAction('Xoá nhà');}}>Xoá nhà</ListChoice></ListGroup></List>
         </div>
       </div>
     </div>
@@ -131,7 +135,7 @@ function PropertyPanel({ houses, house, setHouse, onAction }) {
   </Card>;
 }
 
-function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd,onOpen}) {
+function HouseGroup({house,rooms,filterKey,filtered,showHeading,onClear,onAdd,onOpen}) {
   const id=useId();
   const [open,setOpen]=useState(true);
   const [size,setSize]=useState(8);
@@ -141,16 +145,15 @@ function HouseGroup({house,rooms,filterKey,filtered,onClear,onAdd,onOpen}) {
   const result=pageOf(rooms,pagination.key===filterKey?pagination.page:1,size);
   const current=result.page;
   return <section className="rooms-group" aria-label={house.name}>
-    <button type="button" className="rooms-group-heading" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
+    {showHeading&&<AccordionTrigger variant="custom" size="lg" className="rooms-group-heading" expanded={open} controls={id} onClick={()=>setOpen(!open)}>
       <span className="rooms-house-identity"><strong>{house.name}</strong><span>{house.address}</span></span>
       <span className="rooms-house-meta">{filtered&&<span className="rooms-result-count">{rooms.length} / {house.rooms.length} phòng phù hợp</span>}{Object.entries(statusVariant).map(([status,variant])=><Badge key={status} variant={variant}>{rooms.filter(r=>r.status===status).length+' '+status}</Badge>)}</span>
-      <span className="rooms-house-caret">{open?<CaretUpIcon {...iconProps}/>:<CaretDownIcon {...iconProps}/>}</span>
-    </button>
-    <div id={id} hidden={!open}>
+    </AccordionTrigger>}
+    <AccordionPanel id={id} expanded={!showHeading||open}>
       {rooms.length>0 && <Pagination total={rooms.length} page={current} pageSize={size} itemLabel="phòng" label={house.name}
         onPageChange={setPage} onPageSizeChange={next=>{setSize(next);setPage(1);}}/>}
       {rooms.length?<div className="rooms-grid">{result.rooms.map(room=><RoomCard key={room.id} room={room} contextLabel={house.name} onOpen={room=>onOpen({room,house})}/>)}</div>:<Card className="rooms-empty"><EmptyState Icon={house.rooms.length?MagnifyingGlassMinusIcon:DoorOpenIcon} title={house.rooms.length?'Không tìm thấy phòng':'Chưa có phòng'} action={<Button size="sm" variant="outline-neutral" onClick={house.rooms.length?onClear:onAdd}>{house.rooms.length?'Xóa bộ lọc':'Thêm phòng'}</Button>}>{house.rooms.length?'Thử thay đổi từ khóa hoặc bộ lọc.':'Thêm phòng để bắt đầu quản lý nhà này.'}</EmptyState></Card>}
-    </div>
+    </AccordionPanel>
   </section>;
 }
 
@@ -168,7 +171,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const nextViewId=useRef(1);
   function openView(mode='add',view=null){
     const scope=view?.houseId??house;
-    setViewEditor({mode,scope,view:mode==='duplicate'?{...view,name:uniqueViewName(view.name,savedViews,scope)}:view,initialChips:mode==='add'?chips:[]});
+    setViewEditor({mode,scope,view:mode==='duplicate'?{...view,name:uniqueViewName(view.name,savedViews,scope)}:view,initialChips:mode==='add'?effectiveChips(tab,chips):[]});
   }
   function saveView(values){
     const id=values.id??'saved-view-'+nextViewId.current++;
@@ -179,7 +182,7 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   function deleteView(id){setSavedViews(old=>old.filter(v=>v.id!==id));if(tab===id)setCriteria({tab:'Tất cả',chips:[]});setSaveMessage('Đã xóa chế độ xem');}
   function moveViews(from,to){const reordered=moveItem(scopedViews,from,to);let index=0;setSavedViews(old=>old.map(v=>scopedViews.some(s=>s.id===v.id)?reordered[index++]:v));}
 
-  const setChips=update=>setCriteria(old=>applyChips(old.tab,old.chips,typeof update==='function'?update(old.chips):update));
+  const setChips=update=>setCriteria(old=>{const effective=effectiveChips(old.tab,old.chips);return applyChips(old.tab,effective,typeof update==='function'?update(effective):update);});
   const [showAllChips,setShowAllChips]=useState(false),[dialog,setDialog]=useState('');
   const [roomDetails,setRoomDetails]=useState(null);
   const [roomForm,setRoomForm]=useState(null);
@@ -205,9 +208,12 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
     setHouses(old=>old.filter(h=>h.id!==id));setSavedViews(old=>old.filter(v=>v.houseId!==id));setHouse('all');reset();setSaveMessage('Đã xóa nhà '+target.name);
   }
   // Preview-only mutation. Main owns the real room API and contract lifecycle.
-  function saveRoom({mode,room,houseId,name,cost,area,water,amenities}){
+  function saveRoom({mode,room,houseId,name,cost,area,electric,water,amenities,floor,type}){
     const edit=mode==='edit';
-    const next={...(edit?room:{id:'preview-room-'+nextRoomId.current++,status:'Trống',price:null,dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày',warnings:[]}),name,cost,area,water,amenities};
+    const utility=roomUtilityUpdate(edit?room:null,electric,water);
+    const originalHouse=edit?houses.find(h=>h.rooms.some(r=>r.id===room.id)):null;
+    const contract=edit&&room.status!=='Trống'&&originalHouse?exampleDetails(room,originalHouse).contract:null;
+    const next={...(edit?room:{id:'preview-room-'+nextRoomId.current++,status:'Trống',price:null,dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày',warnings:[]}),name,cost,area,...utility,...(contract?{contractPreview:contract}:{}),amenities,type,floor:floor||null,location:floor||null};
     const nextHouses=houses.map(h=>{
       let rooms=h.rooms;
       if(edit&&h.id===houseId&&rooms.some(r=>r.id===next.id))rooms=rooms.map(r=>r.id===next.id?next:r);
@@ -225,13 +231,21 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   }
   // Preview-only contract mutation; existing room form and drawer layout are unchanged.
   function saveContract(room,ownerHouse,contract){
-    const days=contract.end?Math.round((Date.parse(contract.end)-Date.parse(referenceDate))/86400000):null;
-    const status=days!==null&&days<=7?'Sắp hết hạn':'Đang thuê';
+    const old=exampleDetails(room,ownerHouse),prior=old.contract?seedBillingHistory(room,old.contract,old.meter):[];
+    let history=prior;
+    if(contract.rateRepair){
+      const {billId,updates}=contract.rateRepair;
+      if(!prior.some(b=>b.id===billId))throw Error('Không tìm thấy hóa đơn được chọn.');
+      history=prior.map(b=>b.id===billId?repairBillRates(b,updates,old.meter,old.contract.tenants):b);
+      contract={...contract,rateRepair:null};
+    }
+    const days=contractDaysRemaining(contract.end);
+    const status=contractStatus(contract.end);
     const warnings=(room.warnings??[]).filter(w=>w!=='Chưa đăng ký tạm trú');
-    if(!contract.registered||contract.coTenants.some(p=>!p.registered))warnings.push('Chưa đăng ký tạm trú');
-    const next={...room,...(room.status==='Trống'?{billingPreviewBills:[]}:{}),cost:roomCost(room),contractPreview:contract,tenant:contract.name,price:contract.rent,status,warnings,
+    if(needsResidenceRegistration(contract))warnings.push('Chưa đăng ký tạm trú');
+    const next={...room,billingPreviewBills:history,cost:roomCost(room),contractPreview:contract,tenant:contract.name,price:contract.rent,status,warnings,
       dateISO:contract.end,date:contract.end?contract.end.split('-').reverse().join('/'):'Không kỳ hạn',
-      duration:days===null?'':days<0?'Đã hết hạn '+(-days)+' ngày':days===0?'Hết hạn hôm nay':days<30?'Còn '+days+' ngày':'Còn khoảng '+Math.round(days/30.44)+' tháng'};
+      durationVariant:days!==null&&days<0?'error':undefined,duration:days===null?'':days<0?'Đã hết hạn '+(-days)+' ngày':days===0?'Hết hạn hôm nay':days<30?'Còn '+days+' ngày':'Còn khoảng '+Math.round(days/30.44)+' tháng'};
     const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
     setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
     setSaveMessage('Đã lưu hợp đồng phòng '+room.name);
@@ -253,9 +267,9 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   }
   function endContract(room,ownerHouse,{contract,reason,history,bill}){
     if(room.status==='Trống')throw Error('Phòng không còn hợp đồng đang hoạt động.');
-    const next={...room,cost:roomCost(room),status:'Trống',tenant:undefined,price:null,contractPreview:null,billingPreviewBills:[],
-      endedContracts:[...(room.endedContracts??[]),{...contract,status:'ended',end_reason:reason,bills:history}],
-      warnings:(room.warnings??[]).filter(w=>w!=='Chưa đăng ký tạm trú'),dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày'};
+    const next={...room,...releaseRoomUtilities(room),cost:roomCost(room),status:'Trống',tenant:undefined,price:null,contractPreview:null,billingPreviewBills:[],
+      endedContracts:[...(room.endedContracts??[]),{...contract,waterMethod:room.water,status:'ended',end_reason:reason,bills:history}],
+      durationVariant:undefined,warnings:(room.warnings??[]).filter(w=>w!=='Chưa đăng ký tạm trú'),dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày'};
     const updated=houses.map(h=>h.id===ownerHouse.id?{...h,rooms:h.rooms.map(r=>r.id===room.id?next:r)}:h);
     setHouses(updated);setRoomDetails({room:next,house:updated.find(h=>h.id===ownerHouse.id)});
     setSaveMessage('Đã kết thúc hợp đồng phòng '+room.name+(bill?' và tạo hóa đơn cuối':''));
@@ -278,53 +292,47 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
       if(!target){target={id:'preview-house-'+nextHouseId.current++,name:entry.houseName,address:'',rates:null,rooms:[],count:0};next.push(target);}
       const index=target.rooms.findIndex(r=>r.name===entry.name);
       const fields={name:entry.name,cost:entry.cost,area:entry.area,water:entry.water,amenities:entry.amenities};
-      if(index>=0){const current=target.rooms[index];target.rooms[index]={...current,...fields,...(current.status!=='Trống'?{contractPreview:exampleDetails(current,target).contract}: {})};}
+      if(index>=0){const current=target.rooms[index];assertWaterMode(current,fields.water);target.rooms[index]={...current,...fields,...(current.status!=='Trống'?{contractPreview:exampleDetails(current,target).contract}: {})};}
       else target.rooms.push({id:'preview-room-'+nextRoomId.current++,status:'Trống',price:null,dateISO:referenceDate,date:referenceDate.split('-').reverse().join('/'),duration:'Đã trống 0 ngày',warnings:[],...fields});
       target.count=target.rooms.length;
     }
     setHouses(next);setAvailableTags(old=>[...new Set([...old,...plan.entries.flatMap(e=>e.amenities)])]);
     setHouse('all');reset();setSaveMessage('Đã nhập dữ liệu phòng');
   }
-  // Storybook-only destination. Production integrates the tenant link with /tenants.
+  // Storybook-only destinations. Production integrates tenant and incident navigation with /tenants and /incidents.
   const readTenantHash=()=>window.location.hash.startsWith('#tenant-preview/')?window.location.hash.slice('#tenant-preview/'.length):'';
   const [tenantRoomId,setTenantRoomId]=useState(readTenantHash);
   const tenantHouse=houses.find(h=>h.rooms.some(r=>r.id===tenantRoomId&&r.tenant));
   const tenantRoom=tenantHouse?.rooms.find(r=>r.id===tenantRoomId);
+  const readIssueHash=()=>window.location.hash.startsWith('#incident-preview/')?window.location.hash.slice('#incident-preview/'.length):'';
+  const [issueRoomId,setIssueRoomId]=useState(readIssueHash);
+  const issueHouse=houses.find(h=>h.rooms.some(r=>r.id===issueRoomId&&(r.warnings??[]).some(w=>w.toLocaleLowerCase('vi').includes('sự cố'))));
+  const issueRoom=issueHouse?.rooms.find(r=>r.id===issueRoomId);
   const tenantHeading=useRef(null);
-  const previousTenant=useRef(Boolean(tenantRoom));
+  const previousTenant=useRef(Boolean(tenantRoom||issueRoom));
   useEffect(()=>{
-    const sync=()=>{const next=readTenantHash();setTenantRoomId(next);if(next)setRoomDetails(null);};
+    const sync=()=>{const next=readTenantHash(),issue=readIssueHash();setTenantRoomId(next);setIssueRoomId(issue);if(next||issue)setRoomDetails(null);};
     window.addEventListener('hashchange',sync);
     return()=>window.removeEventListener('hashchange',sync);
   },[]);
   useEffect(()=>{
-    if(tenantRoom)tenantHeading.current?.focus();
+    if(tenantRoom||issueRoom)requestAnimationFrame(()=>tenantHeading.current?.focus());
     else if(previousTenant.current)document.getElementById(mainId)?.focus();
-    previousTenant.current=Boolean(tenantRoom);
-  },[tenantRoomId]);
+    previousTenant.current=Boolean(tenantRoom||issueRoom);
+  },[tenantRoomId,issueRoomId]);
   const viewId = useId();
   const mainId = viewId + '-main';
   const panelRef=useRef(null);
   const panelId = viewId + '-panel';
-  const selectedOptions=chips.filter(chip=>typeof chip==='string');
+  const selectedOptions=effectiveChips(tab,chips).filter(chip=>typeof chip==='string');
   const orderedChips=[...chips].sort((a,b)=>chipGroupIndex(a)-chipGroupIndex(b));
   const clearFilters=options=>setChips(old=>old.filter(c=>!options.includes(c)));
   const applyRange=(label,value)=>setChips(old=>updateRange(old,label,value));
   const removeChip=key=>setChips(old=>old.filter(chip=>chipKey(chip)!==key));
-  const applyAllFilters=next=>{
-    setCriteria(old=>{
-      if(Object.hasOwn(statusVariant,old.tab)){
-        const statuses=next.filter(c=>typeof c==='string'&&(Object.hasOwn(statusVariant,c)||c==='Có sự cố'));
-        if(statuses.length===1&&statuses[0]===old.tab)return {tab:old.tab,chips:next.filter(c=>c!==old.tab)};
-        return {tab:'Tất cả',chips:next};
-      }
-      return {tab:next.length?old.tab:'Tất cả',chips:next};
-    });
-    setShowAllChips(false);setMenu('');
-  };
-  const toggleChip=chip=>setChips(old=>old.includes(chip)?old.filter(c=>c!==chip):[...old,chip]);
+  const applyAllFilters=next=>{setChips(next);setShowAllChips(false);setMenu('');};
+  const applyQuickOptions=next=>setChips(old=>[...next,...old.filter(c=>typeof c!=='string')]);
   const visibleHouses=houses.filter(h=>house==='all'||h.id===house);
-  const results=visibleHouses.map(h=>({house:h,rooms:filterRooms(h.rooms,savedViews.some(v=>v.id===tab)?'Tất cả':tab,query,chips)}));
+  const results=visibleHouses.map(h=>({house:h,rooms:filterRooms(h.rooms,savedViews.some(v=>v.id===tab)?'Tất cả':tab,query,chips,h)}));
   const filtered=tab!=='Tất cả'||Boolean(query.trim())||chips.length>0;
   const total=results.reduce((n,h)=>n+h.rooms.length,0);
   const filterKey=JSON.stringify([house,tab,query,chips]);
@@ -333,11 +341,14 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
   const resetFocus=()=>{reset();focusView('Tất cả');};
   return <div className="rooms-shell" lang="vi">
     <a className="rooms-skip-link" href={'#'+mainId} onClick={e=>{e.preventDefault();document.getElementById(mainId)?.focus();}}>Chuyển đến nội dung chính</a>
-    <ResponsiveNavigation items={navigationItems} appearance="white" activeId={tenantRoom?"tenants":"rooms"} account={account}
-      onSelect={id=>{if(id==='rooms'&&tenantRoom)window.location.hash='';else if(id!=='rooms'&&!(id==='tenants'&&tenantRoom))setDialog(navigationItems.find(n=>n.id===id).label);}}
+    <ResponsiveNavigation items={navigationItems} appearance="white" activeId={issueRoom?"issues":tenantRoom?"tenants":"rooms"} account={account}
+      onSelect={id=>{if(id==='rooms'&&(tenantRoom||issueRoom))window.location.hash='';else if(id!=='rooms'&&!(id==='tenants'&&tenantRoom)&&!(id==='issues'&&issueRoom))setDialog(navigationItems.find(n=>n.id===id).label);}}
       onSettings={()=>setDialog('Cài đặt')} onSignOut={()=>setDialog('Đăng xuất')}>
     <div className="rooms-workspace"><main id={mainId} tabIndex={-1} className="rooms-layout">
-    {tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><a className="rooms-link" href="#" target="_self">Quay lại Phòng và hợp đồng</a></header>
+    {issueRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Sự cố</h1><p>Bản xem trước luồng điều hướng</p></div><TextAction className="rooms-link" size="xs" appearance="plain" href="#" target="_self">Quay lại Phòng và hợp đồng</TextAction></header>
+      <Card className="rooms-groups"><h2>Phòng {issueRoom.name} · {issueHouse.name}</h2>
+        {(issueRoom.previewIncidents??[]).length?issueRoom.previewIncidents.map((incident,i)=><InlineFeedback key={i} variant="warning" title={incident.description}>{incident.handler_info?'Bên xử lý: '+incident.handler_info:'Đã tiếp nhận'}</InlineFeedback>):<InlineFeedback variant="warning" title="Có sự cố chưa xử lý">Chưa có chi tiết sự cố trong dữ liệu mô phỏng.</InlineFeedback>}
+      </Card></>:tenantRoom?<><header className="rooms-page-header"><div><h1 ref={tenantHeading} tabIndex={-1}>Khách thuê</h1><p>Bản xem trước luồng điều hướng</p></div><TextAction className="rooms-link" size="xs" appearance="plain" href="#" target="_self">Quay lại Phòng và hợp đồng</TextAction></header>
       <Card className="rooms-groups"><h2>{tenantRoom.tenant}</h2><p>Phòng {tenantRoom.name} · {tenantHouse.name}</p></Card></>:<>
     <header className="rooms-page-header"><div><h1>Phòng và hợp đồng</h1><p>Theo dõi tình trạng phòng, khách thuê và hợp đồng</p></div><div className="rooms-actions"><Button size="md" variant="outline-neutral" leadingIcon={<UploadSimpleIcon />} onClick={()=>setDialog('Nhập dữ liệu')}>Nhập dữ liệu</Button><Button size="md" variant="outline-neutral" leadingIcon={<DownloadSimpleIcon />} onClick={()=>setDialog('Xuất dữ liệu')}>Xuất dữ liệu</Button><Button size="md" leadingIcon={<PlusIcon />} onClick={()=>setRoomForm({houseId:house})}>Thêm phòng</Button></div></header>
     <PropertyPanel houses={houses} house={house} setHouse={changeHouse} onAction={setDialog}/>
@@ -345,10 +356,10 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
       <div className="rooms-view-title"><span>CHẾ ĐỘ XEM</span><SavedViewManager key={house} scopeName={selectedHouse?.name??'Tất cả nhà trọ'} views={scopedViews} active={tab} onSelect={setTab} onCreate={()=>openView()} onEdit={view=>openView('edit',view)} onDuplicate={view=>openView('duplicate',view)} onDelete={deleteView} onMove={moveViews}/></div>
       <Tabs items={viewTabs} value={tab} onChange={setTab}
         label="Chế độ xem" id={viewId} panelId={panelId}
-        action={<button type="button" className="rooms-link" aria-label="Thêm chế độ xem" onClick={()=>openView()}><PlusIcon size={16} aria-hidden="true"/>Thêm</button>}/>
+        action={<TextAction size="xs" appearance="plain" className="rooms-link" aria-label="Thêm chế độ xem" onClick={()=>openView()}><PlusIcon aria-hidden="true"/>Thêm</TextAction>}/>
       <div className="rooms-filterbar"><div className="rooms-filters">
         {filterDefs.map(([label,...options])=><QuickFilter key={label} label={label} options={options} selected={selectedOptions}
-          onToggle={toggleChip} onClear={()=>clearFilters(options)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
+          onApply={applyQuickOptions} onClear={()=>clearFilters(options)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
         {rangeDefs.map(({label,unit})=><QuickFilter key={label} label={label} variant="range" unit={unit}
           value={readRange(chips,label)} formatValue={rangeSummary} onRangeApply={value=>applyRange(label,value)}
           onClear={()=>removeChip(label)} open={menu===label} onOpenChange={open=>setMenu(open?label:'')}/>)}
@@ -359,23 +370,22 @@ export default function RoomsLayout({houses:initialHouses=houseData, initialFilt
       <div className="rooms-chips">{chips.length>0&&<><span>Lọc theo:</span>
         {(showAllChips?orderedChips:orderedChips.slice(0,5)).map(chip=><Chip key={chipKey(chip)} aria-label={'Bỏ lọc '+chipText(chip)} onRemove={()=>{removeChip(chipKey(chip));focusView();}}>{chipText(chip)}</Chip>)}
         {chips.length>5&&<Chip aria-expanded={showAllChips} aria-label={showAllChips?'Thu gọn bộ lọc':'Hiện thêm '+(chips.length-5)+' bộ lọc'} onClick={()=>setShowAllChips(v=>!v)}>{showAllChips?'Thu gọn':'+'+(chips.length-5)}</Chip>}
-        <button className="rooms-clear" type="button" onClick={()=>{setChips([]);setShowAllChips(false);focusView();}}>Xóa tất cả</button>
+        <TextAction tone="neutral" appearance="plain" className="rooms-clear" onClick={()=>{setChips([]);setShowAllChips(false);focusView();}}>Xóa tất cả</TextAction>
       </>}</div>
     </section>
     <div className="rooms-sr-only" role="status" aria-atomic="true">{loadState==='loading'?'Đang tải danh sách phòng':loadState==='error'?'Không thể tải danh sách phòng':total+' phòng phù hợp'}</div>
     <div className="rooms-groups" role="tabpanel" ref={panelRef} tabIndex={-1} id={panelId} aria-labelledby={viewId + '-' + viewTabs.findIndex(v=>v.value===tab)} aria-busy={loadState==='loading'}>
       {loadState==='loading'?<div className="rooms-grid rooms-loading">{Array.from({length:4},(_,i)=><Card key={i} className="rooms-skeleton-card"><Skeleton width="55%" height={24}/><Skeleton width="75%" height={16}/><Skeleton width="65%" height={28}/><Skeleton height={120}/></Card>)}</div>:
        loadState==='error'?<InlineFeedback variant="error" title="Không thể tải danh sách phòng" action={<Button size="sm" variant="outline-neutral" onClick={()=>{setLoadState('ready');panelRef.current?.focus();}}>Thử lại</Button>}><p>Kiểm tra kết nối và thử lại.</p></InlineFeedback>:
-       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setRoomForm({houseId:h.id})} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
+       results.length?results.map(({house:h,rooms})=><HouseGroup key={h.id} house={h} rooms={rooms} filtered={filtered} showHeading={house==='all'} filterKey={filterKey} onClear={resetFocus} onAdd={()=>setRoomForm({houseId:h.id})} onOpen={setRoomDetails}/>):<Card className="rooms-empty"><EmptyState title="Chưa có nhà trọ" action={<Button size="sm" onClick={()=>setDialog('Thêm nhà')}>Thêm nhà</Button>}>Thêm nhà để bắt đầu quản lý phòng.</EmptyState></Card>}
     </div>
     </>}
   </main></div></ResponsiveNavigation>
     <div className="rooms-sr-only" role="status">{saveMessage}</div>
-    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} onIncidentReported={reportIncident} tenantHref={'#tenant-preview/'+roomDetails.room.id} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
-    {menu==='all'&&<AllFiltersDrawer initialChips={Object.hasOwn(statusVariant,tab)?[...new Set([tab,...chips])]:chips} availableTags={availableTags} onClose={()=>setMenu('')} onApply={applyAllFilters} returnFocusRef={filterTrigger}/>}
-    {viewEditor&&<SavedViewEditor key={viewEditor.mode+'-'+(viewEditor.view?.id??'new')} mode={viewEditor.mode} view={viewEditor.view} scope={viewEditor.scope} scopeName={viewEditor.scope==='all'?'Tất cả nhà trọ':houses.find(h=>h.id===viewEditor.scope)?.name??'Nhà đang chọn'} views={savedViews} initialChips={viewEditor.initialChips} availableTags={availableTags} onSave={saveView} onClose={()=>setViewEditor(null)}/>}
+    {roomDetails&&<RoomDetailsDrawer {...roomDetails} houses={houses} availableTags={availableTags} onRoomSaved={saveRoom} onContractSaved={saveContract} onBillSaved={saveBill} onRoomDeleted={deleteRoom} onContractEnded={endContract} onIncidentReported={reportIncident} tenantHref={'#tenant-preview/'+roomDetails.room.id} onViewIncidents={()=>{window.location.hash='incident-preview/'+roomDetails.room.id;}} onClose={()=>{const removed=!houses.some(h=>h.rooms.some(r=>r.id===roomDetails.room.id));setRoomDetails(null);if(removed)requestAnimationFrame(()=>document.getElementById(mainId)?.focus());}}/>}
+    {menu==='all'&&<AllFiltersDrawer initialChips={effectiveChips(tab,chips)} houses={visibleHouses} availableTags={availableTags} onClose={()=>setMenu('')} onApply={applyAllFilters} returnFocusRef={filterTrigger}/>}
+    {viewEditor&&<SavedViewEditor key={viewEditor.mode+'-'+(viewEditor.view?.id??'new')} mode={viewEditor.mode} view={viewEditor.view} scope={viewEditor.scope} scopeName={viewEditor.scope==='all'?'Tất cả nhà trọ':houses.find(h=>h.id===viewEditor.scope)?.name??'Nhà đang chọn'} views={savedViews} initialChips={viewEditor.initialChips} houses={houses.filter(h=>viewEditor.scope==='all'||h.id===viewEditor.scope)} availableTags={availableTags} onSave={saveView} onClose={()=>setViewEditor(null)}/>}
     {roomForm&&<RoomForm {...roomForm} houses={houses} availableTags={availableTags} onClose={()=>setRoomForm(null)} onSave={saveRoom}/>}
-    {dialog==='Nhập dữ liệu'?<RoomImportForm houses={houses} onImport={importRooms} onClose={()=>setDialog('')}/>:dialog==='Xuất dữ liệu'?<RoomExportForm houses={houses} details={exampleDetails} onClose={()=>setDialog('')}/>:dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter><Button variant="outline-neutral" size="sm" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
+    {dialog==='Nhập dữ liệu'?<RoomImportForm houses={houses} onImport={importRooms} onClose={()=>setDialog('')}/>:dialog==='Xuất dữ liệu'?<RoomExportForm houses={houses} details={exampleDetails} onClose={()=>setDialog('')}/>:dialog==='Thêm nhà'?<HouseForm key="add" onClose={()=>setDialog('')} onSave={saveHouse}/>:dialog==='Chỉnh sửa nhà'&&selectedHouse?<HouseForm key={'edit-'+selectedHouse.id} mode="edit" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'edit')}/>:dialog==='Nhân bản nhà'&&selectedHouse?<HouseForm key={'duplicate-'+selectedHouse.id} mode="duplicate" house={selectedHouse} onClose={()=>setDialog('')} onSave={values=>saveHouse(values,'duplicate')}/>:dialog==='Xoá nhà'?<HouseDeleteDialog house={selectedHouse} onClose={()=>setDialog('')} onDelete={deleteHouse}/>:dialog&&<Dialog size="sm" title={dialog} onClose={()=>setDialog('')}><p>Đây là thao tác minh họa. Bản thử tập trung vào Phòng và hợp đồng.</p><DialogFooter variant="single"><Button variant="outline-neutral" size="md" onClick={()=>setDialog('')}>Đóng</Button></DialogFooter></Dialog>}
   </div>;
 }
-

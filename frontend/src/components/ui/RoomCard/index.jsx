@@ -1,3 +1,4 @@
+import {roomWaterLabel} from '../utilityPresentation.js';
 import { useId, useState } from 'react';
 import { CaretRightIcon, ClockIcon, CalendarBlankIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Card } from '../Card';
@@ -11,13 +12,14 @@ const format = new Intl.NumberFormat('vi-VN');
 
 function roomInfo(room) {
   const vacant = room.status === 'Trống';
+  const amount=vacant?(room.cost??room.price):room.price;
   return {
     vacant,
     warnings:room.warnings ?? (room.warning ? [room.warning] : []),
     name:room.name || 'Chưa có tên phòng',
     status:room.status || 'Chưa rõ trạng thái',
     area:room.area != null && room.area !== '' ? format.format(room.area) + ' m²' : '',
-    price:room.price != null && room.price !== '' && Number.isFinite(Number(room.price)) ? format.format(room.price) + ' ₫' : '',
+    price:amount != null && amount !== '' && Number.isFinite(Number(amount)) ? format.format(amount) + ' ₫' : '',
     tenant:vacant ? 'Chưa có khách thuê' : room.tenant || 'Chưa có thông tin',
     dateLabel:vacant ? 'Trống từ' : 'Hợp đồng hết hạn',
     date:room.date || 'Chưa có thông tin',
@@ -57,8 +59,8 @@ export function RoomCard({ room, onOpen, contextLabel }) {
           {price ? <><strong>{price}</strong><span className="gk-room-card__caption">/ tháng</span></> : <span className="gk-room-card__price-empty">Chưa có giá thuê</span>}
         </p>
         <div className="gk-room-card__water">
-          <p className="gk-room-card__water-label">Tiền nước:</p>
-          <span>{room.water || 'Chưa thiết lập'}</span>
+          <p className="gk-room-card__water-label">Nước:</p>
+          <span>{roomWaterLabel(room.water)}</span>
         </div>
       </div>
       <div className="gk-room-card__tenant">
@@ -76,7 +78,7 @@ export function RoomCard({ room, onOpen, contextLabel }) {
     </Card>
     {detailsOpen && <Dialog title={'Phòng '+name} onClose={()=>setDetailsOpen(false)}>
       <dl className="gk-room-card__details">
-        {[['Trạng thái',status],['Vị trí',room.location || 'Chưa có thông tin'],['Diện tích',area || 'Chưa có thông tin'],['Giá thuê',price ? price+' / tháng' : 'Chưa có giá thuê'],['Tiền nước',room.water || 'Chưa thiết lập'],['Khách thuê',tenant],[dateLabel,date],['Thời hạn',duration || 'Chưa có thông tin']].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {[['Trạng thái',status],['Vị trí',room.location || 'Chưa có thông tin'],['Diện tích',area || 'Chưa có thông tin'],['Giá thuê',price ? price+' / tháng' : 'Chưa có giá thuê'],['Nước',roomWaterLabel(room.water)],['Khách thuê',tenant],[dateLabel,date],['Thời hạn',duration || 'Chưa có thông tin']].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {warnings.length>0 && <ul className="gk-room-card__detail-warnings" aria-label="Vấn đề cần chú ý">{warnings.map((warning,i)=><li key={i}>{warning}</li>)}</ul>}
       <DialogFooter><Button size="sm" variant="outline-neutral" onClick={()=>setDetailsOpen(false)}>Đóng</Button></DialogFooter>

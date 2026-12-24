@@ -1,4 +1,4 @@
-.gk-chip {display:inline-flex;align-items:center;justify-content:center;gap:var(--semantic-spacing-1);min-height:24px;padding:1px calc(var(--semantic-spacing-2) - 1px);border:1px solid transparent;border-radius:var(--radius-small);background:var(--color-accent-subtle-selected);color:var(--semantic-foreground-brand-secondary);font:var(--type-label-md-weight) var(--type-body-sm-size)/var(--type-body-sm-line-height) var(--type-body-sm-family);box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.gk-chip {display:inline-flex;align-items:center;justify-content:center;gap:var(--semantic-spacing-1);min-height:24px;padding:1px calc(var(--semantic-spacing-2) - 1px);border:1px solid transparent;border-radius:var(--radius-small);background:var(--color-accent-subtle-selected);color:var(--semantic-foreground-brand-secondary);font:var(--type-label-sm-weight) var(--type-label-sm-size)/var(--type-label-sm-line-height) var(--type-label-sm-family);letter-spacing:var(--type-label-sm-letter-spacing);box-sizing:border-box;cursor:pointer;white-space:nowrap}
 .gk-chip svg {flex:none}
 .gk-chip:focus-visible {outline:2px solid var(--color-focus-ring);outline-offset:2px}
 
@@ -14,5 +14,23 @@
 .gk-chip[data-selected][data-selected-style="light"][data-variant="primary-outline"] {--chip-bg:var(--color-accent-solid);--chip-fg:var(--color-text-on-accent);--chip-hover:var(--color-accent-solid-hover)}
 .gk-chip:disabled {background:var(--color-bg-muted);color:var(--color-text-disabled);border-color:transparent;cursor:not-allowed}
 .gk-chip:disabled:is([data-variant="neutral-outline"],[data-variant="primary-outline"]) {border-color:var(--color-border-control-disabled)}
-.gk-chip:active:not(:disabled) {background:var(--chip-hover)}
 @media (hover:hover) {.gk-chip:hover:not(:disabled) {background:var(--chip-hover)}}
+
+@media (forced-colors: none) {
+  .gk-chip:not(:disabled,[data-selected],:hover,:active,:focus-visible) > svg {opacity:.8;}
+}
+
+/* Pressed colors retain readable foregrounds on the deeper fills. */
+.gk-chip {--chip-pressed:var(--semantic-background-brand-secondary-active);--chip-pressed-fg:var(--color-accent-text)}
+.gk-chip:is([data-variant="neutral"],[data-variant="neutral-outline"]) {--chip-pressed:var(--semantic-background-neutral-tertiary-hover);--chip-pressed-fg:var(--color-text-primary)}
+.gk-chip[data-selected][data-selected-style="light"] {--chip-pressed:var(--semantic-background-brand-secondary-active);--chip-pressed-fg:var(--color-accent-text)}
+.gk-chip[data-selected][data-selected-style="strong"],.gk-chip[data-selected][data-selected-style="light"][data-variant="primary-outline"] {--chip-pressed:var(--color-accent-solid-pressed);--chip-pressed-fg:var(--color-text-on-accent)}
+.gk-chip[data-selected][data-selected-style="strong"]:is([data-variant="neutral"],[data-variant="neutral-outline"]) {--chip-pressed:var(--semantic-background-neutral-base-active);--chip-pressed-fg:var(--color-text-inverse)}
+.gk-chip:active:not(:disabled) {background:var(--chip-pressed);color:var(--chip-pressed-fg)}
+
+.gk-chip > svg {inline-size:var(--icon-size-sm);block-size:var(--icon-size-sm);}
+
+/* Read-only attribute chips have no pseudo-interactive affordances. */
+.gk-chip[data-static] {cursor:default;white-space:normal;text-align:start;overflow-wrap:anywhere;max-inline-size:100%;}
+.gk-chip[data-static]>span {min-inline-size:0;}
+.gk-chip[data-static]:is(:hover,:active) {background:var(--chip-bg);color:var(--chip-fg);border-color:var(--chip-border);}

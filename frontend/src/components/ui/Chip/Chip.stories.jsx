@@ -27,3 +27,5 @@ export const States=meta.story({name:'Variants & States',render:()=> <div lang="
     </div>
   </div>
 </div>});
+
+export const ReadOnly=meta.story({name:"Read-only",render:()=> <div lang="vi" style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["Máy lạnh","Ban công","Tủ lạnh"].map(x=><Chip key={x} variant="neutral-outline">{x}</Chip>)}</div>});
