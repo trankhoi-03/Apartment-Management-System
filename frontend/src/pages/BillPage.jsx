@@ -3,6 +3,7 @@ import api from "../api/axios";
 import { sortHousesByName } from "../utils/sortHousesByName";
 import EditBillModal from "../components/rooms/EditBillModal";
 import VietnameseMonthPicker from "../components/VietnameseMonthPicker";
+import BillExcelActions from "../components/rooms/BillExcelActions";
 
 const STATUS_CONFIG = {
   pending: { label: "Chưa gửi",       color: "bg-orange-100 text-orange-700" },
@@ -325,8 +326,8 @@ export default function BillsPage() {
 
   const userRole = localStorage.getItem("user_role");
   
-  const loadBills = useCallback(async () => {
-    setLoading(true);
+  const loadBills = useCallback(async ({ background = false } = {}) => {
+    if (!background) setLoading(true);
     try {
       const [housesRes, billsRes, roomsRes, contractsRes, tenantsRes, utilityRatesRes] = await Promise.all([
         api.get("/houses").catch(() => ({ data: [] })),
@@ -343,7 +344,7 @@ export default function BillsPage() {
       setTenants(tenantsRes.data);
       setUtilityRates(utilityRatesRes.data);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }, []);
 
@@ -506,6 +507,20 @@ export default function BillsPage() {
           />
         </div>
       </div>
+
+      {houses.length > 0 && (
+        <BillExcelActions
+          key={JSON.stringify([selectedHouse, selectedMonth])}
+          houseId={selectedHouse === "all" ? null : selectedHouse}
+          billingMonth={selectedMonth}
+          onImported={(created) => {
+            if (created > 0) {
+              setFilter("all");
+              void loadBills({ background: true });
+            }
+          }}
+        />
+      )}
 
       {totalUnpaid > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-2xl px-5 py-4 mb-6 mt-4">
